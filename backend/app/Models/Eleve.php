@@ -83,4 +83,14 @@ class Eleve extends Model
                 $query->withoutGlobalScopes()->where('est_courante', true);
             });
     }
+
+    /**
+     * Notes reçues par l'élève.
+     *
+     * @return HasMany<Note, $this>
+     */
+    public function notes(): HasMany
+    {
+        return $this->hasMany(Note::class, 'eleve_id');
+    }
 }

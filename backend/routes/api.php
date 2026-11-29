@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\EvaluationController;
 use App\Http\Controllers\Api\InscriptionController;
 use App\Http\Controllers\Api\MatiereController;
 use App\Http\Controllers\Api\NiveauController;
+use App\Http\Controllers\Api\NoteController;
 use App\Http\Controllers\Api\ParentController;
 use Illuminate\Support\Facades\Route;
 
@@ -64,6 +65,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('inscriptions/reinscription-masse', [InscriptionController::class, 'reinscriptionMasse']);
         Route::put('inscriptions/{inscription}/classe', [InscriptionController::class, 'changerClasse']);
         Route::delete('inscriptions/{inscription}', [InscriptionController::class, 'destroy']);
+
+        Route::post('evaluations/{evaluation}/publier', [EvaluationController::class, 'publier']);
+        Route::post('evaluations/{evaluation}/rouvrir', [EvaluationController::class, 'rouvrir']);
+        Route::get('notes/{note}/historique', [NoteController::class, 'historique']);
     });
 
     Route::middleware('role:enseignant')->group(function () {
@@ -88,5 +93,12 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::apiResource('evaluations', EvaluationController::class)
             ->parameters(['evaluations' => 'evaluation']);
+        Route::get('evaluations/{evaluation}/notes', [NoteController::class, 'indexParEvaluation']);
+        Route::put('evaluations/{evaluation}/notes', [NoteController::class, 'saisirEnMasse']);
+        Route::post('evaluations/{evaluation}/valider', [EvaluationController::class, 'valider']);
+    });
+
+    Route::middleware('role:admin,directeur,parent')->group(function () {
+        Route::get('eleves/{eleve}/notes', [NoteController::class, 'notesPublieesParEleve']);
     });
 });
