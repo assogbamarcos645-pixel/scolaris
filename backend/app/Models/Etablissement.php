@@ -59,4 +59,34 @@ class Etablissement extends Model
     {
         return $this->hasMany(AnneeScolaire::class, 'etablissement_id');
     }
+
+    /**
+     * Niveaux rattachés à cet établissement.
+     *
+     * @return HasMany<Niveau, $this>
+     */
+    public function niveaux(): HasMany
+    {
+        return $this->hasMany(Niveau::class, 'etablissement_id');
+    }
+
+    /**
+     * Classes rattachées à cet établissement.
+     *
+     * @return HasMany<Classe, $this>
+     */
+    public function classes(): HasMany
+    {
+        return $this->hasMany(Classe::class, 'etablissement_id');
+    }
+
+    /**
+     * Matières rattachées à cet établissement.
+     *
+     * @return HasMany<Matiere, $this>
+     */
+    public function matieres(): HasMany
+    {
+        return $this->hasMany(Matiere::class, 'etablissement_id');
+    }
 }

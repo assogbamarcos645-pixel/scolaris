@@ -2,7 +2,10 @@
 
 use App\Http\Controllers\Api\AnneeScolaireController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\ClasseController;
 use App\Http\Controllers\Api\EtablissementController;
+use App\Http\Controllers\Api\MatiereController;
+use App\Http\Controllers\Api\NiveauController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
@@ -21,5 +24,32 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('annees-scolaires/{annee_scolaire}/activer', [AnneeScolaireController::class, 'activer']);
         Route::get('annees-scolaires/{annee_scolaire}/periodes', [AnneeScolaireController::class, 'periodes']);
         Route::put('annees-scolaires/{annee_scolaire}/periodes', [AnneeScolaireController::class, 'updatePeriodes']);
+
+        Route::apiResource('niveaux', NiveauController::class)
+            ->parameters(['niveaux' => 'niveau'])
+            ->only(['store', 'update', 'destroy']);
+        Route::put('niveaux/{niveau}/matieres', [NiveauController::class, 'syncMatieres']);
+
+        Route::apiResource('classes', ClasseController::class)
+            ->parameters(['classes' => 'classe'])
+            ->only(['store', 'update', 'destroy']);
+
+        Route::apiResource('matieres', MatiereController::class)
+            ->parameters(['matieres' => 'matiere'])
+            ->only(['store', 'update', 'destroy']);
+    });
+
+    Route::middleware('role:admin,directeur,enseignant')->group(function () {
+        Route::apiResource('niveaux', NiveauController::class)
+            ->parameters(['niveaux' => 'niveau'])
+            ->only(['index', 'show']);
+
+        Route::apiResource('classes', ClasseController::class)
+            ->parameters(['classes' => 'classe'])
+            ->only(['index', 'show']);
+
+        Route::apiResource('matieres', MatiereController::class)
+            ->parameters(['matieres' => 'matiere'])
+            ->only(['index', 'show']);
     });
 });

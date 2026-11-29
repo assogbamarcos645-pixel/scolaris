@@ -6,7 +6,9 @@ use App\Enums\RegimePeriode;
 use App\Enums\Role;
 use App\Enums\TypeEtablissement;
 use App\Models\AnneeScolaire;
+use App\Models\Classe;
 use App\Models\Etablissement;
+use App\Models\Niveau;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -282,5 +284,146 @@ class AnneeScolaireTest extends TestCase
         ])->assertOk()
             ->assertJsonPath('0.date_fin', '2027-01-31')
             ->assertJsonPath('1.date_debut', '2027-02-01');
+    }
+
+    public function test_put_periodes_modifie_les_coefficients_valide_les_entrees_et_refuse_403_a_un_enseignant(): void
+    {
+        $etablissement = Etablissement::create([
+            'nom' => 'CEG Periodes',
+            'type' => TypeEtablissement::CEG,
+            'code' => 'CEG-PER',
+        ]);
+
+        $directeur = User::factory()->create([
+            'role' => Role::DIRECTEUR,
+            'etablissement_id' => $etablissement->id,
+            'actif' => true,
+        ]);
+
+        $enseignant = User::factory()->create([
+            'role' => Role::ENSEIGNANT,
+            'etablissement_id' => $etablissement->id,
+            'actif' => true,
+        ]);
+
+        Sanctum::actingAs($directeur, [Role::DIRECTEUR->value]);
+
+        $annee = $this->postJson('/api/annees-scolaires', [
+            'libelle' => '2026-2027',
+            'date_debut' => '2026-09-14',
+            'date_fin' => '2027-06-30',
+            'regime' => RegimePeriode::SEMESTRIEL->value,
+        ])->assertStatus(201)->json();
+
+        // Modification des coefficients par le directeur
+        $this->putJson("/api/annees-scolaires/{$annee['id']}/periodes", [
+            'periodes' => [
+                [
+                    'numero' => 1,
+                    'libelle' => 'Semestre 1',
+                    'date_debut' => '2026-09-14',
+                    'date_fin' => '2027-01-31',
+                    'coefficient' => 1.5,
+                ],
+                [
+                    'numero' => 2,
+                    'libelle' => 'Semestre 2',
+                    'date_debut' => '2027-02-01',
+                    'date_fin' => '2027-06-30',
+                    'coefficient' => 2.5,
+                ],
+            ],
+        ])->assertOk()
+            ->assertJsonPath('0.coefficient', 1.5)
+            ->assertJsonPath('1.coefficient', 2.5);
+
+        // Validation : coefficient <= 0 refusé
+        $this->putJson("/api/annees-scolaires/{$annee['id']}/periodes", [
+            'periodes' => [
+                [
+                    'numero' => 1,
+                    'libelle' => 'Semestre 1',
+                    'date_debut' => '2026-09-14',
+                    'date_fin' => '2027-01-31',
+                    'coefficient' => 0,
+                ],
+                [
+                    'numero' => 2,
+                    'libelle' => 'Semestre 2',
+                    'date_debut' => '2027-02-01',
+                    'date_fin' => '2027-06-30',
+                    'coefficient' => 2,
+                ],
+            ],
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['periodes.0.coefficient']);
+
+        // Enseignant reçoit 403
+        Sanctum::actingAs($enseignant, [Role::ENSEIGNANT->value]);
+
+        $this->putJson("/api/annees-scolaires/{$annee['id']}/periodes", [
+            'periodes' => [
+                [
+                    'numero' => 1,
+                    'libelle' => 'Semestre 1',
+                    'date_debut' => '2026-09-14',
+                    'date_fin' => '2027-01-31',
+                    'coefficient' => 1,
+                ],
+                [
+                    'numero' => 2,
+                    'libelle' => 'Semestre 2',
+                    'date_debut' => '2027-02-01',
+                    'date_fin' => '2027-06-30',
+                    'coefficient' => 2,
+                ],
+            ],
+        ])->assertStatus(403);
+    }
+
+    public function test_refus_de_suppression_dune_annee_contenant_des_classes(): void
+    {
+        $etablissement = Etablissement::create([
+            'nom' => 'CEG Suppression Annee',
+            'type' => TypeEtablissement::CEG,
+            'code' => 'CEG-SUP-ANNEE',
+        ]);
+
+        $directeur = User::factory()->create([
+            'role' => Role::DIRECTEUR,
+            'etablissement_id' => $etablissement->id,
+            'actif' => true,
+        ]);
+
+        Sanctum::actingAs($directeur, [Role::DIRECTEUR->value]);
+
+        $annee = AnneeScolaire::create([
+            'etablissement_id' => $etablissement->id,
+            'libelle' => '2026-2027',
+            'date_debut' => '2026-09-14',
+            'date_fin' => '2027-06-30',
+            'regime' => RegimePeriode::SEMESTRIEL,
+            'est_courante' => true,
+        ]);
+
+        $niveau = Niveau::create([
+            'etablissement_id' => $etablissement->id,
+            'libelle' => '6e',
+            'ordre' => 1,
+        ]);
+
+        Classe::create([
+            'etablissement_id' => $etablissement->id,
+            'annee_scolaire_id' => $annee->id,
+            'niveau_id' => $niveau->id,
+            'libelle' => '6e A',
+            'effectif_max' => 50,
+        ]);
+
+        $this->deleteJson("/api/annees-scolaires/{$annee->id}")
+            ->assertStatus(422)
+            ->assertJson([
+                'message' => 'Impossible de supprimer cette année scolaire car elle contient déjà des classes.',
+            ]);
     }
 }
