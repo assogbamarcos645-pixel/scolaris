@@ -6,7 +6,9 @@ use App\Http\Controllers\Api\AnneeScolaireController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BulletinController;
 use App\Http\Controllers\Api\ClasseController;
+use App\Http\Controllers\Api\DocumentController;
 use App\Http\Controllers\Api\EleveController;
+use App\Http\Controllers\Api\ElevePhotoController;
 use App\Http\Controllers\Api\EnseignantController;
 use App\Http\Controllers\Api\EtablissementController;
 use App\Http\Controllers\Api\EvaluationController;
@@ -22,9 +24,11 @@ use App\Http\Controllers\Api\PaiementController;
 use App\Http\Controllers\Api\ParentController;
 use App\Http\Controllers\Api\RemiseController;
 use App\Http\Controllers\Api\SessionExamenBlancController;
+use App\Http\Controllers\Api\VerificationController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+Route::get('/verification/{token}', [VerificationController::class, 'verifier'])->middleware('throttle:30,1');
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
@@ -103,6 +107,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('finances/impayes', [FinanceController::class, 'impayes']);
         Route::get('finances/journal-caisse', [FinanceController::class, 'journalCaisse']);
         Route::get('finances/journal-caisse/pdf', [FinanceController::class, 'journalCaissePdf']);
+
+        Route::post('eleves/{eleve}/photo', [ElevePhotoController::class, 'store']);
+        Route::delete('eleves/{eleve}/photo', [ElevePhotoController::class, 'destroy']);
+        Route::post('eleves/{eleve}/documents', [DocumentController::class, 'store']);
+        Route::post('documents/{document}/revoquer', [DocumentController::class, 'revoquer']);
     });
 
     Route::middleware('role:enseignant')->group(function () {
@@ -156,5 +165,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('paiements/{paiement}/recu', [PaiementController::class, 'telechargerRecu']);
         Route::get('eleves/{eleve}/situation-financiere', [FinanceController::class, 'situationEleve']);
         Route::get('eleves/{eleve}/situation-financiere/pdf', [FinanceController::class, 'situationElevePdf']);
+        Route::get('documents/{document}/pdf', [DocumentController::class, 'telechargerPdf']);
     });
 });
