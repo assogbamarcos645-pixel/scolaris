@@ -11,12 +11,14 @@ use App\Http\Controllers\Api\EnseignantController;
 use App\Http\Controllers\Api\EtablissementController;
 use App\Http\Controllers\Api\EvaluationController;
 use App\Http\Controllers\Api\ExamenBlancResultatController;
+use App\Http\Controllers\Api\FraisController;
 use App\Http\Controllers\Api\InscriptionController;
 use App\Http\Controllers\Api\MatiereController;
 use App\Http\Controllers\Api\MoyenneController;
 use App\Http\Controllers\Api\NiveauController;
 use App\Http\Controllers\Api\NoteController;
 use App\Http\Controllers\Api\ParentController;
+use App\Http\Controllers\Api\RemiseController;
 use App\Http\Controllers\Api\SessionExamenBlancController;
 use Illuminate\Support\Facades\Route;
 
@@ -83,6 +85,14 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::post('bulletins/{bulletin}/publier', [BulletinController::class, 'publier']);
         Route::post('bulletins/{bulletin}/rouvrir', [BulletinController::class, 'rouvrir']);
+
+        Route::apiResource('frais', FraisController::class)
+            ->parameters(['frais' => 'frai']);
+        Route::put('frais/{frai}/echeances', [FraisController::class, 'replaceEcheances']);
+
+        Route::get('eleves/{eleve}/remises', [RemiseController::class, 'index']);
+        Route::post('eleves/{eleve}/remises', [RemiseController::class, 'store']);
+        Route::delete('eleves/{eleve}/remises/{remise}', [RemiseController::class, 'destroy']);
     });
 
     Route::middleware('role:enseignant')->group(function () {
