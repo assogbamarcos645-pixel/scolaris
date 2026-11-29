@@ -1,0 +1,302 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Enums\Role;
+use App\Enums\StatutEvaluation;
+use App\Enums\TypeEvaluation;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreEvaluationRequest;
+use App\Http\Requests\UpdateEvaluationRequest;
+use App\Http\Resources\EvaluationResource;
+use App\Models\Affectation;
+use App\Models\AnneeScolaire;
+use App\Models\Classe;
+use App\Models\Enseignant;
+use App\Models\Evaluation;
+use App\Models\Matiere;
+use App\Models\Periode;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class EvaluationController extends Controller
+{
+    /**
+     * Liste paginée des évaluations (filtres : classe_id, matiere_id, periode_id, type, statut).
+     * Un enseignant ne voit que ses propres évaluations.
+     */
+    public function index(Request $request): JsonResponse
+    {
+        $perPage = min(max((int) $request->query('per_page', 15), 1), 100);
+        $user = $request->user();
+
+        $query = Evaluation::query()->with(['classe', 'matiere', 'periode', 'enseignant']);
+
+        if ($user && $user->hasRole(Role::ENSEIGNANT)) {
+            $enseignant = Enseignant::where('user_id', $user->id)->first();
+            if (! $enseignant) {
+                return response()->json(
+                    Evaluation::query()->whereRaw('1 = 0')->paginate($perPage)
+                );
+            }
+            $query->where('enseignant_id', $enseignant->id);
+        }
+
+        foreach (['classe_id', 'matiere_id', 'periode_id'] as $intFilter) {
+            if ($request->filled($intFilter)) {
+                $query->where($intFilter, (int) $request->query($intFilter));
+            }
+        }
+
+        foreach (['type', 'statut'] as $strFilter) {
+            if ($request->filled($strFilter)) {
+                $query->where($strFilter, (string) $request->query($strFilter));
+            }
+        }
+
+        $evaluations = $query->orderByDesc('date_evaluation')
+            ->orderByDesc('id')
+            ->paginate($perPage);
+
+        $evaluations->setCollection(
+            $evaluations->getCollection()->map(
+                fn (Evaluation $evaluation): array => (new EvaluationResource($evaluation))->resolve($request)
+            )
+        );
+
+        return response()->json($evaluations);
+    }
+
+    /**
+     * Crée une évaluation en vérifiant :
+     * - appartenance de la classe, matière et période à l'établissement et à l'année scolaire courante ;
+     * - affectation active de l'enseignant sur (classe, matière) pour l'année courante (sinon 403 pour enseignant) ;
+     * - maximum 2 devoirs par (classe, matière, période) (sinon 422).
+     */
+    public function store(StoreEvaluationRequest $request): JsonResponse
+    {
+        $validated = $request->validated();
+        $user = $request->user();
+
+        $classe = Classe::findOrFail((int) $validated['classe_id']);
+        $matiere = Matiere::where('etablissement_id', $classe->etablissement_id)
+            ->findOrFail((int) $validated['matiere_id']);
+        $periode = Periode::where('etablissement_id', $classe->etablissement_id)
+            ->findOrFail((int) $validated['periode_id']);
+
+        $anneeCourante = AnneeScolaire::where('etablissement_id', $classe->etablissement_id)
+            ->where('est_courante', true)
+            ->first();
+
+        if (! $anneeCourante || (int) $periode->annee_scolaire_id !== (int) $anneeCourante->id) {
+            return response()->json([
+                'message' => 'La période sélectionnée doit appartenir à l\'année scolaire courante de l\'établissement.',
+                'errors' => [
+                    'periode_id' => ['La période sélectionnée doit appartenir à l\'année scolaire courante de l\'établissement.'],
+                ],
+            ], 422);
+        }
+
+        if ((int) $classe->annee_scolaire_id !== (int) $anneeCourante->id) {
+            return response()->json([
+                'message' => 'La classe sélectionnée doit appartenir à l\'année scolaire courante.',
+                'errors' => [
+                    'classe_id' => ['La classe sélectionnée doit appartenir à l\'année scolaire courante.'],
+                ],
+            ], 422);
+        }
+
+        if ($user && $user->hasRole(Role::ENSEIGNANT)) {
+            $enseignant = Enseignant::where('user_id', $user->id)->first();
+
+            $estAffecte = $enseignant && Affectation::where('enseignant_id', $enseignant->id)
+                ->where('classe_id', $classe->id)
+                ->where('matiere_id', $matiere->id)
+                ->where('annee_scolaire_id', $anneeCourante->id)
+                ->exists();
+
+            if (! $estAffecte) {
+                return response()->json([
+                    'message' => 'Accès refusé. Vous n\'êtes pas affecté à cette classe et cette matière pour l\'année en cours.',
+                ], 403);
+            }
+
+            $enseignantId = $enseignant->id;
+        } else {
+            if (! empty($validated['enseignant_id'])) {
+                $enseignant = Enseignant::where('etablissement_id', $classe->etablissement_id)
+                    ->findOrFail((int) $validated['enseignant_id']);
+                $enseignantId = $enseignant->id;
+            } else {
+                $affectation = Affectation::where('classe_id', $classe->id)
+                    ->where('matiere_id', $matiere->id)
+                    ->where('annee_scolaire_id', $anneeCourante->id)
+                    ->first();
+
+                if (! $affectation) {
+                    return response()->json([
+                        'message' => 'Aucun enseignant affecté n\'a été trouvé pour cette classe et cette matière. Veuillez préciser enseignant_id.',
+                        'errors' => [
+                            'enseignant_id' => ['L\'identifiant de l\'enseignant est requis lorsqu\'aucune affectation n\'existe.'],
+                        ],
+                    ], 422);
+                }
+
+                $enseignantId = $affectation->enseignant_id;
+            }
+        }
+
+        $type = TypeEvaluation::from((string) $validated['type']);
+
+        if ($type === TypeEvaluation::DEVOIR) {
+            $nbDevoirs = Evaluation::where('classe_id', $classe->id)
+                ->where('matiere_id', $matiere->id)
+                ->where('periode_id', $periode->id)
+                ->where('type', TypeEvaluation::DEVOIR->value)
+                ->count();
+
+            if ($nbDevoirs >= 2) {
+                return response()->json([
+                    'message' => 'Le nombre maximum de 2 devoirs par matière et par période est déjà atteint pour cette classe.',
+                    'errors' => [
+                        'type' => ['Maximum 2 évaluations de type devoir par classe, matière et période.'],
+                    ],
+                ], 422);
+            }
+        }
+
+        $statut = ($user && $user->hasRole(Role::ENSEIGNANT))
+            ? StatutEvaluation::BROUILLON
+            : (isset($validated['statut']) ? StatutEvaluation::from((string) $validated['statut']) : StatutEvaluation::BROUILLON);
+
+        $evaluation = Evaluation::create([
+            'etablissement_id' => $classe->etablissement_id,
+            'annee_scolaire_id' => $anneeCourante->id,
+            'periode_id' => $periode->id,
+            'classe_id' => $classe->id,
+            'matiere_id' => $matiere->id,
+            'enseignant_id' => $enseignantId,
+            'type' => $type,
+            'titre' => $validated['titre'] ?? null,
+            'date_evaluation' => $validated['date_evaluation'],
+            'bareme' => $validated['bareme'] ?? 20.00,
+            'statut' => $statut,
+        ]);
+
+        $evaluation->load(['classe', 'matiere', 'periode', 'enseignant']);
+
+        return response()->json(
+            (new EvaluationResource($evaluation))->resolve($request),
+            201
+        );
+    }
+
+    /**
+     * Affiche le détail d'une évaluation.
+     * Un enseignant ne peut voir que ses propres évaluations.
+     */
+    public function show(Request $request, Evaluation $evaluation): JsonResponse
+    {
+        $user = $request->user();
+
+        if ($user && $user->hasRole(Role::ENSEIGNANT)) {
+            $enseignant = Enseignant::where('user_id', $user->id)->first();
+            if (! $enseignant || (int) $evaluation->enseignant_id !== (int) $enseignant->id) {
+                return response()->json([
+                    'message' => 'Accès refusé. Vous ne pouvez consulter que vos propres évaluations.',
+                ], 403);
+            }
+        }
+
+        $evaluation->load(['classe', 'matiere', 'periode', 'enseignant']);
+
+        return response()->json(
+            (new EvaluationResource($evaluation))->resolve($request)
+        );
+    }
+
+    /**
+     * Met à jour une évaluation.
+     * Une évaluation non brouillon ne peut plus être modifiée par un enseignant (403).
+     */
+    public function update(UpdateEvaluationRequest $request, Evaluation $evaluation): JsonResponse
+    {
+        $user = $request->user();
+        $validated = $request->validated();
+
+        if ($user && $user->hasRole(Role::ENSEIGNANT)) {
+            $enseignant = Enseignant::where('user_id', $user->id)->first();
+            if (! $enseignant || (int) $evaluation->enseignant_id !== (int) $enseignant->id) {
+                return response()->json([
+                    'message' => 'Accès refusé. Vous ne pouvez modifier que vos propres évaluations.',
+                ], 403);
+            }
+
+            if ($evaluation->statut !== StatutEvaluation::BROUILLON) {
+                return response()->json([
+                    'message' => 'Impossible de modifier cette évaluation car elle a déjà été validée ou publiée.',
+                ], 403);
+            }
+
+            unset($validated['statut']);
+        }
+
+        if (isset($validated['type'])) {
+            $nouveauType = TypeEvaluation::from((string) $validated['type']);
+            if ($nouveauType === TypeEvaluation::DEVOIR && $evaluation->type !== TypeEvaluation::DEVOIR) {
+                $nbDevoirs = Evaluation::where('classe_id', $evaluation->classe_id)
+                    ->where('matiere_id', $evaluation->matiere_id)
+                    ->where('periode_id', $evaluation->periode_id)
+                    ->where('type', TypeEvaluation::DEVOIR->value)
+                    ->where('id', '!=', $evaluation->id)
+                    ->count();
+
+                if ($nbDevoirs >= 2) {
+                    return response()->json([
+                        'message' => 'Le nombre maximum de 2 devoirs par matière et par période est déjà atteint pour cette classe.',
+                        'errors' => [
+                            'type' => ['Maximum 2 évaluations de type devoir par classe, matière et période.'],
+                        ],
+                    ], 422);
+                }
+            }
+        }
+
+        $evaluation->update($validated);
+        $evaluation->load(['classe', 'matiere', 'periode', 'enseignant']);
+
+        return response()->json(
+            (new EvaluationResource($evaluation))->resolve($request)
+        );
+    }
+
+    /**
+     * Supprime (soft delete) une évaluation.
+     * Une évaluation non brouillon ne peut plus être supprimée par un enseignant (403).
+     */
+    public function destroy(Request $request, Evaluation $evaluation): JsonResponse
+    {
+        $user = $request->user();
+
+        if ($user && $user->hasRole(Role::ENSEIGNANT)) {
+            $enseignant = Enseignant::where('user_id', $user->id)->first();
+            if (! $enseignant || (int) $evaluation->enseignant_id !== (int) $enseignant->id) {
+                return response()->json([
+                    'message' => 'Accès refusé. Vous ne pouvez supprimer que vos propres évaluations.',
+                ], 403);
+            }
+
+            if ($evaluation->statut !== StatutEvaluation::BROUILLON) {
+                return response()->json([
+                    'message' => 'Impossible de supprimer cette évaluation car elle a déjà été validée ou publiée.',
+                ], 403);
+            }
+        }
+
+        $evaluation->delete();
+
+        return response()->json([
+            'message' => 'Évaluation supprimée avec succès.',
+        ]);
+    }
+}

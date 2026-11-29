@@ -6,8 +6,10 @@ use App\Enums\LienParente;
 use App\Enums\RegimePeriode;
 use App\Enums\Role;
 use App\Enums\Sexe;
+use App\Enums\StatutEvaluation;
 use App\Enums\StatutInscription;
 use App\Enums\TypeEtablissement;
+use App\Enums\TypeEvaluation;
 use App\Enums\TypeInscription;
 use App\Models\Affectation;
 use App\Models\AnneeScolaire;
@@ -15,10 +17,12 @@ use App\Models\Classe;
 use App\Models\Eleve;
 use App\Models\Enseignant;
 use App\Models\Etablissement;
+use App\Models\Evaluation;
 use App\Models\Inscription;
 use App\Models\Matiere;
 use App\Models\Niveau;
 use App\Models\ParentEleve;
+use App\Models\Periode;
 use App\Models\User;
 use App\Services\InscriptionService;
 use Illuminate\Database\Seeder;
@@ -161,7 +165,7 @@ class EtablissementSeeder extends Seeder
             $niveaux[$niveauLibelle]->matieres()->syncWithoutDetaching($pivotData);
         }
 
-        // Élèves et parents fictifs pour « CEG Démo » (sans matricule initial en dur : généré par le service à l'inscription)
+        // Élèves et parents fictifs pour « CEG Démo »
         $parent1 = ParentEleve::withoutGlobalScopes()->firstOrCreate(
             [
                 'etablissement_id' => $etablissement->id,
@@ -372,5 +376,49 @@ class EtablissementSeeder extends Seeder
         $classes['6e A']->update([
             'professeur_principal_id' => $enseignant1->id,
         ]);
+
+        // Évaluations de démonstration pour le Semestre 1 en 6e A (Mathématiques)
+        $semestre1 = Periode::withoutGlobalScopes()
+            ->where('annee_scolaire_id', $annee->id)
+            ->where('numero', 1)
+            ->first();
+
+        if ($semestre1) {
+            Evaluation::withoutGlobalScopes()->firstOrCreate(
+                [
+                    'etablissement_id' => $etablissement->id,
+                    'annee_scolaire_id' => $annee->id,
+                    'periode_id' => $semestre1->id,
+                    'classe_id' => $classes['6e A']->id,
+                    'matiere_id' => $matieres['MATH']->id,
+                    'titre' => 'Interrogation écrite n°1',
+                ],
+                [
+                    'enseignant_id' => $enseignant1->id,
+                    'type' => TypeEvaluation::INTERROGATION,
+                    'date_evaluation' => '2026-10-12',
+                    'bareme' => 20.00,
+                    'statut' => StatutEvaluation::BROUILLON,
+                ]
+            );
+
+            Evaluation::withoutGlobalScopes()->firstOrCreate(
+                [
+                    'etablissement_id' => $etablissement->id,
+                    'annee_scolaire_id' => $annee->id,
+                    'periode_id' => $semestre1->id,
+                    'classe_id' => $classes['6e A']->id,
+                    'matiere_id' => $matieres['MATH']->id,
+                    'titre' => 'Devoir surveillé n°1',
+                ],
+                [
+                    'enseignant_id' => $enseignant1->id,
+                    'type' => TypeEvaluation::DEVOIR,
+                    'date_evaluation' => '2026-11-09',
+                    'bareme' => 20.00,
+                    'statut' => StatutEvaluation::BROUILLON,
+                ]
+            );
+        }
     }
 }
