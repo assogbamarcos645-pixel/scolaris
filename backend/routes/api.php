@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\EtablissementController;
 use App\Http\Controllers\Api\EvaluationController;
 use App\Http\Controllers\Api\InscriptionController;
 use App\Http\Controllers\Api\MatiereController;
+use App\Http\Controllers\Api\MoyenneController;
 use App\Http\Controllers\Api\NiveauController;
 use App\Http\Controllers\Api\NoteController;
 use App\Http\Controllers\Api\ParentController;
@@ -84,6 +85,7 @@ Route::middleware('auth:sanctum')->group(function () {
             ->parameters(['classes' => 'classe'])
             ->only(['index', 'show']);
         Route::get('classes/{classe}/eleves', [ClasseController::class, 'eleves']);
+        Route::get('classes/{classe}/moyennes', [MoyenneController::class, 'parClasse']);
 
         Route::apiResource('matieres', MatiereController::class)
             ->parameters(['matieres' => 'matiere'])
@@ -100,5 +102,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::middleware('role:admin,directeur,parent')->group(function () {
         Route::get('eleves/{eleve}/notes', [NoteController::class, 'notesPublieesParEleve']);
+        Route::get('eleves/{eleve}/moyennes', [MoyenneController::class, 'parEleve']);
+        Route::get('eleves/{eleve}/moyenne-annuelle', [MoyenneController::class, 'moyenneAnnuelleEleve']);
     });
 });
