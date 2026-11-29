@@ -7,9 +7,11 @@ use App\Enums\RegimePeriode;
 use App\Enums\Role;
 use App\Enums\Sexe;
 use App\Enums\TypeEtablissement;
+use App\Models\Affectation;
 use App\Models\AnneeScolaire;
 use App\Models\Classe;
 use App\Models\Eleve;
+use App\Models\Enseignant;
 use App\Models\Etablissement;
 use App\Models\Matiere;
 use App\Models\Niveau;
@@ -32,6 +34,8 @@ class EtablissementSeeder extends Seeder
                 'La variable d\'environnement DIRECTEUR_PASSWORD est absente ou vide dans le fichier .env. Veuillez définir un mot de passe directeur avant de lancer le seeder.'
             );
         }
+
+        $enseignantPassword = env('ENSEIGNANT_PASSWORD', $password);
 
         $etablissement = Etablissement::firstOrCreate(
             ['code' => 'CEG-DEMO'],
@@ -102,8 +106,9 @@ class EtablissementSeeder extends Seeder
             ['libelle' => '3e A', 'niveau' => '3e', 'effectif_max' => 45],
         ];
 
+        $classes = [];
         foreach ($classesData as $classeData) {
-            Classe::withoutGlobalScopes()->firstOrCreate(
+            $classes[$classeData['libelle']] = Classe::withoutGlobalScopes()->firstOrCreate(
                 [
                     'annee_scolaire_id' => $annee->id,
                     'libelle' => $classeData['libelle'],
@@ -127,6 +132,7 @@ class EtablissementSeeder extends Seeder
             ['libelle' => 'Éducation Physique et Sportive', 'code' => 'EPS', 'coeffs' => ['6e' => 1, '5e' => 1, '4e' => 1, '3e' => 1]],
         ];
 
+        $matieres = [];
         $syncByNiveau = ['6e' => [], '5e' => [], '4e' => [], '3e' => []];
 
         foreach ($matieresData as $matiereData) {
@@ -139,6 +145,8 @@ class EtablissementSeeder extends Seeder
                     'code' => $matiereData['code'],
                 ]
             );
+
+            $matieres[$matiereData['code']] = $matiere;
 
             foreach ($matiereData['coeffs'] as $niveauLibelle => $coeff) {
                 $syncByNiveau[$niveauLibelle][$matiere->id] = ['coefficient' => $coeff];
@@ -220,6 +228,109 @@ class EtablissementSeeder extends Seeder
                 'lien' => LienParente::MERE->value,
                 'est_contact_principal' => true,
             ],
+        ]);
+
+        // 3 enseignants fictifs pour « CEG Démo » (dont 1 avec compte User)
+        $enseignantUser = User::firstOrCreate(
+            ['email' => 'enseignant@ceg-demo.scolaris.test'],
+            [
+                'name' => 'Comlan Serge AKPLOGAN',
+                'password' => $enseignantPassword,
+                'role' => Role::ENSEIGNANT,
+                'actif' => true,
+                'etablissement_id' => $etablissement->id,
+            ]
+        );
+
+        $enseignant1 = Enseignant::withoutGlobalScopes()->firstOrCreate(
+            [
+                'etablissement_id' => $etablissement->id,
+                'email' => 'enseignant@ceg-demo.scolaris.test',
+            ],
+            [
+                'user_id' => $enseignantUser->id,
+                'nom' => 'AKPLOGAN',
+                'prenoms' => 'Comlan Serge',
+                'sexe' => Sexe::MASCULIN,
+                'telephone' => '+229 01 95 10 20 30',
+                'specialite' => 'Mathématiques',
+                'date_embauche' => '2020-10-01',
+                'actif' => true,
+            ]
+        );
+
+        $enseignant2 = Enseignant::withoutGlobalScopes()->firstOrCreate(
+            [
+                'etablissement_id' => $etablissement->id,
+                'email' => 'nadine.soglo@ceg-demo.scolaris.test',
+            ],
+            [
+                'nom' => 'SOGLO',
+                'prenoms' => 'Nadine Ablawa',
+                'sexe' => Sexe::FEMININ,
+                'telephone' => '+229 01 95 40 50 60',
+                'specialite' => 'Français',
+                'date_embauche' => '2021-09-15',
+                'actif' => true,
+            ]
+        );
+
+        $enseignant3 = Enseignant::withoutGlobalScopes()->firstOrCreate(
+            [
+                'etablissement_id' => $etablissement->id,
+                'email' => 'ulrich.gnacadja@ceg-demo.scolaris.test',
+            ],
+            [
+                'nom' => 'GNACADJA',
+                'prenoms' => 'Ulrich Codjo',
+                'sexe' => Sexe::MASCULIN,
+                'telephone' => '+229 01 95 70 80 90',
+                'specialite' => 'SVT',
+                'date_embauche' => '2022-09-19',
+                'actif' => true,
+            ]
+        );
+
+        // Affectations sur l'année courante 2026-2027
+        Affectation::withoutGlobalScopes()->firstOrCreate(
+            [
+                'annee_scolaire_id' => $annee->id,
+                'classe_id' => $classes['6e A']->id,
+                'matiere_id' => $matieres['MATH']->id,
+            ],
+            [
+                'etablissement_id' => $etablissement->id,
+                'enseignant_id' => $enseignant1->id,
+            ]
+        );
+
+        Affectation::withoutGlobalScopes()->firstOrCreate(
+            [
+                'annee_scolaire_id' => $annee->id,
+                'classe_id' => $classes['6e A']->id,
+                'matiere_id' => $matieres['FR']->id,
+            ],
+            [
+                'etablissement_id' => $etablissement->id,
+                'enseignant_id' => $enseignant2->id,
+            ]
+        );
+
+        Affectation::withoutGlobalScopes()->firstOrCreate(
+            [
+                'annee_scolaire_id' => $annee->id,
+                'classe_id' => $classes['5e A']->id,
+                'matiere_id' => $matieres['SVT']->id,
+            ],
+            [
+                'etablissement_id' => $etablissement->id,
+                'enseignant_id' => $enseignant3->id,
+            ]
+        );
+
+        // Professeur principal de la 6e A : M. AKPLOGAN
+        $classes['6e A']->update([
+            'professeur_principal_id' => $enseignant1->id,
         ]);
     }
 }

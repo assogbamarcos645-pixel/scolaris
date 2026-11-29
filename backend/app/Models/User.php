@@ -6,6 +6,7 @@ use App\Enums\Role;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -62,6 +63,16 @@ class User extends Authenticatable
     public function etablissement(): BelongsTo
     {
         return $this->belongsTo(Etablissement::class);
+    }
+
+    /**
+     * Fiche enseignant rattachée à cet utilisateur.
+     *
+     * @return HasOne<Enseignant, $this>
+     */
+    public function enseignant(): HasOne
+    {
+        return $this->hasOne(Enseignant::class, 'user_id');
     }
 
     /**
