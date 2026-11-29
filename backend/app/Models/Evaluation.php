@@ -26,6 +26,7 @@ class Evaluation extends Model
         'etablissement_id',
         'annee_scolaire_id',
         'periode_id',
+        'session_examen_blanc_id',
         'classe_id',
         'matiere_id',
         'enseignant_id',
@@ -69,6 +70,16 @@ class Evaluation extends Model
     public function periode(): BelongsTo
     {
         return $this->belongsTo(Periode::class, 'periode_id');
+    }
+
+    /**
+     * Session d'examen blanc (si applicable).
+     *
+     * @return BelongsTo<SessionExamenBlanc, $this>
+     */
+    public function sessionExamenBlanc(): BelongsTo
+    {
+        return $this->belongsTo(SessionExamenBlanc::class, 'session_examen_blanc_id');
     }
 
     /**

@@ -22,9 +22,22 @@ class StoreEvaluationRequest extends FormRequest
     {
         $user = $this->user();
         $isEnseignant = $user && $user->hasRole(Role::ENSEIGNANT);
+        $type = $this->input('type');
 
         return [
-            'periode_id' => ['required', 'integer'],
+            'type' => ['required', 'string', Rule::enum(TypeEvaluation::class)],
+            'periode_id' => [
+                Rule::requiredIf(fn () => in_array($type, [TypeEvaluation::INTERROGATION->value, TypeEvaluation::DEVOIR->value])),
+                'nullable',
+                'integer',
+                Rule::prohibitedIf(fn () => $type === TypeEvaluation::EXAMEN_BLANC->value),
+            ],
+            'session_examen_blanc_id' => [
+                Rule::requiredIf(fn () => $type === TypeEvaluation::EXAMEN_BLANC->value),
+                'nullable',
+                'integer',
+                Rule::prohibitedIf(fn () => in_array($type, [TypeEvaluation::INTERROGATION->value, TypeEvaluation::DEVOIR->value])),
+            ],
             'classe_id' => ['required', 'integer'],
             'matiere_id' => ['required', 'integer'],
             'enseignant_id' => [
@@ -32,7 +45,6 @@ class StoreEvaluationRequest extends FormRequest
                 'nullable',
                 'integer',
             ],
-            'type' => ['required', 'string', Rule::enum(TypeEvaluation::class)],
             'titre' => ['nullable', 'string', 'max:150'],
             'date_evaluation' => ['required', 'date'],
             'bareme' => ['sometimes', 'numeric', 'gt:0', 'max:100'],
@@ -46,15 +58,19 @@ class StoreEvaluationRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'periode_id.required' => 'La période est obligatoire.',
+            'periode_id.required' => 'La période est obligatoire pour les interrogations et devoirs.',
             'periode_id.integer' => 'L\'identifiant de la période doit être un entier.',
+            'periode_id.prohibited' => 'La période ne doit pas être renseignée pour un examen blanc.',
+            'session_examen_blanc_id.required' => 'La session d\'examen blanc est obligatoire pour un examen blanc.',
+            'session_examen_blanc_id.integer' => 'L\'identifiant de la session d\'examen blanc doit être un entier.',
+            'session_examen_blanc_id.prohibited' => 'La session d\'examen blanc ne doit pas être renseignée pour une interrogation ou un devoir.',
             'classe_id.required' => 'La classe est obligatoire.',
             'classe_id.integer' => 'L\'identifiant de la classe doit être un entier.',
             'matiere_id.required' => 'La matière est obligatoire.',
             'matiere_id.integer' => 'L\'identifiant de la matière doit être un entier.',
             'enseignant_id.integer' => 'L\'identifiant de l\'enseignant doit être un entier.',
             'type.required' => 'Le type d\'évaluation est obligatoire.',
-            'type.enum' => 'Le type d\'évaluation doit être « interrogation » ou « devoir ».',
+            'type.enum' => 'Le type d\'évaluation doit être : interrogation, devoir ou examen_blanc.',
             'titre.max' => 'Le titre de l\'évaluation ne doit pas dépasser 150 caractères.',
             'date_evaluation.required' => 'La date de l\'évaluation est obligatoire.',
             'date_evaluation.date' => 'La date de l\'évaluation doit être une date valide.',

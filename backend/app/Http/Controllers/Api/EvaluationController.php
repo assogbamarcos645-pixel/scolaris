@@ -17,6 +17,7 @@ use App\Models\Enseignant;
 use App\Models\Evaluation;
 use App\Models\Matiere;
 use App\Models\Periode;
+use App\Models\SessionExamenBlanc;
 use App\Services\NoteService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -28,7 +29,7 @@ class EvaluationController extends Controller
     ) {}
 
     /**
-     * Liste paginée des évaluations (filtres : classe_id, matiere_id, periode_id, type, statut).
+     * Liste paginée des évaluations (filtres : classe_id, matiere_id, periode_id, session_examen_blanc_id, type, statut).
      * Un enseignant ne voit que ses propres évaluations.
      */
     public function index(Request $request): JsonResponse
@@ -36,7 +37,7 @@ class EvaluationController extends Controller
         $perPage = min(max((int) $request->query('per_page', 15), 1), 100);
         $user = $request->user();
 
-        $query = Evaluation::query()->with(['classe', 'matiere', 'periode', 'enseignant']);
+        $query = Evaluation::query()->with(['classe', 'matiere', 'periode', 'sessionExamenBlanc', 'enseignant']);
 
         if ($user && $user->hasRole(Role::ENSEIGNANT)) {
             $enseignant = Enseignant::where('user_id', $user->id)->first();
@@ -48,7 +49,7 @@ class EvaluationController extends Controller
             $query->where('enseignant_id', $enseignant->id);
         }
 
-        foreach (['classe_id', 'matiere_id', 'periode_id'] as $intFilter) {
+        foreach (['classe_id', 'matiere_id', 'periode_id', 'session_examen_blanc_id'] as $intFilter) {
             if ($request->filled($intFilter)) {
                 $query->where($intFilter, (int) $request->query($intFilter));
             }
@@ -75,9 +76,11 @@ class EvaluationController extends Controller
 
     /**
      * Crée une évaluation en vérifiant :
-     * - appartenance de la classe, matière et période à l'établissement et à l'année scolaire courante ;
+     * - appartenance de la classe, matière, période ou session d'examen blanc à l'établissement et à l'année courante ;
      * - affectation active de l'enseignant sur (classe, matière) pour l'année courante (sinon 403 pour enseignant) ;
-     * - maximum 2 devoirs par (classe, matière, période) (sinon 422).
+     * - si examen_blanc : session_examen_blanc_id obligatoire, periode_id interdit, classe.est_classe_examen === true, unicité (classe, matiere, session) ;
+     * - si interrogation/devoir : periode_id obligatoire, session_examen_blanc_id interdit ;
+     * - maximum 2 devoirs par (classe, matière, période).
      */
     public function store(StoreEvaluationRequest $request): JsonResponse
     {
@@ -87,29 +90,117 @@ class EvaluationController extends Controller
         $classe = Classe::findOrFail((int) $validated['classe_id']);
         $matiere = Matiere::where('etablissement_id', $classe->etablissement_id)
             ->findOrFail((int) $validated['matiere_id']);
-        $periode = Periode::where('etablissement_id', $classe->etablissement_id)
-            ->findOrFail((int) $validated['periode_id']);
 
         $anneeCourante = AnneeScolaire::where('etablissement_id', $classe->etablissement_id)
             ->where('est_courante', true)
             ->first();
 
-        if (! $anneeCourante || (int) $periode->annee_scolaire_id !== (int) $anneeCourante->id) {
-            return response()->json([
-                'message' => 'La période sélectionnée doit appartenir à l\'année scolaire courante de l\'établissement.',
-                'errors' => [
-                    'periode_id' => ['La période sélectionnée doit appartenir à l\'année scolaire courante de l\'établissement.'],
-                ],
-            ], 422);
-        }
-
-        if ((int) $classe->annee_scolaire_id !== (int) $anneeCourante->id) {
+        if ((int) $classe->annee_scolaire_id !== (int) $anneeCourante?->id) {
             return response()->json([
                 'message' => 'La classe sélectionnée doit appartenir à l\'année scolaire courante.',
                 'errors' => [
                     'classe_id' => ['La classe sélectionnée doit appartenir à l\'année scolaire courante.'],
                 ],
             ], 422);
+        }
+
+        $type = TypeEvaluation::from((string) $validated['type']);
+        $periode = null;
+        $session = null;
+
+        if ($type === TypeEvaluation::EXAMEN_BLANC) {
+            if (! empty($validated['periode_id'])) {
+                return response()->json([
+                    'message' => 'Une évaluation d\'examen blanc ne peut pas avoir de période rattachée.',
+                    'errors' => [
+                        'periode_id' => ['La période doit être absente ou null pour un examen blanc.'],
+                    ],
+                ], 422);
+            }
+
+            if (empty($validated['session_examen_blanc_id'])) {
+                return response()->json([
+                    'message' => 'La session d\'examen blanc est obligatoire pour un examen blanc.',
+                    'errors' => [
+                        'session_examen_blanc_id' => ['La session d\'examen blanc est obligatoire pour un examen blanc.'],
+                    ],
+                ], 422);
+            }
+
+            $session = SessionExamenBlanc::where('etablissement_id', $classe->etablissement_id)
+                ->findOrFail((int) $validated['session_examen_blanc_id']);
+
+            if (! $classe->est_classe_examen) {
+                return response()->json([
+                    'message' => 'Les examens blancs ne sont autorisés que pour les classes d\'examen.',
+                    'errors' => [
+                        'classe_id' => ['Cette classe n\'est pas configurée comme une classe d\'examen (est_classe_examen = false).'],
+                    ],
+                ], 422);
+            }
+
+            $dejaExistant = Evaluation::where('classe_id', $classe->id)
+                ->where('matiere_id', $matiere->id)
+                ->where('session_examen_blanc_id', $session->id)
+                ->where('type', TypeEvaluation::EXAMEN_BLANC->value)
+                ->exists();
+
+            if ($dejaExistant) {
+                return response()->json([
+                    'message' => 'Une évaluation d\'examen blanc existe déjà pour cette classe, matière et session.',
+                    'errors' => [
+                        'session_examen_blanc_id' => ['Une seule évaluation d\'examen blanc est autorisée par classe, matière et session.'],
+                    ],
+                ], 422);
+            }
+        } else {
+            // interrogation ou devoir
+            if (! empty($validated['session_examen_blanc_id'])) {
+                return response()->json([
+                    'message' => 'Une interrogation ou un devoir ne peut pas être rattaché à une session d\'examen blanc.',
+                    'errors' => [
+                        'session_examen_blanc_id' => ['La session d\'examen blanc doit être absente ou null pour une interrogation ou un devoir.'],
+                    ],
+                ], 422);
+            }
+
+            if (empty($validated['periode_id'])) {
+                return response()->json([
+                    'message' => 'La période est obligatoire pour une interrogation ou un devoir.',
+                    'errors' => [
+                        'periode_id' => ['La période est obligatoire pour une interrogation ou un devoir.'],
+                    ],
+                ], 422);
+            }
+
+            $periode = Periode::where('etablissement_id', $classe->etablissement_id)
+                ->findOrFail((int) $validated['periode_id']);
+
+            if (! $anneeCourante || (int) $periode->annee_scolaire_id !== (int) $anneeCourante->id) {
+                return response()->json([
+                    'message' => 'La période sélectionnée doit appartenir à l\'année scolaire courante de l\'établissement.',
+                    'errors' => [
+                        'periode_id' => ['La période sélectionnée doit appartenir à l\'année scolaire courante de l\'établissement.'],
+                    ],
+                ], 422);
+            }
+
+            if ($type === TypeEvaluation::DEVOIR) {
+                $nbDevoirs = Evaluation::where('classe_id', $classe->id)
+                    ->where('matiere_id', $matiere->id)
+                    ->where('periode_id', $periode->id)
+                    ->where('type', TypeEvaluation::DEVOIR->value)
+                    ->count();
+
+                if ($nbDevoirs >= 2) {
+                    return response()->json([
+                        'message' => 'Le nombre maximum de 2 devoirs par matière et par période est déjà atteint pour cette classe.',
+                        'errors' => [
+                            'type' => ['Maximum 2 évaluations de type devoir par classe, matière et période.'],
+                        ],
+                    ], 422);
+                }
+            }
         }
 
         if ($user && $user->hasRole(Role::ENSEIGNANT)) {
@@ -152,25 +243,6 @@ class EvaluationController extends Controller
             }
         }
 
-        $type = TypeEvaluation::from((string) $validated['type']);
-
-        if ($type === TypeEvaluation::DEVOIR) {
-            $nbDevoirs = Evaluation::where('classe_id', $classe->id)
-                ->where('matiere_id', $matiere->id)
-                ->where('periode_id', $periode->id)
-                ->where('type', TypeEvaluation::DEVOIR->value)
-                ->count();
-
-            if ($nbDevoirs >= 2) {
-                return response()->json([
-                    'message' => 'Le nombre maximum de 2 devoirs par matière et par période est déjà atteint pour cette classe.',
-                    'errors' => [
-                        'type' => ['Maximum 2 évaluations de type devoir par classe, matière et période.'],
-                    ],
-                ], 422);
-            }
-        }
-
         $statut = ($user && $user->hasRole(Role::ENSEIGNANT))
             ? StatutEvaluation::BROUILLON
             : (isset($validated['statut']) ? StatutEvaluation::from((string) $validated['statut']) : StatutEvaluation::BROUILLON);
@@ -178,7 +250,8 @@ class EvaluationController extends Controller
         $evaluation = Evaluation::create([
             'etablissement_id' => $classe->etablissement_id,
             'annee_scolaire_id' => $anneeCourante->id,
-            'periode_id' => $periode->id,
+            'periode_id' => $periode?->id,
+            'session_examen_blanc_id' => $session?->id,
             'classe_id' => $classe->id,
             'matiere_id' => $matiere->id,
             'enseignant_id' => $enseignantId,
@@ -189,7 +262,7 @@ class EvaluationController extends Controller
             'statut' => $statut,
         ]);
 
-        $evaluation->load(['classe', 'matiere', 'periode', 'enseignant']);
+        $evaluation->load(['classe', 'matiere', 'periode', 'sessionExamenBlanc', 'enseignant']);
 
         return response()->json(
             (new EvaluationResource($evaluation))->resolve($request),
@@ -214,7 +287,7 @@ class EvaluationController extends Controller
             }
         }
 
-        $evaluation->load(['classe', 'matiere', 'periode', 'enseignant']);
+        $evaluation->load(['classe', 'matiere', 'periode', 'sessionExamenBlanc', 'enseignant']);
 
         return response()->json(
             (new EvaluationResource($evaluation))->resolve($request)
@@ -269,7 +342,7 @@ class EvaluationController extends Controller
         }
 
         $evaluation->update($validated);
-        $evaluation->load(['classe', 'matiere', 'periode', 'enseignant']);
+        $evaluation->load(['classe', 'matiere', 'periode', 'sessionExamenBlanc', 'enseignant']);
 
         return response()->json(
             (new EvaluationResource($evaluation))->resolve($request)

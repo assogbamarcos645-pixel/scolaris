@@ -51,6 +51,7 @@ class StoreClasseRequest extends FormRequest
                     ->where(fn ($query) => $query->where('annee_scolaire_id', $anneeScolaireId)),
             ],
             'effectif_max' => ['nullable', 'integer', 'min:1'],
+            'est_classe_examen' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -71,6 +72,7 @@ class StoreClasseRequest extends FormRequest
             'libelle.unique' => 'Une classe avec ce libellé existe déjà pour cette année scolaire.',
             'effectif_max.integer' => 'L\'effectif maximum doit être un entier.',
             'effectif_max.min' => 'L\'effectif maximum doit être supérieur ou égal à 1.',
+            'est_classe_examen.boolean' => 'Le champ est_classe_examen doit être un booléen.',
         ];
     }
 }

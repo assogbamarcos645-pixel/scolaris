@@ -28,6 +28,7 @@ class Classe extends Model
         'libelle',
         'effectif_max',
         'professeur_principal_id',
+        'est_classe_examen',
     ];
 
     /**
@@ -39,6 +40,7 @@ class Classe extends Model
     {
         return [
             'effectif_max' => 'integer',
+            'est_classe_examen' => 'boolean',
         ];
     }
 
