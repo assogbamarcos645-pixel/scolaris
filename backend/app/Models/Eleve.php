@@ -93,4 +93,24 @@ class Eleve extends Model
     {
         return $this->hasMany(Note::class, 'eleve_id');
     }
+
+    /**
+     * Remises accordées à cet élève.
+     *
+     * @return HasMany<Remise, $this>
+     */
+    public function remises(): HasMany
+    {
+        return $this->hasMany(Remise::class, 'eleve_id');
+    }
+
+    /**
+     * Paiements effectués pour cet élève.
+     *
+     * @return HasMany<Paiement, $this>
+     */
+    public function paiements(): HasMany
+    {
+        return $this->hasMany(Paiement::class, 'eleve_id');
+    }
 }

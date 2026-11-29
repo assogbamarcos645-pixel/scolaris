@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\StatutPaiement;
 use App\Enums\TypeFrais;
 use App\Models\Concerns\AppartientAEtablissement;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -86,12 +87,20 @@ class Frais extends Model
     }
 
     /**
-     * Vérifie s'il existe déjà des paiements enregistrés pour ce frais.
-     * (Prévu pour la phase 7b : retourne false pour l'instant).
+     * Paiements enregistrés sur ce frais.
+     *
+     * @return HasMany<Paiement, $this>
+     */
+    public function paiements(): HasMany
+    {
+        return $this->hasMany(Paiement::class, 'frais_id');
+    }
+
+    /**
+     * Vérifie s'il existe déjà des paiements valides enregistrés pour ce frais.
      */
     public function aDesPaiements(): bool
     {
-        // Sera branché sur la table paiements en 7b
-        return false;
+        return $this->paiements()->where('statut', StatutPaiement::VALIDE)->exists();
     }
 }
