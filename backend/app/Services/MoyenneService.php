@@ -199,11 +199,12 @@ class MoyenneService
         // 3. Une requête pour les matières du niveau avec leurs coefficients (table matiere_niveau)
         $coefficientsParMatiere = $this->chargerCoefficientsMatieresPourClasse($classe, $conduiteIncluse);
 
-        // 4. Une seule requête pour toutes les évaluations PUBLIEES de la classe et de la période, avec leurs notes
+        // 4. Une seule requête pour toutes les évaluations PUBLIEES de la classe et de la période (strictement interrogation et devoir)
         $evaluationsPubliees = Evaluation::withoutGlobalScopes()
             ->with('notes')
             ->where('classe_id', $classe->id)
             ->where('periode_id', $periode->id)
+            ->whereIn('type', [TypeEvaluation::INTERROGATION->value, TypeEvaluation::DEVOIR->value])
             ->where('statut', StatutEvaluation::PUBLIEE->value)
             ->whereNull('deleted_at')
             ->orderBy('date_evaluation')
@@ -386,6 +387,7 @@ class MoyenneService
             ->where('classe_id', $classeId)
             ->where('matiere_id', $matiereId)
             ->where('periode_id', $periodeId)
+            ->whereIn('type', [TypeEvaluation::INTERROGATION->value, TypeEvaluation::DEVOIR->value])
             ->where('statut', StatutEvaluation::PUBLIEE->value)
             ->whereNull('deleted_at')
             ->orderBy('date_evaluation')
@@ -435,6 +437,7 @@ class MoyenneService
             }])
             ->where('classe_id', $classe->id)
             ->where('periode_id', $periode->id)
+            ->whereIn('type', [TypeEvaluation::INTERROGATION->value, TypeEvaluation::DEVOIR->value])
             ->where('statut', StatutEvaluation::PUBLIEE->value)
             ->whereNull('deleted_at')
             ->orderBy('date_evaluation')

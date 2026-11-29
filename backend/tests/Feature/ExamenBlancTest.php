@@ -20,11 +20,14 @@ use App\Models\Inscription;
 use App\Models\Matiere;
 use App\Models\Niveau;
 use App\Models\Note;
+use App\Models\ParentEleve;
 use App\Models\Periode;
 use App\Models\SessionExamenBlanc;
 use App\Models\User;
+use App\Services\ExamenBlancService;
 use App\Services\MoyenneService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -39,6 +42,7 @@ class ExamenBlancTest extends TestCase
     private Classe $classeExamen;
     private Classe $classeNonExamen;
     private Matiere $maths;
+    private Matiere $physique;
     private Enseignant $enseignant;
     private User $directeur;
     private User $admin;
@@ -101,7 +105,16 @@ class ExamenBlancTest extends TestCase
             'code' => 'MATH',
         ]);
 
-        $this->niveau3eme->matieres()->sync([$this->maths->id => ['coefficient' => 3.0]]);
+        $this->physique = Matiere::withoutGlobalScopes()->create([
+            'etablissement_id' => $this->etablissement->id,
+            'libelle' => 'Physique-Chimie',
+            'code' => 'SPCT',
+        ]);
+
+        $this->niveau3eme->matieres()->sync([
+            $this->maths->id => ['coefficient' => 3.0],
+            $this->physique->id => ['coefficient' => 2.0],
+        ]);
 
         $this->directeur = User::factory()->create([
             'etablissement_id' => $this->etablissement->id,
@@ -131,12 +144,19 @@ class ExamenBlancTest extends TestCase
             'actif' => true,
         ]);
 
-        // Affectation pour la classe examen
+        // Affectations pour la classe examen
         Affectation::withoutGlobalScopes()->create([
             'etablissement_id' => $this->etablissement->id,
             'annee_scolaire_id' => $this->anneeScolaire->id,
             'classe_id' => $this->classeExamen->id,
             'matiere_id' => $this->maths->id,
+            'enseignant_id' => $this->enseignant->id,
+        ]);
+        Affectation::withoutGlobalScopes()->create([
+            'etablissement_id' => $this->etablissement->id,
+            'annee_scolaire_id' => $this->anneeScolaire->id,
+            'classe_id' => $this->classeExamen->id,
+            'matiere_id' => $this->physique->id,
             'enseignant_id' => $this->enseignant->id,
         ]);
 
@@ -379,7 +399,7 @@ class ExamenBlancTest extends TestCase
             ->assertJsonValidationErrors(['session_examen_blanc_id']);
     }
 
-    public function test_examen_blanc_est_exclu_des_moyennes_periodiques(): void
+    public function test_examen_blanc_publie_ne_modifie_pas_la_moyenne_generale_de_periode(): void
     {
         $eleve = Eleve::withoutGlobalScopes()->create([
             'etablissement_id' => $this->etablissement->id,
@@ -402,7 +422,7 @@ class ExamenBlancTest extends TestCase
             'date_inscription' => '2026-09-01',
         ]);
 
-        // Création d'une interro publiée (14/20) et d'un devoir publié (16/20) au Semestre 1
+        // Création d'une interro publiée (14/20) et d'un devoir publié (16/20) en Maths au Semestre 1
         $interro = Evaluation::withoutGlobalScopes()->create([
             'etablissement_id' => $this->etablissement->id,
             'annee_scolaire_id' => $this->anneeScolaire->id,
@@ -446,7 +466,9 @@ class ExamenBlancTest extends TestCase
         // Moyenne normale : (14 + 16) / 2 = 15.00
         $moyenneService = app(MoyenneService::class);
         $moyenneInitiale = $moyenneService->moyenneMatiere($eleve, $this->classeExamen, $this->maths, $this->semestre1);
+        $moyenneGeneraleInitiale = $moyenneService->moyenneGenerale($eleve, $this->semestre1);
         $this->assertEquals(15.0, $moyenneInitiale);
+        $this->assertEquals(15.0, $moyenneGeneraleInitiale);
 
         // Ajout d'une évaluation EXAMEN BLANC PUBLIEE avec une note de 05/20
         $session = SessionExamenBlanc::create([
@@ -477,12 +499,286 @@ class ExamenBlancTest extends TestCase
             'saisi_par' => $this->enseignantUser->id,
         ]);
 
-        // La moyenne de la matière pour le Semestre 1 doit STRICTEMENT rester 15.00
+        // Vérification stricte : le résultat avec examen blanc publié est IDENTIQUE au résultat sans examen blanc
         $moyenneApresExamenBlanc = $moyenneService->moyenneMatiere($eleve, $this->classeExamen, $this->maths, $this->semestre1);
-        $this->assertEquals(15.0, $moyenneApresExamenBlanc);
+        $moyenneGeneraleApres = $moyenneService->moyenneGenerale($eleve, $this->semestre1);
 
-        // La moyenne générale pour le Semestre 1 doit aussi rester 15.00
-        $moyenneGenerale = $moyenneService->moyenneGenerale($eleve, $this->semestre1);
-        $this->assertEquals(15.0, $moyenneGenerale);
+        $this->assertEquals($moyenneInitiale, $moyenneApresExamenBlanc);
+        $this->assertEquals($moyenneGeneraleInitiale, $moyenneGeneraleApres);
+    }
+
+    public function test_calcul_moyenne_et_rang_examen_blanc(): void
+    {
+        // 2 élèves dans la classe examen
+        $eleve1 = Eleve::withoutGlobalScopes()->create([
+            'etablissement_id' => $this->etablissement->id,
+            'matricule' => '2026-00001',
+            'nom' => 'AGOSSOU',
+            'prenoms' => 'Béatrice',
+            'sexe' => Sexe::FEMININ,
+            'date_naissance' => '2011-01-10',
+            'lieu_naissance' => 'Porto-Novo',
+            'actif' => true,
+        ]);
+        Inscription::withoutGlobalScopes()->create([
+            'etablissement_id' => $this->etablissement->id,
+            'eleve_id' => $eleve1->id,
+            'classe_id' => $this->classeExamen->id,
+            'annee_scolaire_id' => $this->anneeScolaire->id,
+            'type' => 'nouvelle',
+            'statut' => StatutInscription::ACTIVE->value,
+            'date_inscription' => '2026-09-01',
+        ]);
+
+        $eleve2 = Eleve::withoutGlobalScopes()->create([
+            'etablissement_id' => $this->etablissement->id,
+            'matricule' => '2026-00002',
+            'nom' => 'DOSSOU',
+            'prenoms' => 'Christian',
+            'sexe' => Sexe::MASCULIN,
+            'date_naissance' => '2011-04-15',
+            'lieu_naissance' => 'Cotonou',
+            'actif' => true,
+        ]);
+        Inscription::withoutGlobalScopes()->create([
+            'etablissement_id' => $this->etablissement->id,
+            'eleve_id' => $eleve2->id,
+            'classe_id' => $this->classeExamen->id,
+            'annee_scolaire_id' => $this->anneeScolaire->id,
+            'type' => 'nouvelle',
+            'statut' => StatutInscription::ACTIVE->value,
+            'date_inscription' => '2026-09-01',
+        ]);
+
+        $session = SessionExamenBlanc::create([
+            'etablissement_id' => $this->etablissement->id,
+            'annee_scolaire_id' => $this->anneeScolaire->id,
+            'nom' => 'Examen Blanc 1',
+            'date_debut' => '2027-02-15',
+        ]);
+
+        // Évaluation Maths (coeff 3)
+        $evalMaths = Evaluation::withoutGlobalScopes()->create([
+            'etablissement_id' => $this->etablissement->id,
+            'annee_scolaire_id' => $this->anneeScolaire->id,
+            'session_examen_blanc_id' => $session->id,
+            'classe_id' => $this->classeExamen->id,
+            'matiere_id' => $this->maths->id,
+            'enseignant_id' => $this->enseignant->id,
+            'type' => TypeEvaluation::EXAMEN_BLANC,
+            'date_evaluation' => '2027-02-15',
+            'bareme' => 20,
+            'statut' => StatutEvaluation::PUBLIEE,
+        ]);
+
+        // Évaluation Physique (coeff 2)
+        $evalPhysique = Evaluation::withoutGlobalScopes()->create([
+            'etablissement_id' => $this->etablissement->id,
+            'annee_scolaire_id' => $this->anneeScolaire->id,
+            'session_examen_blanc_id' => $session->id,
+            'classe_id' => $this->classeExamen->id,
+            'matiere_id' => $this->physique->id,
+            'enseignant_id' => $this->enseignant->id,
+            'type' => TypeEvaluation::EXAMEN_BLANC,
+            'date_evaluation' => '2027-02-16',
+            'bareme' => 40, // Barème sur 40 ramené sur 20
+            'statut' => StatutEvaluation::PUBLIEE,
+        ]);
+
+        // Notes Eleve 1 : Maths 15/20, Physique 30/40 (= 15/20)
+        // Moyenne Eleve 1 = (15*3 + 15*2) / 5 = 15.00
+        Note::create([
+            'evaluation_id' => $evalMaths->id,
+            'eleve_id' => $eleve1->id,
+            'valeur' => 15,
+            'absent' => false,
+            'saisi_par' => $this->enseignantUser->id,
+        ]);
+        Note::create([
+            'evaluation_id' => $evalPhysique->id,
+            'eleve_id' => $eleve1->id,
+            'valeur' => 30, // 30/40 = 15/20
+            'absent' => false,
+            'saisi_par' => $this->enseignantUser->id,
+        ]);
+
+        // Notes Eleve 2 : Maths 12/20, Physique 20/40 (= 10/20)
+        // Moyenne Eleve 2 = (12*3 + 10*2) / 5 = (36 + 20) / 5 = 56 / 5 = 11.20
+        Note::create([
+            'evaluation_id' => $evalMaths->id,
+            'eleve_id' => $eleve2->id,
+            'valeur' => 12,
+            'absent' => false,
+            'saisi_par' => $this->enseignantUser->id,
+        ]);
+        Note::create([
+            'evaluation_id' => $evalPhysique->id,
+            'eleve_id' => $eleve2->id,
+            'valeur' => 20, // 20/40 = 10/20
+            'absent' => false,
+            'saisi_par' => $this->enseignantUser->id,
+        ]);
+
+        $service = app(ExamenBlancService::class);
+
+        $moyenne1 = $service->moyenneExamenBlanc($eleve1, $session, $this->classeExamen);
+        $rang1 = $service->rangExamenBlanc($eleve1, $this->classeExamen, $session);
+        $this->assertEquals(15.00, $moyenne1);
+        $this->assertEquals(1, $rang1);
+
+        $moyenne2 = $service->moyenneExamenBlanc($eleve2, $session, $this->classeExamen);
+        $rang2 = $service->rangExamenBlanc($eleve2, $this->classeExamen, $session);
+        $this->assertEquals(11.20, $moyenne2);
+        $this->assertEquals(2, $rang2);
+
+        // Test Endpoint résultat de classe
+        Sanctum::actingAs($this->directeur);
+        $resClasse = $this->getJson("/api/classes/{$this->classeExamen->id}/examens-blancs/{$session->id}/resultats");
+        $resClasse->assertOk()
+            ->assertJsonPath('effectif', 2)
+            ->assertJsonPath('statistiques.plus_forte_moyenne', 15)
+            ->assertJsonPath('statistiques.plus_faible_moyenne', 11.2)
+            ->assertJsonPath('statistiques.moyenne_classe', 13.1); // (15 + 11.2) / 2 = 13.1
+    }
+
+    public function test_examen_blanc_non_publie_est_ignore(): void
+    {
+        $eleve = Eleve::withoutGlobalScopes()->create([
+            'etablissement_id' => $this->etablissement->id,
+            'matricule' => '2026-00001',
+            'nom' => 'HOUNGBO',
+            'prenoms' => 'Valère',
+            'sexe' => Sexe::MASCULIN,
+            'date_naissance' => '2011-06-20',
+            'lieu_naissance' => 'Cotonou',
+            'actif' => true,
+        ]);
+        Inscription::withoutGlobalScopes()->create([
+            'etablissement_id' => $this->etablissement->id,
+            'eleve_id' => $eleve->id,
+            'classe_id' => $this->classeExamen->id,
+            'annee_scolaire_id' => $this->anneeScolaire->id,
+            'type' => 'nouvelle',
+            'statut' => StatutInscription::ACTIVE->value,
+            'date_inscription' => '2026-09-01',
+        ]);
+
+        $session = SessionExamenBlanc::create([
+            'etablissement_id' => $this->etablissement->id,
+            'annee_scolaire_id' => $this->anneeScolaire->id,
+            'nom' => 'Examen Blanc 1',
+            'date_debut' => '2027-02-15',
+        ]);
+
+        // Examen blanc au statut BROUILLON (non publié)
+        $evalBrouillon = Evaluation::withoutGlobalScopes()->create([
+            'etablissement_id' => $this->etablissement->id,
+            'annee_scolaire_id' => $this->anneeScolaire->id,
+            'session_examen_blanc_id' => $session->id,
+            'classe_id' => $this->classeExamen->id,
+            'matiere_id' => $this->maths->id,
+            'enseignant_id' => $this->enseignant->id,
+            'type' => TypeEvaluation::EXAMEN_BLANC,
+            'date_evaluation' => '2027-02-15',
+            'bareme' => 20,
+            'statut' => StatutEvaluation::BROUILLON,
+        ]);
+
+        Note::create([
+            'evaluation_id' => $evalBrouillon->id,
+            'eleve_id' => $eleve->id,
+            'valeur' => 18,
+            'absent' => false,
+            'saisi_par' => $this->enseignantUser->id,
+        ]);
+
+        $service = app(ExamenBlancService::class);
+        $this->assertNull($service->moyenneExamenBlanc($eleve, $session, $this->classeExamen));
+    }
+
+    public function test_parent_consulte_exclusivement_ses_propres_enfants(): void
+    {
+        $eleve1 = Eleve::withoutGlobalScopes()->create([
+            'etablissement_id' => $this->etablissement->id,
+            'matricule' => '2026-00001',
+            'nom' => 'KOUDJO',
+            'prenoms' => 'Aline',
+            'sexe' => Sexe::FEMININ,
+            'date_naissance' => '2011-02-14',
+            'lieu_naissance' => 'Cotonou',
+            'actif' => true,
+        ]);
+        Inscription::withoutGlobalScopes()->create([
+            'etablissement_id' => $this->etablissement->id,
+            'eleve_id' => $eleve1->id,
+            'classe_id' => $this->classeExamen->id,
+            'annee_scolaire_id' => $this->anneeScolaire->id,
+            'type' => 'nouvelle',
+            'statut' => StatutInscription::ACTIVE->value,
+            'date_inscription' => '2026-09-01',
+        ]);
+
+        $eleve2 = Eleve::withoutGlobalScopes()->create([
+            'etablissement_id' => $this->etablissement->id,
+            'matricule' => '2026-00002',
+            'nom' => 'MENSAH',
+            'prenoms' => 'David',
+            'sexe' => Sexe::MASCULIN,
+            'date_naissance' => '2011-03-18',
+            'lieu_naissance' => 'Ouidah',
+            'actif' => true,
+        ]);
+        Inscription::withoutGlobalScopes()->create([
+            'etablissement_id' => $this->etablissement->id,
+            'eleve_id' => $eleve2->id,
+            'classe_id' => $this->classeExamen->id,
+            'annee_scolaire_id' => $this->anneeScolaire->id,
+            'type' => 'nouvelle',
+            'statut' => StatutInscription::ACTIVE->value,
+            'date_inscription' => '2026-09-01',
+        ]);
+
+        // Créer utilisateur parent lié seulement à $eleve1
+        $parentUser = User::factory()->create([
+            'etablissement_id' => $this->etablissement->id,
+            'role' => Role::PARENT->value,
+            'actif' => true,
+        ]);
+        $parentModel = ParentEleve::create([
+            'etablissement_id' => $this->etablissement->id,
+            'user_id' => $parentUser->id,
+            'nom' => 'KOUDJO',
+            'prenoms' => 'Michel',
+            'telephone' => '22997000011',
+            'profession' => 'Ingénieur',
+            'actif' => true,
+        ]);
+
+        DB::table('eleve_parent')->insert([
+            'eleve_id' => $eleve1->id,
+            'parent_id' => $parentModel->id,
+            'lien' => 'pere',
+            'est_contact_principal' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $session = SessionExamenBlanc::create([
+            'etablissement_id' => $this->etablissement->id,
+            'annee_scolaire_id' => $this->anneeScolaire->id,
+            'nom' => 'Examen Blanc 1',
+            'date_debut' => '2027-02-15',
+        ]);
+
+        Sanctum::actingAs($parentUser);
+
+        // Consultation de son enfant : autorisé (200 OK)
+        $resEnfant = $this->getJson("/api/eleves/{$eleve1->id}/examens-blancs/{$session->id}");
+        $resEnfant->assertOk()
+            ->assertJsonPath('eleve.id', $eleve1->id);
+
+        // Consultation d'un autre élève : interdit (403 Forbidden)
+        $resAutre = $this->getJson("/api/eleves/{$eleve2->id}/examens-blancs/{$session->id}");
+        $resAutre->assertForbidden();
     }
 }
