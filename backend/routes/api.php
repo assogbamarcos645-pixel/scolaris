@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\EleveController;
 use App\Http\Controllers\Api\EnseignantController;
 use App\Http\Controllers\Api\EtablissementController;
 use App\Http\Controllers\Api\EvaluationController;
+use App\Http\Controllers\Api\ExamenBlancResultatController;
 use App\Http\Controllers\Api\InscriptionController;
 use App\Http\Controllers\Api\MatiereController;
 use App\Http\Controllers\Api\MoyenneController;
@@ -90,6 +91,7 @@ Route::middleware('auth:sanctum')->group(function () {
             ->only(['index', 'show']);
         Route::get('classes/{classe}/eleves', [ClasseController::class, 'eleves']);
         Route::get('classes/{classe}/moyennes', [MoyenneController::class, 'parClasse']);
+        Route::get('classes/{classe}/examens-blancs/{session}/resultats', [ExamenBlancResultatController::class, 'resultatsClasse']);
 
         Route::apiResource('matieres', MatiereController::class)
             ->parameters(['matieres' => 'matiere'])
@@ -108,5 +110,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('eleves/{eleve}/notes', [NoteController::class, 'notesPublieesParEleve']);
         Route::get('eleves/{eleve}/moyennes', [MoyenneController::class, 'parEleve']);
         Route::get('eleves/{eleve}/moyenne-annuelle', [MoyenneController::class, 'moyenneAnnuelleEleve']);
+        Route::get('eleves/{eleve}/examens-blancs/{session}', [ExamenBlancResultatController::class, 'resultatsEleve']);
     });
 });
