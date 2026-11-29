@@ -3,9 +3,11 @@
 use App\Http\Controllers\Api\AnneeScolaireController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ClasseController;
+use App\Http\Controllers\Api\EleveController;
 use App\Http\Controllers\Api\EtablissementController;
 use App\Http\Controllers\Api\MatiereController;
 use App\Http\Controllers\Api\NiveauController;
+use App\Http\Controllers\Api\ParentController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
@@ -37,6 +39,14 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::apiResource('matieres', MatiereController::class)
             ->parameters(['matieres' => 'matiere'])
             ->only(['store', 'update', 'destroy']);
+
+        Route::apiResource('eleves', EleveController::class)
+            ->parameters(['eleves' => 'eleve']);
+        Route::post('eleves/{eleve}/parents', [EleveController::class, 'attachParent']);
+        Route::delete('eleves/{eleve}/parents/{parent}', [EleveController::class, 'detachParent']);
+
+        Route::apiResource('parents', ParentController::class)
+            ->parameters(['parents' => 'parent']);
     });
 
     Route::middleware('role:admin,directeur,enseignant')->group(function () {
