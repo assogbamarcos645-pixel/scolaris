@@ -77,11 +77,16 @@ class Inscription extends Model
     }
 
     /**
-     * Vérifie s'il existe déjà des notes, absences ou paiements liés à cette inscription.
-     * Retourne false pour l'instant ; sera complété aux phases Notes, Absences et Finances.
+     * Vérifie s'il existe déjà des notes liées à cette inscription (évaluations de la classe/année).
      */
     public function aDesDonneesLiees(): bool
     {
-        return false;
+        return Note::where('eleve_id', $this->eleve_id)
+            ->whereHas('evaluation', function ($query): void {
+                $query->withoutGlobalScopes()
+                    ->where('classe_id', $this->classe_id)
+                    ->where('annee_scolaire_id', $this->annee_scolaire_id);
+            })
+            ->exists();
     }
 }

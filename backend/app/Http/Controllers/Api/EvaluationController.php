@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Enums\StatutEvaluation;
 use App\Enums\TypeEvaluation;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\RouvrirEvaluationRequest;
 use App\Http\Requests\StoreEvaluationRequest;
 use App\Http\Requests\UpdateEvaluationRequest;
 use App\Http\Resources\EvaluationResource;
@@ -16,11 +17,16 @@ use App\Models\Enseignant;
 use App\Models\Evaluation;
 use App\Models\Matiere;
 use App\Models\Periode;
+use App\Services\NoteService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class EvaluationController extends Controller
 {
+    public function __construct(
+        private readonly NoteService $noteService
+    ) {}
+
     /**
      * Liste paginée des évaluations (filtres : classe_id, matiere_id, periode_id, type, statut).
      * Un enseignant ne voit que ses propres évaluations.
@@ -298,5 +304,45 @@ class EvaluationController extends Controller
         return response()->json([
             'message' => 'Évaluation supprimée avec succès.',
         ]);
+    }
+
+    /**
+     * POST /api/evaluations/{evaluation}/valider
+     * Valide une évaluation (enseignant propriétaire, directeur ou admin).
+     */
+    public function valider(Request $request, Evaluation $evaluation): JsonResponse
+    {
+        $evaluationValidee = $this->noteService->validerEvaluation($evaluation, $request->user());
+
+        return response()->json(
+            (new EvaluationResource($evaluationValidee))->resolve($request)
+        );
+    }
+
+    /**
+     * POST /api/evaluations/{evaluation}/publier
+     * Publie une évaluation (directeur ou admin uniquement).
+     */
+    public function publier(Request $request, Evaluation $evaluation): JsonResponse
+    {
+        $evaluationPubliee = $this->noteService->publierEvaluation($evaluation);
+
+        return response()->json(
+            (new EvaluationResource($evaluationPubliee))->resolve($request)
+        );
+    }
+
+    /**
+     * POST /api/evaluations/{evaluation}/rouvrir
+     * Rouvre / dépublie une évaluation avec un motif obligatoire (directeur ou admin uniquement).
+     */
+    public function rouvrir(RouvrirEvaluationRequest $request, Evaluation $evaluation): JsonResponse
+    {
+        $validated = $request->validated();
+        $evaluationRouverte = $this->noteService->rouvrirEvaluation($evaluation, $validated['motif']);
+
+        return response()->json(
+            (new EvaluationResource($evaluationRouverte))->resolve($request)
+        );
     }
 }
