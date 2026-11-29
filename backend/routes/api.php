@@ -20,8 +20,10 @@ use App\Http\Controllers\Api\MatiereController;
 use App\Http\Controllers\Api\MoyenneController;
 use App\Http\Controllers\Api\NiveauController;
 use App\Http\Controllers\Api\NoteController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PaiementController;
 use App\Http\Controllers\Api\ParentController;
+use App\Http\Controllers\Api\RelanceController;
 use App\Http\Controllers\Api\RemiseController;
 use App\Http\Controllers\Api\SessionExamenBlancController;
 use App\Http\Controllers\Api\VerificationController;
@@ -112,6 +114,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('eleves/{eleve}/photo', [ElevePhotoController::class, 'destroy']);
         Route::post('eleves/{eleve}/documents', [DocumentController::class, 'store']);
         Route::post('documents/{document}/revoquer', [DocumentController::class, 'revoquer']);
+
+        Route::post('finances/relances', [RelanceController::class, 'relancesEnMasse']);
+        Route::post('eleves/{eleve}/relance', [RelanceController::class, 'relanceEleve']);
+        Route::get('finances/relances/historique', [RelanceController::class, 'historique']);
     });
 
     Route::middleware('role:enseignant')->group(function () {
@@ -167,4 +173,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('eleves/{eleve}/situation-financiere/pdf', [FinanceController::class, 'situationElevePdf']);
         Route::get('documents/{document}/pdf', [DocumentController::class, 'telechargerPdf']);
     });
+
+    Route::get('notifications', [NotificationController::class, 'index']);
+    Route::post('notifications/{id}/lue', [NotificationController::class, 'marquerLue']);
+    Route::post('notifications/tout-lire', [NotificationController::class, 'toutLire']);
+    Route::get('notifications/non-lues/count', [NotificationController::class, 'countNonLues']);
 });

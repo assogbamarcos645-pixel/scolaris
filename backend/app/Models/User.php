@@ -27,6 +27,8 @@ class User extends Authenticatable
         'password',
         'role',
         'actif',
+        'notif_email',
+        'notif_sms',
         'etablissement_id',
     ];
 
@@ -52,6 +54,8 @@ class User extends Authenticatable
             'password' => 'hashed',
             'role' => Role::class,
             'actif' => 'boolean',
+            'notif_email' => 'boolean',
+            'notif_sms' => 'boolean',
         ];
     }
 
@@ -73,6 +77,24 @@ class User extends Authenticatable
     public function enseignant(): HasOne
     {
         return $this->hasOne(Enseignant::class, 'user_id');
+    }
+
+    /**
+     * Fiche parent d'élève rattachée à cet utilisateur.
+     *
+     * @return HasOne<ParentEleve, $this>
+     */
+    public function parent(): HasOne
+    {
+        return $this->hasOne(ParentEleve::class, 'user_id');
+    }
+
+    /**
+     * Numéro de téléphone pour le canal SMS des notifications.
+     */
+    public function routeNotificationForSms(): ?string
+    {
+        return $this->parent?->telephone;
     }
 
     /**
