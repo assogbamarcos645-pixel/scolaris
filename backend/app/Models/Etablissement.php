@@ -26,6 +26,7 @@ class Etablissement extends Model
         'email',
         'actif',
         'conduite_incluse',
+        'seuil_passage',
     ];
 
     /**
@@ -39,6 +40,7 @@ class Etablissement extends Model
             'type' => TypeEtablissement::class,
             'actif' => 'boolean',
             'conduite_incluse' => 'boolean',
+            'seuil_passage' => 'float',
         ];
     }
 

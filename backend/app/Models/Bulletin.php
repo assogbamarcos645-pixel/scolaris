@@ -99,6 +99,16 @@ class Bulletin extends Model
     }
 
     /**
+     * Historique des changements de statut et motifs de réouverture.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<BulletinHistorique, $this>
+     */
+    public function historiques(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(BulletinHistorique::class, 'bulletin_id');
+    }
+
+    /**
      * Détermine si le bulletin est annuel.
      */
     public function estAnnuel(): bool
