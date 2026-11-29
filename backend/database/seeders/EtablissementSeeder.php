@@ -2,14 +2,18 @@
 
 namespace Database\Seeders;
 
+use App\Enums\LienParente;
 use App\Enums\RegimePeriode;
 use App\Enums\Role;
+use App\Enums\Sexe;
 use App\Enums\TypeEtablissement;
 use App\Models\AnneeScolaire;
 use App\Models\Classe;
+use App\Models\Eleve;
 use App\Models\Etablissement;
 use App\Models\Matiere;
 use App\Models\Niveau;
+use App\Models\ParentEleve;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use RuntimeException;
@@ -144,5 +148,78 @@ class EtablissementSeeder extends Seeder
         foreach ($syncByNiveau as $niveauLibelle => $pivotData) {
             $niveaux[$niveauLibelle]->matieres()->syncWithoutDetaching($pivotData);
         }
+
+        // Élèves et parents fictifs pour « CEG Démo »
+        $parent1 = ParentEleve::withoutGlobalScopes()->firstOrCreate(
+            [
+                'etablissement_id' => $etablissement->id,
+                'telephone' => '+229 01 97 11 22 33',
+            ],
+            [
+                'nom' => 'HOUNGBÉDJI',
+                'prenoms' => 'Koffi Mensah',
+                'email' => 'koffi.houngbedji@demo.scolaris.test',
+                'profession' => 'Enseignant universitaire',
+                'adresse' => 'Quartier Zogbo, Cotonou',
+            ]
+        );
+
+        $parent2 = ParentEleve::withoutGlobalScopes()->firstOrCreate(
+            [
+                'etablissement_id' => $etablissement->id,
+                'telephone' => '+229 01 96 44 55 66',
+            ],
+            [
+                'nom' => 'DOSSOU',
+                'prenoms' => 'Afiavi Clarisse',
+                'email' => 'clarisse.dossou@demo.scolaris.test',
+                'profession' => 'Commerçante',
+                'adresse' => 'Akpakpa, Cotonou',
+            ]
+        );
+
+        $eleve1 = Eleve::withoutGlobalScopes()->firstOrCreate(
+            [
+                'etablissement_id' => $etablissement->id,
+                'nom' => 'HOUNGBÉDJI',
+                'prenoms' => 'Sèna Romaric',
+            ],
+            [
+                'matricule' => 'DEMO-2026-0001',
+                'sexe' => Sexe::MASCULIN,
+                'date_naissance' => '2014-04-12',
+                'lieu_naissance' => 'Cotonou',
+                'adresse' => 'Quartier Zogbo, Cotonou',
+            ]
+        );
+
+        $eleve2 = Eleve::withoutGlobalScopes()->firstOrCreate(
+            [
+                'etablissement_id' => $etablissement->id,
+                'nom' => 'DOSSOU',
+                'prenoms' => 'Yèmissi Fifamè',
+            ],
+            [
+                'matricule' => 'DEMO-2026-0002',
+                'sexe' => Sexe::FEMININ,
+                'date_naissance' => '2013-08-25',
+                'lieu_naissance' => 'Porto-Novo',
+                'adresse' => 'Akpakpa, Cotonou',
+            ]
+        );
+
+        $eleve1->parents()->syncWithoutDetaching([
+            $parent1->id => [
+                'lien' => LienParente::PERE->value,
+                'est_contact_principal' => true,
+            ],
+        ]);
+
+        $eleve2->parents()->syncWithoutDetaching([
+            $parent2->id => [
+                'lien' => LienParente::MERE->value,
+                'est_contact_principal' => true,
+            ],
+        ]);
     }
 }

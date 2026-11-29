@@ -89,4 +89,24 @@ class Etablissement extends Model
     {
         return $this->hasMany(Matiere::class, 'etablissement_id');
     }
+
+    /**
+     * Élèves rattachés à cet établissement.
+     *
+     * @return HasMany<Eleve, $this>
+     */
+    public function eleves(): HasMany
+    {
+        return $this->hasMany(Eleve::class, 'etablissement_id');
+    }
+
+    /**
+     * Parents rattachés à cet établissement.
+     *
+     * @return HasMany<ParentEleve, $this>
+     */
+    public function parents(): HasMany
+    {
+        return $this->hasMany(ParentEleve::class, 'etablissement_id');
+    }
 }
