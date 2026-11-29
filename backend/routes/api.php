@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\MoyenneController;
 use App\Http\Controllers\Api\NiveauController;
 use App\Http\Controllers\Api\NoteController;
 use App\Http\Controllers\Api\ParentController;
+use App\Http\Controllers\Api\SessionExamenBlancController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
@@ -70,6 +71,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('evaluations/{evaluation}/publier', [EvaluationController::class, 'publier']);
         Route::post('evaluations/{evaluation}/rouvrir', [EvaluationController::class, 'rouvrir']);
         Route::get('notes/{note}/historique', [NoteController::class, 'historique']);
+
+        Route::apiResource('sessions-examens-blancs', SessionExamenBlancController::class)
+            ->parameters(['sessions-examens-blancs' => 'sessions_examens_blanc']);
     });
 
     Route::middleware('role:enseignant')->group(function () {

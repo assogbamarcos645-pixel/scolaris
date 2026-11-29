@@ -26,6 +26,7 @@ class EvaluationResource extends JsonResource
             'etablissement_id' => $this->etablissement_id,
             'annee_scolaire_id' => $this->annee_scolaire_id,
             'periode_id' => $this->periode_id,
+            'session_examen_blanc_id' => $this->session_examen_blanc_id,
             'classe_id' => $this->classe_id,
             'matiere_id' => $this->matiere_id,
             'enseignant_id' => $this->enseignant_id,
@@ -60,6 +61,15 @@ class EvaluationResource extends JsonResource
                 'numero' => $this->periode->numero,
                 'libelle' => $this->periode->libelle,
                 'coefficient' => (float) $this->periode->coefficient,
+            ];
+        }
+
+        if ($this->relationLoaded('sessionExamenBlanc') && $this->sessionExamenBlanc) {
+            $data['session_examen_blanc'] = [
+                'id' => $this->sessionExamenBlanc->id,
+                'nom' => $this->sessionExamenBlanc->nom,
+                'date_debut' => $this->sessionExamenBlanc->date_debut?->format('Y-m-d'),
+                'date_fin' => $this->sessionExamenBlanc->date_fin?->format('Y-m-d'),
             ];
         }
 

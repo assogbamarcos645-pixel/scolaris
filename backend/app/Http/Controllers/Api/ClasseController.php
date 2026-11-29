@@ -56,6 +56,7 @@ class ClasseController extends Controller
             'niveau_id' => $validated['niveau_id'],
             'libelle' => $validated['libelle'],
             'effectif_max' => $validated['effectif_max'] ?? null,
+            'est_classe_examen' => $validated['est_classe_examen'] ?? false,
         ]);
 
         return response()->json($classe->fresh(['anneeScolaire', 'niveau', 'professeurPrincipal']), 201);
