@@ -129,6 +129,34 @@ class BulletinController extends Controller
     }
 
     /**
+     * POST /api/classes/{classe}/bulletins/publier
+     * Publication en masse de tous les bulletins de la classe pour une période donnée.
+     * Rôles : directeur et admin uniquement.
+     */
+    public function publierClasse(Request $request, Classe $classe): JsonResponse
+    {
+        $user = $request->user();
+        if ($user && $user->hasRole(Role::ENSEIGNANT)) {
+            abort(403, 'Seul le directeur ou l\'administrateur peut publier les bulletins.');
+        }
+
+        $validated = $request->validate([
+            'periode_id' => ['required', 'integer', 'exists:periodes,id'],
+        ]);
+
+        $periode = Periode::where('etablissement_id', $classe->etablissement_id)
+            ->findOrFail((int) $validated['periode_id']);
+
+        $bulletinsPublies = $this->bulletinService->publierClasse($classe, $periode);
+
+        return response()->json([
+            'message' => count($bulletinsPublies) . ' bulletin(s) publié(s) avec succès pour la classe.',
+            'count' => count($bulletinsPublies),
+            'data' => BulletinResource::collection($bulletinsPublies),
+        ]);
+    }
+
+    /**
      * POST /api/bulletins/{id}/rouvrir
      * Rouvre un bulletin validé ou publié (retour au statut brouillon) avec motif obligatoire.
      * Rôles : directeur et admin uniquement.

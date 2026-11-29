@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\NotificationEnvoi;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class NotificationController extends Controller
 {
@@ -72,6 +75,54 @@ class NotificationController extends Controller
     {
         return response()->json([
             'count' => $request->user()->unreadNotifications()->count(),
+        ]);
+    }
+
+    /**
+     * GET /api/notifications/statistiques
+     * Récapitulatif statistique des envois de notifications de l'établissement par type, canal et statut.
+     * Rôles : directeur, admin.
+     */
+    public function statistiques(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $query = NotificationEnvoi::where('etablissement_id', $user->etablissement_id);
+
+        if ($request->filled('date_debut')) {
+            $query->where('created_at', '>=', Carbon::parse($request->query('date_debut'))->startOfDay());
+        }
+
+        if ($request->filled('date_fin')) {
+            $query->where('created_at', '<=', Carbon::parse($request->query('date_fin'))->endOfDay());
+        }
+
+        $totalEnvois = (clone $query)->count();
+
+        $parStatut = (clone $query)
+            ->select('statut', DB::raw('count(*) as count'))
+            ->groupBy('statut')
+            ->pluck('count', 'statut')
+            ->toArray();
+
+        $parCanal = (clone $query)
+            ->select('canal', DB::raw('count(*) as count'))
+            ->groupBy('canal')
+            ->pluck('count', 'canal')
+            ->toArray();
+
+        $parType = (clone $query)
+            ->select('type', DB::raw('count(*) as count'))
+            ->groupBy('type')
+            ->pluck('count', 'type')
+            ->toArray();
+
+        return response()->json([
+            'data' => [
+                'total_envois' => $totalEnvois,
+                'par_statut' => $parStatut,
+                'par_canal' => $parCanal,
+                'par_type' => $parType,
+            ],
         ]);
     }
 }

@@ -77,6 +77,8 @@ class AbsenceController extends Controller
 
         $absence->load(['eleve', 'classe', 'periode', 'matiere']);
 
+        $this->absenceService->verifierEtNotifierSeuil($eleve, $periode, $absence);
+
         return (new AbsenceResource($absence))
             ->response()
             ->setStatusCode(201);
@@ -138,6 +140,12 @@ class AbsenceController extends Controller
         $absencesModels = Absence::whereIn('id', array_column($enregistrees, 'id'))
             ->with(['eleve', 'classe', 'periode', 'matiere'])
             ->get();
+
+        foreach ($absencesModels as $abs) {
+            if ($abs->eleve && $abs->periode) {
+                $this->absenceService->verifierEtNotifierSeuil($abs->eleve, $abs->periode, $abs);
+            }
+        }
 
         return response()->json([
             'message' => count($enregistrees) . ' absence(s) / retard(s) enregistré(s) avec succès pour l\'appel.',
