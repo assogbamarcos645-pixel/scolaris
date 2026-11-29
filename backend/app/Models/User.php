@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\Role;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -25,6 +26,7 @@ class User extends Authenticatable
         'password',
         'role',
         'actif',
+        'etablissement_id',
     ];
 
     /**
@@ -50,6 +52,16 @@ class User extends Authenticatable
             'role' => Role::class,
             'actif' => 'boolean',
         ];
+    }
+
+    /**
+     * Établissement auquel appartient l'utilisateur (null pour un admin global).
+     *
+     * @return BelongsTo<Etablissement, $this>
+     */
+    public function etablissement(): BelongsTo
+    {
+        return $this->belongsTo(Etablissement::class);
     }
 
     /**
