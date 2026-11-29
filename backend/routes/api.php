@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\EnseignantController;
 use App\Http\Controllers\Api\EtablissementController;
 use App\Http\Controllers\Api\EvaluationController;
 use App\Http\Controllers\Api\ExamenBlancResultatController;
+use App\Http\Controllers\Api\FinanceController;
 use App\Http\Controllers\Api\FraisController;
 use App\Http\Controllers\Api\InscriptionController;
 use App\Http\Controllers\Api\MatiereController;
@@ -97,6 +98,11 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::post('paiements', [PaiementController::class, 'store']);
         Route::post('paiements/{paiement}/annuler', [PaiementController::class, 'annuler']);
+
+        Route::get('classes/{classe}/situation-financiere', [FinanceController::class, 'situationClasse']);
+        Route::get('finances/impayes', [FinanceController::class, 'impayes']);
+        Route::get('finances/journal-caisse', [FinanceController::class, 'journalCaisse']);
+        Route::get('finances/journal-caisse/pdf', [FinanceController::class, 'journalCaissePdf']);
     });
 
     Route::middleware('role:enseignant')->group(function () {
@@ -148,5 +154,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('bulletins/{bulletin}/pdf', [BulletinController::class, 'telechargerPdf']);
         Route::get('eleves/{eleve}/paiements', [PaiementController::class, 'parEleve']);
         Route::get('paiements/{paiement}/recu', [PaiementController::class, 'telechargerRecu']);
+        Route::get('eleves/{eleve}/situation-financiere', [FinanceController::class, 'situationEleve']);
+        Route::get('eleves/{eleve}/situation-financiere/pdf', [FinanceController::class, 'situationElevePdf']);
     });
 });
