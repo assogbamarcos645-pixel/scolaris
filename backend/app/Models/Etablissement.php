@@ -25,6 +25,7 @@ class Etablissement extends Model
         'telephone',
         'email',
         'actif',
+        'conduite_incluse',
     ];
 
     /**
@@ -37,6 +38,7 @@ class Etablissement extends Model
         return [
             'type' => TypeEtablissement::class,
             'actif' => 'boolean',
+            'conduite_incluse' => 'boolean',
         ];
     }
 
