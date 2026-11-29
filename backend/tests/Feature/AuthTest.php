@@ -14,15 +14,15 @@ class AuthTest extends TestCase
     public function test_un_utilisateur_actif_peut_se_connecter_et_obtenir_un_token(): void
     {
         $user = User::factory()->create([
-            'email' => 'admin@scolaris.test',
-            'password' => 'AdminScolaris2026!',
+            'email' => 'user.test@scolaris.test',
+            'password' => 'MotDePasseDeTest123!',
             'role' => Role::ADMIN,
             'actif' => true,
         ]);
 
         $response = $this->postJson('/api/login', [
-            'email' => 'admin@scolaris.test',
-            'password' => 'AdminScolaris2026!',
+            'email' => 'user.test@scolaris.test',
+            'password' => 'MotDePasseDeTest123!',
         ]);
 
         $response->assertOk()
@@ -31,21 +31,21 @@ class AuthTest extends TestCase
                 'user' => ['id', 'name', 'email', 'role'],
             ])
             ->assertJsonPath('user.id', $user->id)
-            ->assertJsonPath('user.email', 'admin@scolaris.test')
+            ->assertJsonPath('user.email', 'user.test@scolaris.test')
             ->assertJsonPath('user.role', 'admin');
     }
 
     public function test_echec_de_connexion_avec_identifiants_incorrects_renvoie_422(): void
     {
         User::factory()->create([
-            'email' => 'admin@scolaris.test',
-            'password' => 'AdminScolaris2026!',
+            'email' => 'user.test@scolaris.test',
+            'password' => 'MotDePasseDeTest123!',
             'role' => Role::ADMIN,
             'actif' => true,
         ]);
 
         $response = $this->postJson('/api/login', [
-            'email' => 'admin@scolaris.test',
+            'email' => 'user.test@scolaris.test',
             'password' => 'MauvaisMotDePasse',
         ]);
 
