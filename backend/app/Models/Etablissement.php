@@ -129,4 +129,14 @@ class Etablissement extends Model
     {
         return $this->hasMany(Affectation::class, 'etablissement_id');
     }
+
+    /**
+     * Inscriptions rattachées à cet établissement.
+     *
+     * @return HasMany<Inscription, $this>
+     */
+    public function inscriptions(): HasMany
+    {
+        return $this->hasMany(Inscription::class, 'etablissement_id');
+    }
 }

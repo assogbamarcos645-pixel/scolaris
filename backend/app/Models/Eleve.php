@@ -3,10 +3,13 @@
 namespace App\Models;
 
 use App\Enums\Sexe;
+use App\Enums\StatutInscription;
 use App\Models\Concerns\AppartientAEtablissement;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Eleve extends Model
@@ -55,5 +58,29 @@ class Eleve extends Model
         return $this->belongsToMany(ParentEleve::class, 'eleve_parent', 'eleve_id', 'parent_id')
             ->withPivot(['lien', 'est_contact_principal'])
             ->withTimestamps();
+    }
+
+    /**
+     * Toutes les inscriptions de l'élève au fil des années scolaires.
+     *
+     * @return HasMany<Inscription, $this>
+     */
+    public function inscriptions(): HasMany
+    {
+        return $this->hasMany(Inscription::class, 'eleve_id');
+    }
+
+    /**
+     * Inscription active de l'élève pour l'année scolaire courante de son établissement.
+     *
+     * @return HasOne<Inscription, $this>
+     */
+    public function inscriptionCourante(): HasOne
+    {
+        return $this->hasOne(Inscription::class, 'eleve_id')
+            ->where('statut', StatutInscription::ACTIVE->value)
+            ->whereHas('anneeScolaire', function ($query): void {
+                $query->withoutGlobalScopes()->where('est_courante', true);
+            });
     }
 }

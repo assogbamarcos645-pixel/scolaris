@@ -6,17 +6,21 @@ use App\Enums\LienParente;
 use App\Enums\RegimePeriode;
 use App\Enums\Role;
 use App\Enums\Sexe;
+use App\Enums\StatutInscription;
 use App\Enums\TypeEtablissement;
+use App\Enums\TypeInscription;
 use App\Models\Affectation;
 use App\Models\AnneeScolaire;
 use App\Models\Classe;
 use App\Models\Eleve;
 use App\Models\Enseignant;
 use App\Models\Etablissement;
+use App\Models\Inscription;
 use App\Models\Matiere;
 use App\Models\Niveau;
 use App\Models\ParentEleve;
 use App\Models\User;
+use App\Services\InscriptionService;
 use Illuminate\Database\Seeder;
 use RuntimeException;
 
@@ -157,7 +161,7 @@ class EtablissementSeeder extends Seeder
             $niveaux[$niveauLibelle]->matieres()->syncWithoutDetaching($pivotData);
         }
 
-        // Élèves et parents fictifs pour « CEG Démo »
+        // Élèves et parents fictifs pour « CEG Démo » (sans matricule initial en dur : généré par le service à l'inscription)
         $parent1 = ParentEleve::withoutGlobalScopes()->firstOrCreate(
             [
                 'etablissement_id' => $etablissement->id,
@@ -193,7 +197,7 @@ class EtablissementSeeder extends Seeder
                 'prenoms' => 'Sèna Romaric',
             ],
             [
-                'matricule' => 'DEMO-2026-0001',
+                'matricule' => null,
                 'sexe' => Sexe::MASCULIN,
                 'date_naissance' => '2014-04-12',
                 'lieu_naissance' => 'Cotonou',
@@ -208,7 +212,7 @@ class EtablissementSeeder extends Seeder
                 'prenoms' => 'Yèmissi Fifamè',
             ],
             [
-                'matricule' => 'DEMO-2026-0002',
+                'matricule' => null,
                 'sexe' => Sexe::FEMININ,
                 'date_naissance' => '2013-08-25',
                 'lieu_naissance' => 'Porto-Novo',
@@ -229,6 +233,42 @@ class EtablissementSeeder extends Seeder
                 'est_contact_principal' => true,
             ],
         ]);
+
+        // Inscription des élèves fictifs dans les classes de l'année courante (matricules générés par le service)
+        /** @var InscriptionService $inscriptionService */
+        $inscriptionService = app(InscriptionService::class);
+
+        $dejaInscrit1 = Inscription::withoutGlobalScopes()
+            ->where('eleve_id', $eleve1->id)
+            ->where('annee_scolaire_id', $annee->id)
+            ->where('statut', StatutInscription::ACTIVE->value)
+            ->exists();
+
+        if (! $dejaInscrit1) {
+            if ($eleve1->matricule === 'DEMO-2026-0001') {
+                $eleve1->update(['matricule' => null]);
+            }
+            $inscriptionService->inscrire($eleve1, $classes['6e A'], $annee, [
+                'type' => TypeInscription::NOUVELLE,
+                'date_inscription' => '2026-09-10',
+            ]);
+        }
+
+        $dejaInscrit2 = Inscription::withoutGlobalScopes()
+            ->where('eleve_id', $eleve2->id)
+            ->where('annee_scolaire_id', $annee->id)
+            ->where('statut', StatutInscription::ACTIVE->value)
+            ->exists();
+
+        if (! $dejaInscrit2) {
+            if ($eleve2->matricule === 'DEMO-2026-0002') {
+                $eleve2->update(['matricule' => null]);
+            }
+            $inscriptionService->inscrire($eleve2, $classes['5e A'], $annee, [
+                'type' => TypeInscription::NOUVELLE,
+                'date_inscription' => '2026-09-10',
+            ]);
+        }
 
         // 3 enseignants fictifs pour « CEG Démo » (dont 1 avec compte User)
         $enseignantUser = User::firstOrCreate(

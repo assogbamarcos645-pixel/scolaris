@@ -23,7 +23,7 @@ class EleveController extends Controller
         $perPage = min(max((int) $request->query('per_page', 15), 1), 100);
         $search = trim((string) $request->query('q', $request->query('search', '')));
 
-        $query = Eleve::query()->with('parents');
+        $query = Eleve::query()->with(['parents', 'inscriptionCourante.classe.niveau']);
 
         if ($search !== '') {
             $like = '%'.mb_strtolower($search).'%';
@@ -67,18 +67,18 @@ class EleveController extends Controller
         ]);
 
         return response()->json(
-            (new EleveResource($eleve->fresh(['parents'])))->resolve($request),
+            (new EleveResource($eleve->fresh(['parents', 'inscriptionCourante.classe.niveau'])))->resolve($request),
             201
         );
     }
 
     /**
-     * Affiche le détail d'un élève avec ses parents.
+     * Affiche le détail d'un élève avec ses parents et son inscription courante.
      */
     public function show(Request $request, Eleve $eleve): JsonResponse
     {
         return response()->json(
-            (new EleveResource($eleve->load('parents')))->resolve($request)
+            (new EleveResource($eleve->load(['parents', 'inscriptionCourante.classe.niveau'])))->resolve($request)
         );
     }
 
@@ -90,7 +90,7 @@ class EleveController extends Controller
         $eleve->update($request->validated());
 
         return response()->json(
-            (new EleveResource($eleve->fresh(['parents'])))->resolve($request)
+            (new EleveResource($eleve->fresh(['parents', 'inscriptionCourante.classe.niveau'])))->resolve($request)
         );
     }
 
@@ -133,7 +133,7 @@ class EleveController extends Controller
         });
 
         return response()->json(
-            (new EleveResource($eleve->fresh(['parents'])))->resolve($request)
+            (new EleveResource($eleve->fresh(['parents', 'inscriptionCourante.classe.niveau'])))->resolve($request)
         );
     }
 
@@ -151,7 +151,7 @@ class EleveController extends Controller
         $eleve->parents()->detach($parent->id);
 
         return response()->json(
-            (new EleveResource($eleve->fresh(['parents'])))->resolve($request)
+            (new EleveResource($eleve->fresh(['parents', 'inscriptionCourante.classe.niveau'])))->resolve($request)
         );
     }
 }

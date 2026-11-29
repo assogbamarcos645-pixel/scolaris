@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\ClasseController;
 use App\Http\Controllers\Api\EleveController;
 use App\Http\Controllers\Api\EnseignantController;
 use App\Http\Controllers\Api\EtablissementController;
+use App\Http\Controllers\Api\InscriptionController;
 use App\Http\Controllers\Api\MatiereController;
 use App\Http\Controllers\Api\NiveauController;
 use App\Http\Controllers\Api\ParentController;
@@ -57,6 +58,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('affectations', [AffectationController::class, 'index']);
         Route::post('affectations', [AffectationController::class, 'store']);
         Route::delete('affectations/{affectation}', [AffectationController::class, 'destroy']);
+
+        Route::post('inscriptions', [InscriptionController::class, 'store']);
+        Route::post('inscriptions/reinscription-masse', [InscriptionController::class, 'reinscriptionMasse']);
+        Route::put('inscriptions/{inscription}/classe', [InscriptionController::class, 'changerClasse']);
+        Route::delete('inscriptions/{inscription}', [InscriptionController::class, 'destroy']);
     });
 
     Route::middleware('role:enseignant')->group(function () {
@@ -71,9 +77,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::apiResource('classes', ClasseController::class)
             ->parameters(['classes' => 'classe'])
             ->only(['index', 'show']);
+        Route::get('classes/{classe}/eleves', [ClasseController::class, 'eleves']);
 
         Route::apiResource('matieres', MatiereController::class)
             ->parameters(['matieres' => 'matiere'])
             ->only(['index', 'show']);
+
+        Route::get('inscriptions', [InscriptionController::class, 'index']);
     });
 });
