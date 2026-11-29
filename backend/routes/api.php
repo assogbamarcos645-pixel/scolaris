@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AbsenceController;
 use App\Http\Controllers\Api\AffectationController;
 use App\Http\Controllers\Api\AnneeScolaireController;
 use App\Http\Controllers\Api\AuthController;
@@ -75,6 +76,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::apiResource('sessions-examens-blancs', SessionExamenBlancController::class)
             ->parameters(['sessions-examens-blancs' => 'sessions_examens_blanc']);
+
+        Route::patch('absences/{absence}/justifier', [AbsenceController::class, 'justifier']);
+        Route::delete('absences/{absence}', [AbsenceController::class, 'destroy']);
     });
 
     Route::middleware('role:enseignant')->group(function () {
@@ -104,6 +108,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('evaluations/{evaluation}/notes', [NoteController::class, 'indexParEvaluation']);
         Route::put('evaluations/{evaluation}/notes', [NoteController::class, 'saisirEnMasse']);
         Route::post('evaluations/{evaluation}/valider', [EvaluationController::class, 'valider']);
+
+        Route::post('absences', [AbsenceController::class, 'store']);
+        Route::post('classes/{classe}/absences/appel', [AbsenceController::class, 'appel']);
+        Route::get('classes/{classe}/absences', [AbsenceController::class, 'parClasse']);
     });
 
     Route::middleware('role:admin,directeur,parent')->group(function () {
@@ -111,5 +119,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('eleves/{eleve}/moyennes', [MoyenneController::class, 'parEleve']);
         Route::get('eleves/{eleve}/moyenne-annuelle', [MoyenneController::class, 'moyenneAnnuelleEleve']);
         Route::get('eleves/{eleve}/examens-blancs/{session}', [ExamenBlancResultatController::class, 'resultatsEleve']);
+        Route::get('eleves/{eleve}/absences', [AbsenceController::class, 'parEleve']);
     });
 });
