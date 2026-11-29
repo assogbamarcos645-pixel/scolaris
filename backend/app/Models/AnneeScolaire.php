@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class AnneeScolaire extends Model
 {
@@ -55,6 +54,16 @@ class AnneeScolaire extends Model
     public function periodes(): HasMany
     {
         return $this->hasMany(Periode::class, 'annee_scolaire_id')->orderBy('numero');
+    }
+
+    /**
+     * Classes créées dans cette année scolaire.
+     *
+     * @return HasMany<Classe, $this>
+     */
+    public function classes(): HasMany
+    {
+        return $this->hasMany(Classe::class, 'annee_scolaire_id');
     }
 
     /**
@@ -137,16 +146,10 @@ class AnneeScolaire extends Model
     }
 
     /**
-     * Vérifie si l'année scolaire contient déjà des classes (étape 3b).
+     * Vérifie si l'année scolaire contient déjà des classes (actives ou archivées).
      */
     public function contientDesClasses(): bool
     {
-        if (! Schema::hasTable('classes')) {
-            return false;
-        }
-
-        return DB::table('classes')
-            ->where('annee_scolaire_id', $this->id)
-            ->exists();
+        return $this->classes()->withTrashed()->exists();
     }
 }
