@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\StatutInscription;
 use App\Models\Concerns\AppartientAEtablissement;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -79,5 +80,38 @@ class Classe extends Model
     public function affectations(): HasMany
     {
         return $this->hasMany(Affectation::class, 'classe_id');
+    }
+
+    /**
+     * Inscriptions dans cette classe.
+     *
+     * @return HasMany<Inscription, $this>
+     */
+    public function inscriptions(): HasMany
+    {
+        return $this->hasMany(Inscription::class, 'classe_id');
+    }
+
+    /**
+     * Inscriptions actives dans cette classe.
+     *
+     * @return HasMany<Inscription, $this>
+     */
+    public function inscriptionsActives(): HasMany
+    {
+        return $this->hasMany(Inscription::class, 'classe_id')
+            ->where('statut', StatutInscription::ACTIVE->value);
+    }
+
+    /**
+     * Effectif actuel (nombre d'inscriptions actives) de la classe.
+     */
+    public function getEffectifAttribute(): int
+    {
+        if (array_key_exists('inscriptions_actives_count', $this->attributes)) {
+            return (int) $this->attributes['inscriptions_actives_count'];
+        }
+
+        return $this->inscriptionsActives()->count();
     }
 }

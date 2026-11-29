@@ -47,6 +47,12 @@ class EleveResource extends JsonResource
             $data['parents'] = ParentResource::collection($this->parents)->resolve($request);
         }
 
+        if ($this->relationLoaded('inscriptionCourante')) {
+            $data['inscription_courante'] = $this->inscriptionCourante
+                ? (new InscriptionResource($this->inscriptionCourante))->resolve($request)
+                : null;
+        }
+
         return $data;
     }
 }

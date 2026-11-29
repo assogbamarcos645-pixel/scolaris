@@ -2,11 +2,18 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\Role;
+use App\Enums\StatutInscription;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreClasseRequest;
 use App\Http\Requests\UpdateClasseRequest;
 use App\Http\Requests\UpdateProfesseurPrincipalRequest;
+use App\Http\Resources\EleveResource;
+use App\Models\Affectation;
+use App\Models\AnneeScolaire;
 use App\Models\Classe;
+use App\Models\Enseignant;
+use App\Models\Inscription;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -19,7 +26,9 @@ class ClasseController extends Controller
     {
         $perPage = min(max((int) $request->query('per_page', 15), 1), 100);
 
-        $query = Classe::query()->with(['anneeScolaire', 'niveau', 'professeurPrincipal']);
+        $query = Classe::query()
+            ->with(['anneeScolaire', 'niveau', 'professeurPrincipal'])
+            ->withCount('inscriptionsActives');
 
         if ($request->filled('annee_scolaire_id')) {
             $query->where('annee_scolaire_id', (int) $request->query('annee_scolaire_id'));
@@ -94,5 +103,57 @@ class ClasseController extends Controller
         ]);
 
         return response()->json($classe->fresh(['anneeScolaire', 'niveau', 'professeurPrincipal']));
+    }
+
+    /**
+     * Liste des élèves inscrits (statut active) dans la classe pour l'année courante par défaut,
+     * ou pour l'année passée via ?annee_scolaire_id.
+     * Un enseignant ne peut consulter que les classes où il est affecté.
+     */
+    public function eleves(Request $request, Classe $classe): JsonResponse
+    {
+        $user = $request->user();
+
+        if ($user && $user->hasRole(Role::ENSEIGNANT)) {
+            $enseignant = Enseignant::where('user_id', $user->id)->first();
+            $estAffecte = $enseignant && Affectation::where('enseignant_id', $enseignant->id)
+                ->where('classe_id', $classe->id)
+                ->exists();
+
+            if (! $estAffecte) {
+                return response()->json([
+                    'message' => 'Accès refusé. Vous n\'enseignez pas dans cette classe.',
+                ], 403);
+            }
+        }
+
+        if ($request->filled('annee_scolaire_id')) {
+            $anneeId = (int) $request->query('annee_scolaire_id');
+        } else {
+            $anneeCourante = AnneeScolaire::where('etablissement_id', $classe->etablissement_id)
+                ->where('est_courante', true)
+                ->first();
+            $anneeId = $anneeCourante ? $anneeCourante->id : $classe->annee_scolaire_id;
+        }
+
+        $inscriptions = Inscription::query()
+            ->with(['eleve.parents', 'eleve.inscriptionCourante.classe.niveau'])
+            ->where('classe_id', $classe->id)
+            ->where('annee_scolaire_id', $anneeId)
+            ->where('statut', StatutInscription::ACTIVE->value)
+            ->get()
+            ->sortBy(fn (Inscription $ins): string => ($ins->eleve?->nom ?? '').' '.($ins->eleve?->prenoms ?? ''))
+            ->values();
+
+        $eleves = $inscriptions
+            ->map(fn (Inscription $ins) => $ins->eleve)
+            ->filter()
+            ->map(fn ($eleve): array => (new EleveResource($eleve))->resolve($request))
+            ->values();
+
+        return response()->json([
+            'data' => $eleves,
+            'effectif' => $eleves->count(),
+        ]);
     }
 }
