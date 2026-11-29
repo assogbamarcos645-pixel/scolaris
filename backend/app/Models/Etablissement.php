@@ -49,4 +49,14 @@ class Etablissement extends Model
     {
         return $this->hasMany(User::class);
     }
+
+    /**
+     * Années scolaires rattachées à cet établissement.
+     *
+     * @return HasMany<AnneeScolaire, $this>
+     */
+    public function anneesScolaires(): HasMany
+    {
+        return $this->hasMany(AnneeScolaire::class, 'etablissement_id');
+    }
 }
