@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AbsenceController;
 use App\Http\Controllers\Api\AffectationController;
 use App\Http\Controllers\Api\AnneeScolaireController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BulletinController;
 use App\Http\Controllers\Api\ClasseController;
 use App\Http\Controllers\Api\EleveController;
 use App\Http\Controllers\Api\EnseignantController;
@@ -79,6 +80,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::patch('absences/{absence}/justifier', [AbsenceController::class, 'justifier']);
         Route::delete('absences/{absence}', [AbsenceController::class, 'destroy']);
+
+        Route::post('bulletins/{bulletin}/publier', [BulletinController::class, 'publier']);
     });
 
     Route::middleware('role:enseignant')->group(function () {
@@ -112,6 +115,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('absences', [AbsenceController::class, 'store']);
         Route::post('classes/{classe}/absences/appel', [AbsenceController::class, 'appel']);
         Route::get('classes/{classe}/absences', [AbsenceController::class, 'parClasse']);
+
+        Route::post('classes/{classe}/bulletins/generer', [BulletinController::class, 'genererClasse']);
+        Route::patch('bulletins/{bulletin}', [BulletinController::class, 'update']);
+        Route::post('bulletins/{bulletin}/valider', [BulletinController::class, 'valider']);
+        Route::get('bulletins/{bulletin}/pdf', [BulletinController::class, 'telechargerPdf']);
+        Route::get('classes/{classe}/bulletins/pdf', [BulletinController::class, 'telechargerPdfClasse']);
     });
 
     Route::middleware('role:admin,directeur,parent')->group(function () {
@@ -120,5 +129,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('eleves/{eleve}/moyenne-annuelle', [MoyenneController::class, 'moyenneAnnuelleEleve']);
         Route::get('eleves/{eleve}/examens-blancs/{session}', [ExamenBlancResultatController::class, 'resultatsEleve']);
         Route::get('eleves/{eleve}/absences', [AbsenceController::class, 'parEleve']);
+        Route::get('eleves/{eleve}/bulletins', [BulletinController::class, 'parEleve']);
+        Route::get('bulletins/{bulletin}/pdf', [BulletinController::class, 'telechargerPdf']);
     });
 });
