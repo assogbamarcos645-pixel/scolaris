@@ -622,4 +622,83 @@ class BulletinTest extends TestCase
         $this->postJson("/api/bulletins/{$bulletin->id}/publier")->assertNotFound();
         $this->get("/api/bulletins/{$bulletin->id}/pdf")->assertNotFound();
     }
+
+    public function test_seuil_passage_configurable_par_etablissement(): void
+    {
+        // Créer un établissement avec un seuil de passage à 12/20 au lieu de 10/20
+        $this->etablissement->update(['seuil_passage' => 12.00]);
+
+        // Simuler un élève ayant une moyenne annuelle de 11.00 (>= 10 mais < 12)
+        $this->creerEvaluationsPublieesSemestre1();
+
+        // Ajout d'une évaluation S2 pour obtenir une moyenne annuelle de 11.00
+        $devoirS2 = Evaluation::withoutGlobalScopes()->create([
+            'etablissement_id' => $this->etablissement->id,
+            'annee_scolaire_id' => $this->anneeSemestrielle->id,
+            'periode_id' => $this->s2->id,
+            'classe_id' => $this->classe->id,
+            'matiere_id' => $this->maths->id,
+            'enseignant_id' => $this->profPrincipal->id,
+            'type' => TypeEvaluation::DEVOIR,
+            'date_evaluation' => '2027-04-10',
+            'bareme' => 20,
+            'statut' => StatutEvaluation::PUBLIEE,
+        ]);
+        Note::create([
+            'evaluation_id' => $devoirS2->id,
+            'eleve_id' => $this->eleve2->id,
+            'valeur' => 10.40,
+            'saisi_par' => $this->userProfPrincipal->id,
+        ]);
+
+        $service = app(BulletinService::class);
+        $bulletin = $service->genererAnnuel($this->eleve2, $this->anneeSemestrielle, $this->classe);
+
+        // Avec une moyenne de 11.00 et un seuil fixé à 12.00, la décision doit être "Redouble la classe"
+        $this->assertLessThan(12.00, $bulletin->snapshot['moyenne_annuelle']);
+        $this->assertGreaterThanOrEqual(10.00, $bulletin->snapshot['moyenne_annuelle']);
+        $this->assertEquals('Redouble la classe', $bulletin->snapshot['decision']);
+
+        // Si l'établissement baisse le seuil à 10.00 et régénère (en mode brouillon)
+        $this->etablissement->update(['seuil_passage' => 10.00]);
+        $bulletin->delete(); // On supprime pour forcer le recalcul
+        $bulletinRecalc = $service->genererAnnuel($this->eleve2, $this->anneeSemestrielle, $this->classe);
+        $this->assertEquals('Passe en classe supérieure', $bulletinRecalc->snapshot['decision']);
+    }
+
+    public function test_rouvrir_bulletin_avec_tracabilite(): void
+    {
+        $this->creerEvaluationsPublieesSemestre1();
+        $service = app(BulletinService::class);
+
+        $bulletin = $service->generer($this->eleve1, $this->s1, $this->classe);
+        $service->publier($bulletin);
+        $this->assertTrue($bulletin->fresh()->estPublie());
+
+        // Un enseignant ne peut pas rouvrir le bulletin
+        Sanctum::actingAs($this->userProfPrincipal);
+        $this->postJson("/api/bulletins/{$bulletin->id}/rouvrir", [
+            'motif' => 'Correction d\'erreur de note',
+        ])->assertForbidden();
+
+        // Le directeur rouvre le bulletin avec motif
+        Sanctum::actingAs($this->directeur);
+        $response = $this->postJson("/api/bulletins/{$bulletin->id}/rouvrir", [
+            'motif' => 'Erreur de saisie matérielle signalée par le professeur de mathématiques',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.statut', StatutBulletin::BROUILLON->value);
+
+        $this->assertEquals(StatutBulletin::BROUILLON, $bulletin->fresh()->statut);
+
+        // Vérification de la traçabilité dans bulletin_historiques
+        $this->assertDatabaseHas('bulletin_historiques', [
+            'bulletin_id' => $bulletin->id,
+            'ancien_statut' => StatutBulletin::PUBLIE->value,
+            'nouveau_statut' => StatutBulletin::BROUILLON->value,
+            'motif' => 'Erreur de saisie matérielle signalée par le professeur de mathématiques',
+            'modifie_par' => $this->directeur->id,
+        ]);
+    }
 }

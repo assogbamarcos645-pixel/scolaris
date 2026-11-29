@@ -10,6 +10,7 @@ use App\Enums\TypeEvaluation;
 use App\Models\Absence;
 use App\Models\AnneeScolaire;
 use App\Models\Bulletin;
+use App\Models\BulletinHistorique;
 use App\Models\Classe;
 use App\Models\Eleve;
 use App\Models\Etablissement;
@@ -259,7 +260,7 @@ class BulletinService
             ->count();
 
         $moyenneAnnuelle = $detailsAnnuel['moyenne_annuelle'];
-        $decision = $this->determinerDecisionAnnuelle($moyenneAnnuelle);
+        $decision = $this->determinerDecisionAnnuelle($moyenneAnnuelle, $etablissement);
 
         $snapshot = [
             'type' => 'annuel',
@@ -342,6 +343,29 @@ class BulletinService
         $bulletin->update([
             'statut' => StatutBulletin::PUBLIE,
             'publie_le' => now(),
+        ]);
+
+        return $bulletin->fresh();
+    }
+
+    /**
+     * Rouvre un bulletin validé ou publié en le repassant au statut BROUILLON avec traçabilité obligatoire.
+     * Permet ensuite la régénération ou la correction des notes.
+     */
+    public function rouvrir(Bulletin $bulletin, string $motif, User $user): Bulletin
+    {
+        $ancienStatut = $bulletin->statut instanceof StatutBulletin ? $bulletin->statut->value : (string) $bulletin->statut;
+
+        $bulletin->update([
+            'statut' => StatutBulletin::BROUILLON,
+        ]);
+
+        BulletinHistorique::create([
+            'bulletin_id' => $bulletin->id,
+            'ancien_statut' => $ancienStatut,
+            'nouveau_statut' => StatutBulletin::BROUILLON->value,
+            'motif' => $motif,
+            'modifie_par' => $user->id,
         ]);
 
         return $bulletin->fresh();
@@ -567,14 +591,16 @@ class BulletinService
     }
 
     /**
-     * Détermine la décision de fin d'année.
+     * Détermine la décision de fin d'année selon le seuil de passage configurable de l'établissement (défaut 10.00).
      */
-    private function determinerDecisionAnnuelle(?float $moyenne): ?string
+    private function determinerDecisionAnnuelle(?float $moyenne, ?Etablissement $etablissement = null): ?string
     {
         if ($moyenne === null) {
             return null;
         }
 
-        return $moyenne >= 10.0 ? 'Passe en classe supérieure' : 'Redouble la classe';
+        $seuil = (float) ($etablissement?->seuil_passage ?? 10.00);
+
+        return $moyenne >= $seuil ? 'Passe en classe supérieure' : 'Redouble la classe';
     }
 }

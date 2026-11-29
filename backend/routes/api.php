@@ -82,6 +82,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('absences/{absence}', [AbsenceController::class, 'destroy']);
 
         Route::post('bulletins/{bulletin}/publier', [BulletinController::class, 'publier']);
+        Route::post('bulletins/{bulletin}/rouvrir', [BulletinController::class, 'rouvrir']);
     });
 
     Route::middleware('role:enseignant')->group(function () {

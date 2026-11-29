@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Enums\Role;
 use App\Enums\StatutBulletin;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\RouvrirBulletinRequest;
 use App\Http\Requests\UpdateBulletinRequest;
 use App\Http\Resources\BulletinResource;
 use App\Models\AnneeScolaire;
@@ -124,6 +125,27 @@ class BulletinController extends Controller
         return response()->json([
             'message' => 'Bulletin publié avec succès. Le snapshot des notes est désormais figé.',
             'data' => new BulletinResource($bulletinPublie),
+        ]);
+    }
+
+    /**
+     * POST /api/bulletins/{id}/rouvrir
+     * Rouvre un bulletin validé ou publié (retour au statut brouillon) avec motif obligatoire.
+     * Rôles : directeur et admin uniquement.
+     */
+    public function rouvrir(RouvrirBulletinRequest $request, Bulletin $bulletin): JsonResponse
+    {
+        $user = $request->user();
+        if ($user && $user->hasRole(Role::ENSEIGNANT)) {
+            abort(403, 'Seul le directeur ou l\'administrateur peut rouvrir un bulletin.');
+        }
+
+        $validated = $request->validated();
+        $bulletinRouvert = $this->bulletinService->rouvrir($bulletin, $validated['motif'], $user);
+
+        return response()->json([
+            'message' => 'Bulletin rouvert avec succès et repassé au statut brouillon.',
+            'data' => new BulletinResource($bulletinRouvert),
         ]);
     }
 
