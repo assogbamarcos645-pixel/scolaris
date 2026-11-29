@@ -113,4 +113,14 @@ class Eleve extends Model
     {
         return $this->hasMany(Paiement::class, 'eleve_id');
     }
+
+    /**
+     * Documents administratifs émis pour cet élève.
+     *
+     * @return HasMany<Document, $this>
+     */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(Document::class, 'eleve_id');
+    }
 }
