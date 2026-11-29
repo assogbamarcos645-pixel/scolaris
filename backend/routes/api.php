@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\ClasseController;
 use App\Http\Controllers\Api\EleveController;
 use App\Http\Controllers\Api\EnseignantController;
 use App\Http\Controllers\Api\EtablissementController;
+use App\Http\Controllers\Api\EvaluationController;
 use App\Http\Controllers\Api\InscriptionController;
 use App\Http\Controllers\Api\MatiereController;
 use App\Http\Controllers\Api\NiveauController;
@@ -84,5 +85,8 @@ Route::middleware('auth:sanctum')->group(function () {
             ->only(['index', 'show']);
 
         Route::get('inscriptions', [InscriptionController::class, 'index']);
+
+        Route::apiResource('evaluations', EvaluationController::class)
+            ->parameters(['evaluations' => 'evaluation']);
     });
 });
