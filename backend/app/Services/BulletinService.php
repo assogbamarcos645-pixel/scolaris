@@ -16,8 +16,10 @@ use App\Models\Eleve;
 use App\Models\Etablissement;
 use App\Models\Evaluation;
 use App\Models\Inscription;
+use App\Models\NotificationEnvoi;
 use App\Models\Periode;
 use App\Models\User;
+use App\Notifications\BulletinPublieNotification;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
@@ -27,7 +29,8 @@ class BulletinService
 {
     public function __construct(
         private readonly MoyenneService $moyenneService,
-        private readonly AbsenceService $absenceService
+        private readonly AbsenceService $absenceService,
+        private readonly NotificationDispatcherService $notificationDispatcher
     ) {}
 
     /**
@@ -345,7 +348,78 @@ class BulletinService
             'publie_le' => now(),
         ]);
 
+        $this->notifierPublicationBulletin($bulletin);
+
         return $bulletin->fresh();
+    }
+
+    /**
+     * Publie tous les bulletins d'une classe pour une période donnée.
+     *
+     * @return Collection<int, Bulletin>
+     */
+    public function publierClasse(Classe $classe, Periode $periode): Collection
+    {
+        $bulletins = Bulletin::withoutGlobalScopes()
+            ->where('classe_id', $classe->id)
+            ->where('periode_id', $periode->id)
+            ->get();
+
+        foreach ($bulletins as $bulletin) {
+            $this->publier($bulletin);
+        }
+
+        return $bulletins->fresh();
+    }
+
+    /**
+     * Notifie les parents de la publication d'un bulletin (avec contrôle anti-doublon).
+     */
+    public function notifierPublicationBulletin(Bulletin $bulletin): void
+    {
+        // Anti-doublon : vérifier si une notification a déjà été envoyée avec succès pour ce bulletin
+        $dejaNotifie = NotificationEnvoi::withoutGlobalScopes()
+            ->where('etablissement_id', $bulletin->etablissement_id)
+            ->where('type', 'bulletin_publie')
+            ->where('reference_type', 'bulletin')
+            ->where('reference_id', $bulletin->id)
+            ->where('statut', 'envoye')
+            ->exists();
+
+        if ($dejaNotifie) {
+            return;
+        }
+
+        $eleve = Eleve::withoutGlobalScopes()->find($bulletin->eleve_id);
+        if (! $eleve) {
+            return;
+        }
+
+        $periode = $bulletin->periode_id ? Periode::withoutGlobalScopes()->find($bulletin->periode_id) : null;
+        $periodeNom = $periode ? $periode->libelle : 'Annuel';
+
+        $snapshot = $bulletin->snapshot ?? [];
+        $moyenneGenerale = $snapshot['moyenne_generale'] ?? ($snapshot['moyenne_annuelle'] ?? '-');
+        $rang = $snapshot['rang'] ?? ($snapshot['rang_annuel'] ?? '-');
+        $lien = "/api/bulletins/{$bulletin->id}/pdf";
+
+        $notification = new BulletinPublieNotification(
+            $bulletin,
+            $eleve,
+            $periode,
+            $periodeNom,
+            $moyenneGenerale,
+            $rang,
+            $lien
+        );
+
+        $this->notificationDispatcher->notifierParents(
+            $eleve,
+            $notification,
+            'bulletin_publie',
+            'bulletin',
+            (int) $bulletin->id
+        );
     }
 
     /**

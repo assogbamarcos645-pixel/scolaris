@@ -5,14 +5,135 @@ namespace App\Services;
 use App\Enums\StatutInscription;
 use App\Enums\TypeAbsence;
 use App\Models\Absence;
+use App\Models\AnneeScolaire;
 use App\Models\Classe;
 use App\Models\Eleve;
+use App\Models\Etablissement;
 use App\Models\Inscription;
+use App\Models\NotificationEnvoi;
 use App\Models\Periode;
+use App\Notifications\AbsenceNonJustifieeNotification;
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
 class AbsenceService
 {
+    public function __construct(
+        private readonly NotificationDispatcherService $notificationDispatcher
+    ) {}
+    /**
+     * Calcule le cumul d'absences non justifiées et vérifie l'atteinte du seuil d'alerte.
+     *
+     * @return array{
+     *   eleve_id: int,
+     *   cumul_absences_non_justifiees: int,
+     *   seuil: int,
+     *   seuil_franchi: bool,
+     *   palier: int
+     * }
+     */
+    public function verifierSeuil(Eleve $eleve, Periode|AnneeScolaire $contexte, ?int $seuil = null): array
+    {
+        if ($seuil === null) {
+            $etablissement = Etablissement::withoutGlobalScopes()->find($eleve->etablissement_id);
+            $seuil = (int) ($etablissement?->seuil_absences_notification ?? 3);
+        }
+
+        $query = Absence::withoutGlobalScopes()
+            ->where('eleve_id', $eleve->id)
+            ->where('type', TypeAbsence::ABSENCE->value)
+            ->where('justifiee', false)
+            ->whereNull('deleted_at');
+
+        if ($contexte instanceof Periode) {
+            $query->where('periode_id', $contexte->id);
+        } elseif ($contexte instanceof AnneeScolaire) {
+            $query->whereIn('periode_id', function ($sub) use ($contexte) {
+                $sub->select('id')
+                    ->from('periodes')
+                    ->where('annee_scolaire_id', $contexte->id);
+            });
+        }
+
+        $cumul = $query->count();
+        $palier = $seuil > 0 ? intdiv($cumul, $seuil) : 0;
+
+        return [
+            'eleve_id' => (int) $eleve->id,
+            'cumul_absences_non_justifiees' => $cumul,
+            'seuil' => $seuil,
+            'seuil_franchi' => $seuil > 0 && $cumul >= $seuil,
+            'palier' => $palier,
+        ];
+    }
+
+    /**
+     * Vérifie le seuil après une saisie d'absence et notifie les parents si un nouveau palier est franchi.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function verifierEtNotifierSeuil(Eleve $eleve, Periode $periode, Absence $absence): ?array
+    {
+        $type = $absence->type instanceof TypeAbsence ? $absence->type : TypeAbsence::tryFrom((string) $absence->type);
+
+        if ($type !== TypeAbsence::ABSENCE || $absence->justifiee) {
+            return null;
+        }
+
+        $statut = $this->verifierSeuil($eleve, $periode);
+
+        if (! $statut['seuil_franchi'] || $statut['palier'] <= 0) {
+            return array_merge($statut, ['notifie' => false]);
+        }
+
+        $palier = $statut['palier'];
+
+        // Vérification anti-doublon par palier pour cette période
+        $alertesDejaEnvoyees = NotificationEnvoi::withoutGlobalScopes()
+            ->where('etablissement_id', $eleve->etablissement_id)
+            ->where('type', 'absence_non_justifiee')
+            ->where('reference_type', 'eleve')
+            ->where('reference_id', $eleve->id)
+            ->where('canal', 'database')
+            ->where('statut', 'envoye')
+            ->where('created_at', '>=', $periode->date_debut)
+            ->where('created_at', '<=', Carbon::parse($periode->date_fin)->endOfDay())
+            ->count();
+
+        if ($palier <= $alertesDejaEnvoyees) {
+            return array_merge($statut, [
+                'notifie' => false,
+                'motif' => 'Alerte déjà envoyée pour ce palier.',
+            ]);
+        }
+
+        if ($this->notificationDispatcher) {
+            $dateStr = $absence->date instanceof Carbon ? $absence->date->format('Y-m-d') : (string) $absence->date;
+            $notification = new AbsenceNonJustifieeNotification(
+                $eleve,
+                $dateStr,
+                $statut['cumul_absences_non_justifiees'],
+                $statut['seuil'],
+                $periode->libelle
+            );
+
+            $resultatEnvoi = $this->notificationDispatcher->notifierParents(
+                $eleve,
+                $notification,
+                'absence_non_justifiee',
+                'eleve',
+                (int) $eleve->id
+            );
+
+            return array_merge($statut, [
+                'notifie' => true,
+                'envoi' => $resultatEnvoi,
+            ]);
+        }
+
+        return array_merge($statut, ['notifie' => false]);
+    }
+
     /**
      * Calcule les totaux d'absences et de retards pour un élève sur une période donnée :
      * - nb_absences : nombre total d'absences (justifiées ou non)

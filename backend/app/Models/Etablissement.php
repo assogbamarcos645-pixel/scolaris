@@ -27,6 +27,9 @@ class Etablissement extends Model
         'actif',
         'conduite_incluse',
         'seuil_passage',
+        'seuil_absences_notification',
+        'delai_relances_jours',
+        'canaux_notification_actifs',
     ];
 
     /**
@@ -41,6 +44,9 @@ class Etablissement extends Model
             'actif' => 'boolean',
             'conduite_incluse' => 'boolean',
             'seuil_passage' => 'float',
+            'seuil_absences_notification' => 'integer',
+            'delai_relances_jours' => 'integer',
+            'canaux_notification_actifs' => 'array',
         ];
     }
 

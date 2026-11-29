@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\EleveController;
 use App\Http\Controllers\Api\ElevePhotoController;
 use App\Http\Controllers\Api\EnseignantController;
 use App\Http\Controllers\Api\EtablissementController;
+use App\Http\Controllers\Api\EtablissementNotificationController;
 use App\Http\Controllers\Api\EvaluationController;
 use App\Http\Controllers\Api\ExamenBlancResultatController;
 use App\Http\Controllers\Api\FinanceController;
@@ -118,6 +119,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('finances/relances', [RelanceController::class, 'relancesEnMasse']);
         Route::post('eleves/{eleve}/relance', [RelanceController::class, 'relanceEleve']);
         Route::get('finances/relances/historique', [RelanceController::class, 'historique']);
+
+        Route::post('classes/{classe}/bulletins/publier', [BulletinController::class, 'publierClasse']);
+        Route::get('etablissement/notifications', [EtablissementNotificationController::class, 'show']);
+        Route::put('etablissement/notifications', [EtablissementNotificationController::class, 'update']);
+        Route::get('notifications/statistiques', [NotificationController::class, 'statistiques']);
     });
 
     Route::middleware('role:enseignant')->group(function () {
