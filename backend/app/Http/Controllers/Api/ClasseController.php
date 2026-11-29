@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreClasseRequest;
 use App\Http\Requests\UpdateClasseRequest;
+use App\Http\Requests\UpdateProfesseurPrincipalRequest;
 use App\Models\Classe;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,7 @@ class ClasseController extends Controller
     {
         $perPage = min(max((int) $request->query('per_page', 15), 1), 100);
 
-        $query = Classe::query()->with(['anneeScolaire', 'niveau']);
+        $query = Classe::query()->with(['anneeScolaire', 'niveau', 'professeurPrincipal']);
 
         if ($request->filled('annee_scolaire_id')) {
             $query->where('annee_scolaire_id', (int) $request->query('annee_scolaire_id'));
@@ -48,7 +49,7 @@ class ClasseController extends Controller
             'effectif_max' => $validated['effectif_max'] ?? null,
         ]);
 
-        return response()->json($classe->fresh(['anneeScolaire', 'niveau']), 201);
+        return response()->json($classe->fresh(['anneeScolaire', 'niveau', 'professeurPrincipal']), 201);
     }
 
     /**
@@ -56,7 +57,7 @@ class ClasseController extends Controller
      */
     public function show(Classe $classe): JsonResponse
     {
-        return response()->json($classe->load(['anneeScolaire', 'niveau']));
+        return response()->json($classe->load(['anneeScolaire', 'niveau', 'professeurPrincipal']));
     }
 
     /**
@@ -66,7 +67,7 @@ class ClasseController extends Controller
     {
         $classe->update($request->validated());
 
-        return response()->json($classe->fresh(['anneeScolaire', 'niveau']));
+        return response()->json($classe->fresh(['anneeScolaire', 'niveau', 'professeurPrincipal']));
     }
 
     /**
@@ -79,5 +80,19 @@ class ClasseController extends Controller
         return response()->json([
             'message' => 'Classe supprimée avec succès.',
         ]);
+    }
+
+    /**
+     * Désigne ou retire (null) le professeur principal d'une classe.
+     */
+    public function updateProfesseurPrincipal(UpdateProfesseurPrincipalRequest $request, Classe $classe): JsonResponse
+    {
+        $validated = $request->validated();
+
+        $classe->update([
+            'professeur_principal_id' => $validated['professeur_principal_id'],
+        ]);
+
+        return response()->json($classe->fresh(['anneeScolaire', 'niveau', 'professeurPrincipal']));
     }
 }

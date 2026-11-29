@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\Api\AffectationController;
 use App\Http\Controllers\Api\AnneeScolaireController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ClasseController;
 use App\Http\Controllers\Api\EleveController;
+use App\Http\Controllers\Api\EnseignantController;
 use App\Http\Controllers\Api\EtablissementController;
 use App\Http\Controllers\Api\MatiereController;
 use App\Http\Controllers\Api\NiveauController;
@@ -35,6 +37,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::apiResource('classes', ClasseController::class)
             ->parameters(['classes' => 'classe'])
             ->only(['store', 'update', 'destroy']);
+        Route::put('classes/{classe}/professeur-principal', [ClasseController::class, 'updateProfesseurPrincipal']);
 
         Route::apiResource('matieres', MatiereController::class)
             ->parameters(['matieres' => 'matiere'])
@@ -47,6 +50,17 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::apiResource('parents', ParentController::class)
             ->parameters(['parents' => 'parent']);
+
+        Route::apiResource('enseignants', EnseignantController::class)
+            ->parameters(['enseignants' => 'enseignant']);
+
+        Route::get('affectations', [AffectationController::class, 'index']);
+        Route::post('affectations', [AffectationController::class, 'store']);
+        Route::delete('affectations/{affectation}', [AffectationController::class, 'destroy']);
+    });
+
+    Route::middleware('role:enseignant')->group(function () {
+        Route::get('mes-affectations', [AffectationController::class, 'mesAffectations']);
     });
 
     Route::middleware('role:admin,directeur,enseignant')->group(function () {

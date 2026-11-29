@@ -6,6 +6,7 @@ use App\Models\Concerns\AppartientAEtablissement;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Classe extends Model
@@ -25,6 +26,7 @@ class Classe extends Model
         'niveau_id',
         'libelle',
         'effectif_max',
+        'professeur_principal_id',
     ];
 
     /**
@@ -57,5 +59,25 @@ class Classe extends Model
     public function niveau(): BelongsTo
     {
         return $this->belongsTo(Niveau::class, 'niveau_id');
+    }
+
+    /**
+     * Professeur principal (titulaire) de la classe.
+     *
+     * @return BelongsTo<Enseignant, $this>
+     */
+    public function professeurPrincipal(): BelongsTo
+    {
+        return $this->belongsTo(Enseignant::class, 'professeur_principal_id');
+    }
+
+    /**
+     * Affectations d'enseignants dans cette classe.
+     *
+     * @return HasMany<Affectation, $this>
+     */
+    public function affectations(): HasMany
+    {
+        return $this->hasMany(Affectation::class, 'classe_id');
     }
 }
