@@ -1,0 +1,109 @@
+import React from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AuthProvider } from './context/AuthContext';
+import { ToastProvider } from './components/ui/Toast';
+import { RequireRole, RoleRedirect } from './components/auth/RequireRole';
+import { AppLayout } from './components/layout/AppLayout';
+
+// Pages
+import { ConnexionPage } from './pages/ConnexionPage';
+import { Page403 } from './pages/Page403';
+import { Page404 } from './pages/Page404';
+
+// Dashboards
+import { AdminDashboardPage } from './pages/dashboards/AdminDashboardPage';
+import { DirecteurDashboardPage } from './pages/dashboards/DirecteurDashboardPage';
+import { EnseignantDashboardPage } from './pages/dashboards/EnseignantDashboardPage';
+import { ParentDashboardPage } from './pages/dashboards/ParentDashboardPage';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      refetchOnWindowFocus: false,
+      retry: 1,
+      staleTime: 5 * 60 * 1000,
+    },
+  },
+});
+
+export const App: React.FC = () => {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <ToastProvider>
+          <BrowserRouter>
+            <Routes>
+              {/* Route publique de connexion */}
+              <Route path="/connexion" element={<ConnexionPage />} />
+
+              {/* Redirection dynamique par rôle pour la racine */}
+              <Route path="/" element={<RoleRedirect />} />
+
+              {/* Pages d'erreur */}
+              <Route path="/403" element={<Page403 />} />
+              <Route path="/404" element={<Page404 />} />
+
+              {/* Zone protégée Administrateur */}
+              <Route
+                path="/admin"
+                element={
+                  <RequireRole roles={['admin']}>
+                    <AppLayout />
+                  </RequireRole>
+                }
+              >
+                <Route index element={<AdminDashboardPage />} />
+                <Route path="*" element={<Page404 />} />
+              </Route>
+
+              {/* Zone protégée Directeur */}
+              <Route
+                path="/directeur"
+                element={
+                  <RequireRole roles={['admin', 'directeur']}>
+                    <AppLayout />
+                  </RequireRole>
+                }
+              >
+                <Route index element={<DirecteurDashboardPage />} />
+                <Route path="*" element={<Page404 />} />
+              </Route>
+
+              {/* Zone protégée Enseignant */}
+              <Route
+                path="/enseignant"
+                element={
+                  <RequireRole roles={['enseignant']}>
+                    <AppLayout />
+                  </RequireRole>
+                }
+              >
+                <Route index element={<EnseignantDashboardPage />} />
+                <Route path="*" element={<Page404 />} />
+              </Route>
+
+              {/* Zone protégée Parent */}
+              <Route
+                path="/parent"
+                element={
+                  <RequireRole roles={['parent']}>
+                    <AppLayout />
+                  </RequireRole>
+                }
+              >
+                <Route index element={<ParentDashboardPage />} />
+                <Route path="*" element={<Page404 />} />
+              </Route>
+
+              {/* Route wildcard 404 */}
+              <Route path="*" element={<Page404 />} />
+            </Routes>
+          </BrowserRouter>
+        </ToastProvider>
+      </AuthProvider>
+    </QueryClientProvider>
+  );
+};
+
+export default App;
