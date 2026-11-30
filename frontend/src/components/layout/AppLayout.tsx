@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -19,6 +19,7 @@ import {
   Shield,
   ChevronRight,
   Award,
+  WifiOff,
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
 
@@ -31,7 +32,21 @@ interface MenuItem {
 export const AppLayout: React.FC = () => {
   const { user, logout, etablissement, anneeCourante } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [isOnline, setIsOnline] = useState(navigator.onLine);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
 
   // Menus personnalisés selon le rôle
   const getNavItems = (): MenuItem[] => {
@@ -68,7 +83,8 @@ export const AppLayout: React.FC = () => {
           { label: 'Mes Enfants', path: '/parent', icon: <LayoutDashboard className="w-5 h-5" /> },
           { label: 'Bulletins', path: '/parent/bulletins', icon: <FileText className="w-5 h-5" /> },
           { label: 'Absences & Retards', path: '/parent/assiduite', icon: <CalendarCheck className="w-5 h-5" /> },
-          { label: 'Paiements & Frais', path: '/parent/finances', icon: <CreditCard className="w-5 h-5" /> },
+          { label: 'Finances & Frais', path: '/parent/finances', icon: <CreditCard className="w-5 h-5" /> },
+          { label: 'Notifications', path: '/parent/notifications', icon: <Bell className="w-5 h-5" /> },
         ];
       default:
         return [];
@@ -179,6 +195,17 @@ export const AppLayout: React.FC = () => {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        {/* Alerte mode hors ligne dégradé */}
+        {!isOnline && (
+          <div
+            role="alert"
+            className="bg-amber-600 text-white px-4 py-2 text-xs font-semibold flex items-center justify-center gap-2 shadow-sm"
+          >
+            <WifiOff className="w-4 h-4" />
+            <span>Mode hors ligne dégradé : Vous n'êtes actuellement pas connecté à Internet. Les données affichées peuvent ne pas être à jour.</span>
+          </div>
+        )}
+
         {/* Top Navbar */}
         <header className="h-16 bg-white border-b border-slate-200/80 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30">
           <div className="flex items-center gap-3">

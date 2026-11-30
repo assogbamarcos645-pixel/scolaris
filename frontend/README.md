@@ -179,17 +179,51 @@ L'espace pédagogique dédié aux enseignants regroupe les outils de suivi et de
 
 ---
 
+## Écrans Parent (/parent/*) & Vérification Publique — Phase 10d
+
+L'espace parent offre aux familles un accès direct et transparent au dossier de leurs enfants :
+
+1. **Tableau de Bord Parent (`/parent`)** :
+   - Sélecteur multi-enfants dynamique pour les parents ayant plusieurs enfants scolarisés dans l'établissement.
+   - Synthèse complète : dernier bulletin officiel publié avec moyenne et rang, assiduité de la période courante, situation financière FCFA et prochaine date d'échéance de scolarité.
+   - Graphique de progression et d'évolution des moyennes périodiques.
+   - Dernières notifications et alertes scolaires.
+
+2. **Bulletins de Notes (`/parent/bulletins`)** :
+   - Historique des bulletins périodiques et annuels publiés.
+   - Téléchargement direct du bulletin officiel au format PDF.
+
+3. **Assiduité & Absences (`/parent/assiduite`)** :
+   - Cumul des absences et retards de la période.
+   - Distinction claire entre absences justifiées et non justifiées.
+   - Détail des motifs et durées de retards.
+
+4. **Finances & Frais de Scolarité (`/parent/finances`)** :
+   - Échéancier officiel par tranche avec dates limites et reste à payer.
+   - Historique des encaissements enregistrés par l'école.
+   - Téléchargement des reçus officiels de paiement en PDF avec numéro de quittance.
+
+5. **Notifications & Alertes (`/parent/notifications`)** :
+   - Liste des alertes d'absences, de relances et de publications de notes.
+   - Actions « Marquer comme lu » et « Tout marquer comme lu ».
+
+6. **Vérification Publique de Document (`/verifier/:jeton`)** :
+   - Endpoint public accessible sans authentification via le QR Code imprimé sur les documents scolaires.
+   - Contrôle d'authenticité cryptographique : vérifie la validité, la date d'émission, l'élève, la classe et l'établissement émetteur.
+   - Détection et signalement explicite des documents falsifiés ou révoqués.
+
+---
+
 ## Tests & Build
 
 - **Lancer les tests Vitest** :
 ```bash
 npm run test
 ```
-*(7 suites de tests, 24 tests unitaires et d'intégration au vert)*
+*(9 suites de tests, 33 tests unitaires, d'intégration et E2E au vert)*
 
 - **Compiler l'application pour production** :
 ```bash
 npm run build
 ```
-  ```
-  *(Vérifie le typage strict TypeScript et génère le bundle optimisé dans `/dist`)*
+*(Vérifie le typage strict TypeScript et génère le bundle optimisé dans `/dist` pour déploiement Vercel avec `vercel.json`)*
