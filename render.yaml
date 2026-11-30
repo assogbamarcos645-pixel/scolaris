@@ -1,0 +1,53 @@
+services:
+  - type: web
+    name: scolaris-api
+    env: docker
+    dockerfilePath: backend/Dockerfile
+    dockerContext: backend
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: APP_NAME
+        value: Scolaris
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_SSLMODE
+        value: require
+      - key: SESSION_DRIVER
+        value: database
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
+      - key: QUEUE_CONNECTION
+        value: sync
+      - key: CACHE_STORE
+        value: database
+      - key: FILESYSTEM_DISK
+        value: local
+      - key: MAIL_MAILER
+        value: log
+      - key: SMS_DRIVER
+        value: log
+      # Variables secrètes ou dynamiques à renseigner dans le dashboard Render :
+      # - APP_KEY (généré avec php artisan key:generate --show)
+      # - APP_URL (ex: https://scolaris-api.onrender.com)
+      # - FRONTEND_URL (ex: https://scolaris.vercel.app)
+      # - CORS_ALLOWED_ORIGINS (ex: https://scolaris.vercel.app,http://localhost:5173)
+      # - SANCTUM_STATEFUL_DOMAINS (ex: scolaris.vercel.app,localhost:5173)
+      # - DB_HOST
+      # - DB_DATABASE
+      # - DB_USERNAME
+      # - DB_PASSWORD
+      # - DEMO_ADMIN_PASSWORD (optionnel pour DemoSeeder)
+      # - DEMO_DIRECTEUR_PASSWORD (optionnel pour DemoSeeder)
+      # - DEMO_ENSEIGNANT_PASSWORD (optionnel pour DemoSeeder)
+      # - DEMO_PARENT_PASSWORD (optionnel pour DemoSeeder)

@@ -15,7 +15,7 @@ class QrCodeService
      */
     public function genererDataUriPourToken(string $token, int $taille = 140): string
     {
-        $frontendUrl = rtrim(config('app.frontend_url', env('FRONTEND_URL', 'http://localhost:3000')), '/');
+        $frontendUrl = rtrim(config('app.frontend_url') ?: 'http://localhost:5173', '/');
         $urlVerification = "{$frontendUrl}/verifier/{$token}";
 
         $renderer = new ImageRenderer(
