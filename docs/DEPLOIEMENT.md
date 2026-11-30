@@ -76,12 +76,13 @@ Le backend Laravel est pret pour Docker via `backend/Dockerfile` et le fichier B
 3. Renseignez les champs suivants :
    - **Name** : `scolaris-api`
    - **Region** : Frankfurt (EU Central) ou Oregon (choisir la region la plus proche de votre base de donnees Neon/Supabase)
-   - **Root Directory** : laisser vide (ou `backend` selon preference)
+   - **Root Directory** : laisser vide (recommande, utilise le `Dockerfile` racine)
    - **Runtime** : `Docker`
-   - **Dockerfile Path** : `backend/Dockerfile`
-   - **Docker Context** : `backend`
+   - **Dockerfile Path** : `./Dockerfile` (ou `Dockerfile`)
    - **Instance Type** : `Free`
    - **Health Check Path** : `/api/health`
+
+*(Note : Si vous definissez Root Directory sur `backend`, definissez alors Dockerfile Path sur `backend/Dockerfile`)*
 
 ### Variables d'environnement Backend (Render)
 
