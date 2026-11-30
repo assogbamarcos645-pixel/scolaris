@@ -18,6 +18,7 @@ import {
   User as UserIcon,
   Shield,
   ChevronRight,
+  Award,
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
 
@@ -55,10 +56,12 @@ export const AppLayout: React.FC = () => {
         ];
       case 'enseignant':
         return [
-          { label: 'Mon Espace', path: '/enseignant', icon: <LayoutDashboard className="w-5 h-5" /> },
-          { label: 'Mes Classes', path: '/enseignant/classes', icon: <Users className="w-5 h-5" /> },
+          { label: 'Tableau de bord', path: '/enseignant', icon: <LayoutDashboard className="w-5 h-5" /> },
+          { label: 'Mes Classes', path: '/enseignant/classes', icon: <School className="w-5 h-5" /> },
+          { label: 'Évaluations', path: '/enseignant/evaluations', icon: <Award className="w-5 h-5" /> },
           { label: 'Saisie des Notes', path: '/enseignant/notes', icon: <GraduationCap className="w-5 h-5" /> },
-          { label: 'Faire l\'Appel', path: '/enseignant/appel', icon: <CalendarCheck className="w-5 h-5" /> },
+          { label: 'Appel de Classe', path: '/enseignant/appel', icon: <CalendarCheck className="w-5 h-5" /> },
+          { label: 'Examens Blancs', path: '/enseignant/examens-blancs', icon: <FileText className="w-5 h-5" /> },
         ];
       case 'parent':
         return [

@@ -139,24 +139,57 @@ L'espace directeur et administration d'établissement regroupe les fonctionnalit
 
 ---
 
+## 👩‍🏫 Écrans Enseignant (`/enseignant/*`) — Phase 10c
+
+L'espace pédagogique dédié aux enseignants regroupe les outils de suivi et de gestion de classe :
+
+1. **Tableau de bord enseignant (`/enseignant`)** :
+   - Indicateurs synthétiques : mes classes/matières, total des évaluations, notes en attente de saisie, absences récentes (7 jours).
+   - Carte de rôle « Professeur Principal » avec classes rattachées.
+   - Liste des classes et matières dispensées pour l'année courante avec effectif d'élèves.
+   - Moyennes de classe et taux de réussite en temps réel sur la période courante.
+   - Alertes des évaluations avec saisie incomplète et absences injustifiées récentes.
+
+2. **Mes classes et matières (`/enseignant/classes`)** :
+   - Cartes de cours interactives par affectation active (classe, matière, code matière, professeur principal).
+   - Raccourcis directs vers la création d'évaluations et l'appel de classe.
+
+3. **Gestion des Évaluations (`/enseignant/evaluations`)** :
+   - Liste des interrogations, devoirs et examens blancs avec filtres par classe, matière et type.
+   - Création d'évaluation avec vérification des règles de gestion (max 2 devoirs par période, période obligatoire pour interro/devoir, session obligatoire pour examen blanc).
+   - Validation directe de l'évaluation (passage du statut `brouillon` à `validee`).
+   - Suppression des évaluations brouillon.
+
+4. **Saisie des Notes (`/enseignant/notes`)** :
+   - Grille de saisie par classe et évaluation avec calcul du barème.
+   - Validation des notes sur 20 avec acceptation de la virgule décimale (`14,5` converti en `14.5`).
+   - Gestion unitaire des absents : désactivation automatique de la note et neutralisation.
+   - Navigation clavier fluide : touche `Entrée` ou `Tab` pour passer d'un élève au suivant.
+   - Enregistrement en lot des notes et verrouillage automatique en lecture seule si validée ou publiée.
+
+5. **Appel de Classe (`/enseignant/appel`)** :
+   - Feuille d'appel interactive avec liste des élèves inscrits actifs.
+   - Bouton d'action rapide « Tous Présents ».
+   - Saisie en lot des présences, absences et retards avec durée (en minutes) et motifs éventuels.
+
+6. **Résultats des Examens Blancs (`/enseignant/examens-blancs`)** :
+   - Sélection par classe et session d'examen blanc.
+   - Statistiques globales : effectif, taux de réussite, moyenne générale, meilleure et plus faible moyenne.
+   - Tableau complet des élèves : notes par matière avec coefficients, total des points, moyenne sur 20, rang, mention et statut (admis / ajourné).
+
+---
+
 ## 🧪 Tests & Build
 
 - **Lancer les tests Vitest** :
 ```bash
 npm run test
 ```
+*(7 suites de tests, 24 tests unitaires et d'intégration au vert)*
 
 - **Compiler l'application pour production** :
 ```bash
 npm run build
 ```
-  ```bash
-  npm run test
-  ```
-  *(14 tests unitaires couvrant la connexion, les gardes de rôles, les intercepteurs API et les formateurs de devises)*
-
-- **Compiler l'application pour la production** :
-  ```bash
-  npm run build
   ```
   *(Vérifie le typage strict TypeScript et génère le bundle optimisé dans `/dist`)*

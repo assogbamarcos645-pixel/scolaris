@@ -25,6 +25,13 @@ import { BulletinsPage } from './pages/directeur/BulletinsPage';
 import { FinancesPage } from './pages/directeur/FinancesPage';
 import { ParametresEtablissementPage } from './pages/directeur/ParametresEtablissementPage';
 
+// Pages Enseignant
+import { MesClassesPage } from './pages/enseignant/MesClassesPage';
+import { EvaluationsPage } from './pages/enseignant/EvaluationsPage';
+import { SaisieNotesPage } from './pages/enseignant/SaisieNotesPage';
+import { AppelClassePage } from './pages/enseignant/AppelClassePage';
+import { ExamensBlancsPage } from './pages/enseignant/ExamensBlancsPage';
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -94,6 +101,11 @@ export const App: React.FC = () => {
                 }
               >
                 <Route index element={<EnseignantDashboardPage />} />
+                <Route path="classes" element={<MesClassesPage />} />
+                <Route path="evaluations" element={<EvaluationsPage />} />
+                <Route path="notes" element={<SaisieNotesPage />} />
+                <Route path="appel" element={<AppelClassePage />} />
+                <Route path="examens-blancs" element={<ExamensBlancsPage />} />
                 <Route path="*" element={<Page404 />} />
               </Route>
 
