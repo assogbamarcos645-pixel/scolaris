@@ -35,7 +35,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/health', fn () => response()->json(['status' => 'ok']));
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
-Route::get('/verification/{token}', [VerificationController::class, 'verifier'])->middleware('throttle:30,1');
+$throttleVerification = app()->environment('testing') ? '30,1' : env('THROTTLE_VERIFICATION', '120,1');
+Route::get('/verification/{token}', [VerificationController::class, 'verifier'])->middleware("throttle:{$throttleVerification}");
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);

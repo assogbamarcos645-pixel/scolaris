@@ -2,15 +2,19 @@
 
 namespace Database\Seeders;
 
+use App\Enums\ModePaiement;
 use App\Enums\RegimePeriode;
 use App\Enums\Role;
 use App\Enums\StatutEvaluation;
 use App\Enums\StatutInscription;
+use App\Enums\TypeDocument;
 use App\Enums\TypeEvaluation;
 use App\Enums\TypeFrais;
 use App\Models\Affectation;
 use App\Models\AnneeScolaire;
 use App\Models\Classe;
+use App\Models\Document;
+use App\Models\Echeance;
 use App\Models\Eleve;
 use App\Models\Enseignant;
 use App\Models\Etablissement;
@@ -19,10 +23,14 @@ use App\Models\Frais;
 use App\Models\Matiere;
 use App\Models\Niveau;
 use App\Models\Note;
+use App\Models\Paiement;
 use App\Models\ParentEleve;
 use App\Models\Periode;
 use App\Models\Inscription;
 use App\Models\User;
+use App\Services\BulletinService;
+use App\Services\DocumentService;
+use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -137,6 +145,16 @@ class DemoSeeder extends Seeder
                 ]
             );
 
+            $p3 = Periode::withoutGlobalScopes()->firstOrCreate(
+                ['annee_scolaire_id' => $anneeCourante->id, 'numero' => 3],
+                [
+                    'etablissement_id' => $etablissement->id,
+                    'libelle' => '3eme Trimestre',
+                    'date_debut' => '2027-04-06',
+                    'date_fin' => '2027-06-30',
+                ]
+            );
+
             // 5. Niveau et Classes
             $niveau6 = Niveau::withoutGlobalScopes()->firstOrCreate(
                 ['etablissement_id' => $etablissement->id, 'libelle' => 'Classe de Sixieme'],
@@ -153,7 +171,7 @@ class DemoSeeder extends Seeder
                 ]
             );
 
-            // 6. Matieres
+            // 6. Matieres avec coefficients
             $matMaths = Matiere::withoutGlobalScopes()->firstOrCreate(
                 ['etablissement_id' => $etablissement->id, 'libelle' => 'Mathematiques'],
                 ['code' => 'MATH']
@@ -163,6 +181,11 @@ class DemoSeeder extends Seeder
                 ['etablissement_id' => $etablissement->id, 'libelle' => 'Francais'],
                 ['code' => 'FRAN']
             );
+
+            $niveau6->matieres()->syncWithoutDetaching([
+                $matMaths->id => ['coefficient' => 4],
+                $matFr->id => ['coefficient' => 3],
+            ]);
 
             // 7. Enseignant
             $enseignantUser = User::firstOrCreate(
@@ -203,7 +226,7 @@ class DemoSeeder extends Seeder
                 ]
             );
 
-            // 8. Parent d'eleve
+            // 8. Parent d'eleve (avec 2 enfants)
             $parentUser = User::firstOrCreate(
                 ['email' => 'parent.demo@scolaris.test'],
                 [
@@ -228,7 +251,7 @@ class DemoSeeder extends Seeder
                 ]
             );
 
-            // 9. Eleves et Inscriptions
+            // 9. Eleves et Inscriptions (2 enfants pour le parent)
             $eleve1 = Eleve::withoutGlobalScopes()->firstOrCreate(
                 ['etablissement_id' => $etablissement->id, 'matricule' => 'MAT-2026-00001'],
                 [
@@ -244,17 +267,24 @@ class DemoSeeder extends Seeder
             $eleve2 = Eleve::withoutGlobalScopes()->firstOrCreate(
                 ['etablissement_id' => $etablissement->id, 'matricule' => 'MAT-2026-00002'],
                 [
-                    'nom' => 'TRAORE',
-                    'prenoms' => 'Moussa',
+                    'nom' => 'KOUASSI',
+                    'prenoms' => 'Koffi Moussa',
                     'sexe' => 'M',
-                    'date_naissance' => '2014-07-25',
+                    'date_naissance' => '2012-08-25',
                     'lieu_naissance' => 'Bouake',
-                    'adresse' => 'Yopougon, Abidjan',
+                    'adresse' => 'Cocody, Abidjan',
                 ]
             );
 
-            // Lier parent et eleve
+            // Lier les 2 enfants au compte parent Christine KOUASSI
             $eleve1->parents()->syncWithoutDetaching([
+                $parent->id => [
+                    'lien' => 'mere',
+                    'est_contact_principal' => true,
+                ],
+            ]);
+
+            $eleve2->parents()->syncWithoutDetaching([
                 $parent->id => [
                     'lien' => 'mere',
                     'est_contact_principal' => true,
@@ -290,8 +320,8 @@ class DemoSeeder extends Seeder
                 ]
             );
 
-            // 10. Frais & Echeances Demo
-            Frais::withoutGlobalScopes()->firstOrCreate(
+            // 10. Frais & Echeancier (avec impaye visible)
+            $frais = Frais::withoutGlobalScopes()->firstOrCreate(
                 [
                     'etablissement_id' => $etablissement->id,
                     'annee_scolaire_id' => $anneeCourante->id,
@@ -305,7 +335,58 @@ class DemoSeeder extends Seeder
                 ]
             );
 
-            // 11. Evaluation et Notes Demo
+            $dateAujourdhui = Carbon::now();
+            $ech1 = Echeance::withoutGlobalScopes()->firstOrCreate(
+                ['frais_id' => $frais->id, 'ordre' => 1],
+                [
+                    'etablissement_id' => $etablissement->id,
+                    'libelle' => 'Tranche 1 - Rentrée',
+                    'montant' => 50000,
+                    'date_limite' => $dateAujourdhui->copy()->subDays(30)->toDateString(),
+                ]
+            );
+
+            $ech2 = Echeance::withoutGlobalScopes()->firstOrCreate(
+                ['frais_id' => $frais->id, 'ordre' => 2],
+                [
+                    'etablissement_id' => $etablissement->id,
+                    'libelle' => 'Tranche 2 - Janvier',
+                    'montant' => 50000,
+                    'date_limite' => $dateAujourdhui->copy()->addDays(45)->toDateString(),
+                ]
+            );
+
+            $ech3 = Echeance::withoutGlobalScopes()->firstOrCreate(
+                ['frais_id' => $frais->id, 'ordre' => 3],
+                [
+                    'etablissement_id' => $etablissement->id,
+                    'libelle' => 'Tranche 3 - Avril',
+                    'montant' => 50000,
+                    'date_limite' => $dateAujourdhui->copy()->addDays(120)->toDateString(),
+                ]
+            );
+
+            // Paiement partiel de 50 000 FCFA uniquement pour Aya Grâce (eleve 1)
+            Paiement::withoutGlobalScopes()->firstOrCreate(
+                [
+                    'etablissement_id' => $etablissement->id,
+                    'eleve_id' => $eleve1->id,
+                    'numero_recu' => 'REC-2026-00001',
+                ],
+                [
+                    'annee_scolaire_id' => $anneeCourante->id,
+                    'frais_id' => $frais->id,
+                    'echeance_id' => $ech1->id,
+                    'montant' => 50000,
+                    'mode' => ModePaiement::ESPECES->value,
+                    'date_paiement' => '2026-09-10',
+                    'recu_par_user_id' => $directeurUser->id,
+                    'statut' => 'valide',
+                ]
+            );
+
+            // 11. Evaluations et Notes (Notes Publiées + Évaluation en cours)
+            // Evaluation 1 : Interrogation 1 (Publiée)
             $eval1 = Evaluation::withoutGlobalScopes()->firstOrCreate(
                 [
                     'classe_id' => $classe6A->id,
@@ -320,15 +401,12 @@ class DemoSeeder extends Seeder
                     'titre' => 'Interrogation 1 : Fractions',
                     'date_evaluation' => '2026-10-10',
                     'bareme' => 20,
-                    'statut' => StatutEvaluation::BROUILLON->value,
+                    'statut' => StatutEvaluation::PUBLIEE->value,
                 ]
             );
 
             Note::withoutGlobalScopes()->firstOrCreate(
-                [
-                    'evaluation_id' => $eval1->id,
-                    'eleve_id' => $eleve1->id,
-                ],
+                ['evaluation_id' => $eval1->id, 'eleve_id' => $eleve1->id],
                 [
                     'valeur' => 16.5,
                     'absent' => false,
@@ -338,19 +416,83 @@ class DemoSeeder extends Seeder
             );
 
             Note::withoutGlobalScopes()->firstOrCreate(
+                ['evaluation_id' => $eval1->id, 'eleve_id' => $eleve2->id],
                 [
-                    'evaluation_id' => $eval1->id,
-                    'eleve_id' => $eleve2->id,
-                ],
-                [
-                    'valeur' => 13.0,
+                    'valeur' => 12.0,
                     'absent' => false,
                     'observation' => 'Travail satisfaisant',
                     'saisi_par' => $enseignantUser->id,
                 ]
             );
+
+            // Evaluation 2 : Devoir Surveille 1 (Publié)
+            $eval2 = Evaluation::withoutGlobalScopes()->firstOrCreate(
+                [
+                    'classe_id' => $classe6A->id,
+                    'matiere_id' => $matMaths->id,
+                    'periode_id' => $p1->id,
+                    'type' => TypeEvaluation::DEVOIR->value,
+                ],
+                [
+                    'etablissement_id' => $etablissement->id,
+                    'annee_scolaire_id' => $anneeCourante->id,
+                    'enseignant_id' => $enseignant->id,
+                    'titre' => 'Devoir Surveillé 1 : Géométrie & Fractions',
+                    'date_evaluation' => '2026-11-15',
+                    'bareme' => 20,
+                    'statut' => StatutEvaluation::PUBLIEE->value,
+                ]
+            );
+
+            Note::withoutGlobalScopes()->firstOrCreate(
+                ['evaluation_id' => $eval2->id, 'eleve_id' => $eleve1->id],
+                [
+                    'valeur' => 15.0,
+                    'absent' => false,
+                    'observation' => 'Excellente precision',
+                    'saisi_par' => $enseignantUser->id,
+                ]
+            );
+
+            Note::withoutGlobalScopes()->firstOrCreate(
+                ['evaluation_id' => $eval2->id, 'eleve_id' => $eleve2->id],
+                [
+                    'valeur' => 11.5,
+                    'absent' => false,
+                    'observation' => 'Efforts a poursuivre',
+                    'saisi_par' => $enseignantUser->id,
+                ]
+            );
+
+            // Evaluation 3 : Interrogation 2 (Brouillon au 2eme Trimestre / En cours de saisie pour l'enseignant)
+            Evaluation::withoutGlobalScopes()->firstOrCreate(
+                [
+                    'classe_id' => $classe6A->id,
+                    'matiere_id' => $matMaths->id,
+                    'periode_id' => $p2->id,
+                    'titre' => 'Interrogation 2 : Equations simples',
+                ],
+                [
+                    'etablissement_id' => $etablissement->id,
+                    'annee_scolaire_id' => $anneeCourante->id,
+                    'enseignant_id' => $enseignant->id,
+                    'type' => TypeEvaluation::INTERROGATION->value,
+                    'date_evaluation' => '2027-01-15',
+                    'bareme' => 20,
+                    'statut' => StatutEvaluation::BROUILLON->value,
+                ]
+            );
+
+            // 12. Bulletin officiel publie pour Aya Grâce
+            $bulletinService = app(BulletinService::class);
+            $bulletin = $bulletinService->generer($eleve1, $p1, $classe6A);
+            $bulletinService->publier($bulletin);
+
+            // 13. Document officiel certifie avec QR Code (Certificat de scolarite)
+            $documentService = app(DocumentService::class);
+            $documentService->emettre($eleve1, $anneeCourante, TypeDocument::CERTIFICAT_SCOLARITE, $directeurUser);
         });
 
-        $this->command?->info("DemoSeeder execute avec succes : comptes crees pour admin, directeur, enseignant et parent.");
+        $this->command?->info("DemoSeeder execute avec succes : etablissement complet, parent avec 2 enfants, notes publiees, bulletin officiel, impaye reel et document avec QR code generes.");
     }
 }
