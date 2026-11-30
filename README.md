@@ -7,6 +7,7 @@ Scolaris est une application de gestion scolaire moderne, complète et sécuris�
 - **Base de données** : PostgreSQL (avec isolation multi-tenant stricte via `AppartientAEtablissement`)
 - **Moteur PDF** : Barryvdh DomPDF + SVG/PNG QR Code
 - **Notifications & Queues** : Database, Mail, SMS Channel (driver modulaire avec passerelle `LogSmsGateway`), Laravel Queues
+- **Cache des Agrégats** : Cache Laravel (`rememberCache`) avec versionnage étanche par établissement sans dépendance Redis, invalidation automatique via `DashboardCacheObserver`
 
 ---
 
@@ -28,15 +29,39 @@ Scolaris est une application de gestion scolaire moderne, complète et sécuris�
 | **Phase 8b** | Notifications in-app, relances de paiement multi-canaux (Database, Mail, SMS) et commande CLI artisan | ✅ Terminé |
 | **Phase 8c** | Notifications d'événements (publication bulletins, seuil d'absences), paramétrage établissement et statistiques | ✅ Terminé |
 | **Phase 9a** | KPIs décisionnels et tableau de bord directeur (effectifs, académique sans examens blancs, assiduité, finances FCFA, bulletins, notifications, synthèse) | ✅ Terminé |
-| **Phase 9b** | Tableaux de bord enseignant (classes affectées, évaluations incomplètes, moyennes, assiduité récente, vue PP) et parent (enfants rattachés, dernier bulletin publié, assiduité, finances & prochaine échéance, notifications, graphique d'évolution) | ✅ **Phase 9 terminée** |
+| **Phase 9b** | Tableaux de bord enseignant (classes affectées, évaluations incomplètes, moyennes, assiduité récente, vue PP) et parent (enfants rattachés, dernier bulletin publié, assiduité, finances & prochaine échéance, notifications, graphique d'évolution) | ✅ Terminé |
+| **Phase 9c** | Exports rapport PDF A4, exports CSV streaming (UTF-8 avec BOM, séparateur point-virgule) et cache intelligent des agrégats avec invalidation événementielle | ✅ **Phase 9 terminée** |
+
+---
+
+## Tableaux de Bord & Endpoints
+
+### 1. Directeur & Administrateur (`role:admin,directeur`)
+- `GET /api/dashboard/directeur` : Synthèse globale décisionnelle (effectifs, académique, assiduité, finances, bulletins, notifications récentes).
+- `GET /api/dashboard/directeur/effectifs` : KPIs détaillés des effectifs (inscrits actifs, par sexe, par niveau, par classe, évolution vs N-1).
+- `GET /api/dashboard/directeur/academique` : Performance académique globale (moyenne générale, taux de réussite, moyennes par classe, top/bas 5 classes, moyennes par matière).
+- `GET /api/dashboard/directeur/assiduite` : Absentéisme et discipline (taux non justifié, cumul par classe, top 10 élèves absents, seuil d'alerte).
+- `GET /api/dashboard/directeur/finances` : KPIs financiers en FCFA (total attendu, total encaissé, reste à recouvrer, taux de recouvrement, par classe, encaissements 30 jours).
+- `GET /api/dashboard/directeur/bulletins` : État d'avancement des bulletins (brouillon, validé, publié, taux de publication, par classe).
+- `GET /api/dashboard/directeur/export/pdf` : Rapport complet de synthèse A4 en PDF téléchargeable / imprimable.
+- `GET /api/dashboard/directeur/export/csv?section={section}` : Export CSV en streaming avec UTF-8 BOM, séparateur `;`, en-têtes français (`section` : `effectifs`, `academique`, `assiduite`, `finances`).
+
+*Paramètre universel : `?rafraichir=1` permet de court-circuiter le cache et de recalculer les agrégats à la volée.*
+*Chaque réponse JSON inclut l'horodatage `meta.genere_le` (ISO 8601).*
+
+### 2. Enseignant (`role:enseignant`, ou directeur/admin via `?enseignant_id=`)
+- `GET /api/dashboard/enseignant` : Classes affectées, matières, évaluations avec saisie incomplète (notes manquantes), moyennes de classe, assiduité récente (7j), vue professeur principal.
+
+### 3. Parent (`role:parent`, ou directeur/admin via `?parent_id=`)
+- `GET /api/dashboard/parent` : Vue 360° des enfants rattachés (dernier bulletin publié, assiduité de la période, situation financière FCFA & prochaine échéance, notifications non lues, graphique d'évolution des moyennes périodiques).
 
 ---
 
 ## Prochaines étapes
 
-1. **Frontend React** :
-   - Interface utilisateur réactive (SPA React, Tailwind CSS / Vite) pour directeurs, enseignants et parents.
-   - Intégration complète des tableaux de bord décisionnels et graphiques analytiques.
+1. **Frontend React / TypeScript / Tailwind CSS** :
+   - Mise en place de la Single Page Application (Vite + React + Tailwind CSS).
+   - Intégration des tableaux de bord interactifs (Directeur, Enseignant, Parent) avec filtres dynamiques, graphiques analytiques et téléchargement d'exports (PDF & CSV).
 
 ---
 
@@ -54,4 +79,4 @@ Les notifications (`RelancePaiementNotification`, `BulletinPublieNotification`, 
 cd backend
 php artisan test
 ```
-*Couverture actuelle : 209 tests, 1323 assertions, 0 échec.*
+*Couverture actuelle : 220 tests, 1413 assertions, 0 échec (100% vert).*

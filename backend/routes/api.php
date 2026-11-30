@@ -129,6 +129,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('notifications/statistiques', [NotificationController::class, 'statistiques']);
 
         Route::get('dashboard/directeur', [DashboardDirecteurController::class, 'index']);
+        Route::get('dashboard/directeur/export/pdf', [DashboardDirecteurController::class, 'exportPdf']);
+        Route::get('dashboard/directeur/export/csv', [DashboardDirecteurController::class, 'exportCsv']);
         Route::get('dashboard/directeur/effectifs', [DashboardDirecteurController::class, 'effectifs']);
         Route::get('dashboard/directeur/academique', [DashboardDirecteurController::class, 'academique']);
         Route::get('dashboard/directeur/assiduite', [DashboardDirecteurController::class, 'assiduite']);
