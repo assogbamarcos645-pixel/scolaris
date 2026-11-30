@@ -234,27 +234,27 @@ class DashboardDirecteurController extends Controller
     {
         $data = $this->dashboardService->effectifs($etablissementId, $annee, $forceRefresh);
 
-        fputcsv($handle, ['INDICATEUR', 'VALEUR'], ';');
-        fputcsv($handle, ['Total élèves inscrits actifs', $data['total_actifs'] ?? 0], ';');
-        fputcsv($handle, ['Garçons', $data['par_sexe']['masculin'] ?? 0], ';');
-        fputcsv($handle, ['Filles', $data['par_sexe']['feminin'] ?? 0], ';');
+        fputcsv($handle, $this->sanitiserLigneCsv(['INDICATEUR', 'VALEUR']), ';');
+        fputcsv($handle, $this->sanitiserLigneCsv(['Total élèves inscrits actifs', $data['total_actifs'] ?? 0]), ';');
+        fputcsv($handle, $this->sanitiserLigneCsv(['Garçons', $data['par_sexe']['masculin'] ?? 0]), ';');
+        fputcsv($handle, $this->sanitiserLigneCsv(['Filles', $data['par_sexe']['feminin'] ?? 0]), ';');
         if (isset($data['evolution_annee_precedente']['taux_evolution'])) {
-            fputcsv($handle, ['Évolution vs année précédente (%)', $data['evolution_annee_precedente']['taux_evolution']], ';');
+            fputcsv($handle, $this->sanitiserLigneCsv(['Évolution vs année précédente (%)', $data['evolution_annee_precedente']['taux_evolution']]), ';');
         }
 
         fputcsv($handle, [], ';');
-        fputcsv($handle, ['NIVEAU', 'EFFECTIF', 'POURCENTAGE (%)'], ';');
+        fputcsv($handle, $this->sanitiserLigneCsv(['NIVEAU', 'EFFECTIF', 'POURCENTAGE (%)']), ';');
         foreach ($data['par_niveau'] ?? [] as $item) {
-            fputcsv($handle, [$item['libelle'] ?? '', $item['total'] ?? 0, $item['pourcentage'] ?? 0], ';');
+            fputcsv($handle, $this->sanitiserLigneCsv([$item['libelle'] ?? '', $item['total'] ?? 0, $item['pourcentage'] ?? 0]), ';');
         }
 
         fputcsv($handle, [], ';');
-        fputcsv($handle, ['CLASSE', 'EFFECTIF'], ';');
+        fputcsv($handle, $this->sanitiserLigneCsv(['CLASSE', 'EFFECTIF']), ';');
         foreach ($data['par_classe'] ?? [] as $item) {
-            fputcsv($handle, [
+            fputcsv($handle, $this->sanitiserLigneCsv([
                 $item['libelle'] ?? '',
                 $item['total'] ?? 0,
-            ], ';');
+            ]), ';');
         }
     }
 
@@ -262,14 +262,14 @@ class DashboardDirecteurController extends Controller
     {
         $data = $this->dashboardService->academique($etablissementId, $annee, $periode, $forceRefresh);
 
-        fputcsv($handle, ['INDICATEUR', 'VALEUR'], ';');
-        fputcsv($handle, ['Moyenne générale établissement', $data['moyenne_generale_etablissement'] ?? 'N/A'], ';');
-        fputcsv($handle, ['Taux de réussite global (%)', $data['taux_reussite_global'] ?? 'N/A'], ';');
+        fputcsv($handle, $this->sanitiserLigneCsv(['INDICATEUR', 'VALEUR']), ';');
+        fputcsv($handle, $this->sanitiserLigneCsv(['Moyenne générale établissement', $data['moyenne_generale_etablissement'] ?? 'N/A']), ';');
+        fputcsv($handle, $this->sanitiserLigneCsv(['Taux de réussite global (%)', $data['taux_reussite_global'] ?? 'N/A']), ';');
 
         fputcsv($handle, [], ';');
-        fputcsv($handle, ['CLASSE', 'EFFECTIF', 'ÉVALUÉS', 'MOYENNE GÉNÉRALE', 'PLUS FORTE', 'PLUS FAIBLE', 'TAUX RÉUSSITE (%)'], ';');
+        fputcsv($handle, $this->sanitiserLigneCsv(['CLASSE', 'EFFECTIF', 'ÉVALUÉS', 'MOYENNE GÉNÉRALE', 'PLUS FORTE', 'PLUS FAIBLE', 'TAUX RÉUSSITE (%)']), ';');
         foreach ($data['par_classe'] ?? [] as $item) {
-            fputcsv($handle, [
+            fputcsv($handle, $this->sanitiserLigneCsv([
                 $item['libelle'] ?? '',
                 $item['effectif'] ?? 0,
                 $item['effectif_evalue'] ?? 0,
@@ -277,18 +277,18 @@ class DashboardDirecteurController extends Controller
                 $item['plus_forte_moyenne'] ?? '',
                 $item['plus_faible_moyenne'] ?? '',
                 $item['taux_reussite'] ?? '',
-            ], ';');
+            ]), ';');
         }
 
         fputcsv($handle, [], ';');
-        fputcsv($handle, ['MATIÈRE', 'CODE', 'MOYENNE', 'TOTAL NOTES'], ';');
+        fputcsv($handle, $this->sanitiserLigneCsv(['MATIÈRE', 'CODE', 'MOYENNE', 'TOTAL NOTES']), ';');
         foreach ($data['par_matiere'] ?? [] as $item) {
-            fputcsv($handle, [
+            fputcsv($handle, $this->sanitiserLigneCsv([
                 $item['libelle'] ?? '',
                 $item['code'] ?? '',
                 $item['moyenne'] ?? '',
                 $item['total_notes'] ?? 0,
-            ], ';');
+            ]), ';');
         }
     }
 
@@ -296,32 +296,33 @@ class DashboardDirecteurController extends Controller
     {
         $data = $this->dashboardService->assiduite($etablissementId, $annee, $periode, $forceRefresh);
 
-        fputcsv($handle, ['INDICATEUR', 'VALEUR'], ';');
-        fputcsv($handle, ['Total absences', $data['total_absences'] ?? 0], ';');
-        fputcsv($handle, ['Absences non justifiées', $data['total_absences_non_justifiees'] ?? 0], ';');
-        fputcsv($handle, ['Taux absentéisme non justifié (%)', $data['taux_absenteisme'] ?? 0], ';');
-        fputcsv($handle, ['Élèves seuil franchi', $data['eleves_seuil_franchi_count'] ?? 0], ';');
+        fputcsv($handle, $this->sanitiserLigneCsv(['INDICATEUR', 'VALEUR']), ';');
+        fputcsv($handle, $this->sanitiserLigneCsv(['Total absences', $data['total_absences'] ?? 0]), ';');
+        fputcsv($handle, $this->sanitiserLigneCsv(['Absences non justifiées', $data['total_absences_non_justifiees'] ?? 0]), ';');
+        fputcsv($handle, $this->sanitiserLigneCsv(['Taux absentéisme non justifié (%)', $data['taux_absenteisme'] ?? 0]), ';');
+        fputcsv($handle, $this->sanitiserLigneCsv(['Élèves seuil franchi', $data['eleves_seuil_franchi_count'] ?? 0]), ';');
 
         fputcsv($handle, [], ';');
-        fputcsv($handle, ['CLASSE', 'TOTAL ABSENCES', 'NON JUSTIFIÉES', 'RETARDS'], ';');
+        fputcsv($handle, $this->sanitiserLigneCsv(['CLASSE', 'TOTAL ABSENCES', 'NON JUSTIFIÉES', 'RETARDS']), ';');
         foreach ($data['cumul_par_classe'] ?? [] as $item) {
-            fputcsv($handle, [
+            fputcsv($handle, $this->sanitiserLigneCsv([
                 $item['libelle'] ?? '',
                 $item['total_absences'] ?? 0,
                 $item['absences_non_justifiees'] ?? 0,
                 $item['retards'] ?? 0,
-            ], ';');
+            ]), ';');
         }
 
         fputcsv($handle, [], ';');
-        fputcsv($handle, ['ÉLÈVE', 'MATRICULE', 'CLASSE', 'ABSENCES NON JUSTIFIÉES'], ';');
+        fputcsv($handle, $this->sanitiserLigneCsv(['ÉLÈVE', 'MATRICULE', 'CLASSE', 'ABSENCES NON JUSTIFIÉES']), ';');
         foreach ($data['top_10_eleves_absents'] ?? [] as $item) {
-            fputcsv($handle, [
-                $item['nom_complet'] ?? '',
+            $nomComplet = trim(($item['nom'] ?? '') . ' ' . ($item['prenoms'] ?? ''));
+            fputcsv($handle, $this->sanitiserLigneCsv([
+                $nomComplet,
                 $item['matricule'] ?? '',
                 $item['classe'] ?? '',
                 $item['cumul_non_justifie'] ?? 0,
-            ], ';');
+            ]), ';');
         }
     }
 
@@ -329,25 +330,46 @@ class DashboardDirecteurController extends Controller
     {
         $data = $this->dashboardService->finances($etablissementId, $annee, $forceRefresh);
 
-        fputcsv($handle, ['INDICATEUR', 'MONTANT (FCFA)'], ';');
-        fputcsv($handle, ['Total attendu', $data['total_attendu'] ?? 0], ';');
-        fputcsv($handle, ['Total encaissé', $data['total_encaisse'] ?? 0], ';');
-        fputcsv($handle, ['Total impayés (reste à recouvrer)', $data['reste_a_recouvrer'] ?? 0], ';');
-        fputcsv($handle, ['Taux de recouvrement (%)', $data['taux_recouvrement'] ?? 0], ';');
-        fputcsv($handle, ['Élèves en impayé', $data['eleves_en_impaye_count'] ?? 0], ';');
+        fputcsv($handle, $this->sanitiserLigneCsv(['INDICATEUR', 'MONTANT (FCFA)']), ';');
+        fputcsv($handle, $this->sanitiserLigneCsv(['Total attendu', $data['total_attendu'] ?? 0]), ';');
+        fputcsv($handle, $this->sanitiserLigneCsv(['Total encaissé', $data['total_encaisse'] ?? 0]), ';');
+        fputcsv($handle, $this->sanitiserLigneCsv(['Total impayés (reste à recouvrer)', $data['reste_a_recouvrer'] ?? 0]), ';');
+        fputcsv($handle, $this->sanitiserLigneCsv(['Taux de recouvrement (%)', $data['taux_recouvrement'] ?? 0]), ';');
+        fputcsv($handle, $this->sanitiserLigneCsv(['Élèves en impayé', $data['eleves_en_impaye_count'] ?? 0]), ';');
 
         fputcsv($handle, [], ';');
-        fputcsv($handle, ['CLASSE', 'EFFECTIF', 'ATTENDU (FCFA)', 'ENCAISSÉ (FCFA)', 'RESTE (FCFA)', 'TAUX RECOUVREMENT (%)'], ';');
+        fputcsv($handle, $this->sanitiserLigneCsv(['CLASSE', 'EFFECTIF', 'ATTENDU (FCFA)', 'ENCAISSÉ (FCFA)', 'RESTE (FCFA)', 'TAUX RECOUVREMENT (%)']), ';');
         foreach ($data['par_classe'] ?? [] as $item) {
-            fputcsv($handle, [
+            fputcsv($handle, $this->sanitiserLigneCsv([
                 $item['libelle'] ?? '',
                 $item['effectif'] ?? 0,
                 $item['total_attendu'] ?? 0,
                 $item['total_encaisse'] ?? 0,
                 $item['reste_a_recouvrer'] ?? 0,
                 $item['taux_recouvrement'] ?? 0,
-            ], ';');
+            ]), ';');
         }
+    }
+
+    /**
+     * Neutralise les cellules commençant par =, +, - ou @ pour prévenir l'injection de formules CSV (CSV Injection / Formula Injection).
+     *
+     * @param array<int, mixed> $ligne
+     * @return array<int, mixed>
+     */
+    protected function sanitiserLigneCsv(array $ligne): array
+    {
+        return array_map(function ($valeur) {
+            if (is_string($valeur) && strlen($valeur) > 0) {
+                $premierCaractere = $valeur[0];
+                if (in_array($premierCaractere, ['=', '+', '-', '@', "\t", "\r"], true)) {
+                    // Préfixer d'une apostrophe pour forcer l'interprétation littérale/texte
+                    return "'" . $valeur;
+                }
+            }
+
+            return $valeur;
+        }, $ligne);
     }
 
     /**

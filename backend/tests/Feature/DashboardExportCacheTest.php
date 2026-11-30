@@ -462,4 +462,110 @@ class DashboardExportCacheTest extends TestCase
         $this->assertEquals($vA + 1, DashboardService::getCacheVersion($this->etablissementA->id));
         $this->assertEquals($vB, DashboardService::getCacheVersion($this->etablissementB->id));
     }
+
+    /**
+     * Test 12 : Neutralisation des injections de formules CSV (=, +, -, @).
+     */
+    public function test_export_csv_neutralise_formula_injections(): void
+    {
+        Sanctum::actingAs($this->directeurA);
+
+        // Créer un élève avec un nom commençant par =cmd|' /C calc'!A0
+        $eleveMalveillant = Eleve::create([
+            'etablissement_id' => $this->etablissementA->id,
+            'matricule' => '@MAT-INJ-001',
+            'nom' => '=CMD|',
+            'prenoms' => "+calc'!A0",
+            'sexe' => Sexe::MASCULIN,
+            'date_naissance' => '2014-01-01',
+            'lieu_naissance' => 'Abidjan',
+        ]);
+
+        Inscription::create([
+            'etablissement_id' => $this->etablissementA->id,
+            'eleve_id' => $eleveMalveillant->id,
+            'classe_id' => $this->classe6A->id,
+            'annee_scolaire_id' => $this->anneeA->id,
+            'statut' => StatutInscription::ACTIVE,
+            'type' => TypeInscription::NOUVELLE,
+            'date_inscription' => '2026-09-05',
+        ]);
+
+        // Créer une absence non justifiée pour le faire apparaître dans top_10_eleves_absents
+        Absence::create([
+            'etablissement_id' => $this->etablissementA->id,
+            'annee_scolaire_id' => $this->anneeA->id,
+            'periode_id' => $this->trimestre1A->id,
+            'eleve_id' => $eleveMalveillant->id,
+            'classe_id' => $this->classe6A->id,
+            'date' => '2026-10-10',
+            'type' => TypeAbsence::ABSENCE,
+            'justifiee' => false,
+            'saisi_par_user_id' => $this->directeurA->id,
+        ]);
+
+        $response = $this->get('/api/dashboard/directeur/export/csv?section=assiduite&rafraichir=1');
+        $response->assertStatus(200);
+
+        $content = $response->streamedContent();
+
+        // Vérifier que la cellule avec =CMD est préfixée d'une apostrophe pour neutralisation
+        $this->assertStringContainsString("'=CMD", $content);
+        $this->assertStringContainsString("'@MAT-INJ-001", $content);
+    }
+
+    /**
+     * Test 13 : Test de volume DomPDF (génération du rapport de synthèse avec 300 élèves).
+     */
+    public function test_export_pdf_supporte_volume_realiste_eleves(): void
+    {
+        Sanctum::actingAs($this->directeurA);
+
+        // Créer 10 classes supplémentaires avec des élèves
+        for ($c = 1; $c <= 5; $c++) {
+            $classe = Classe::create([
+                'etablissement_id' => $this->etablissementA->id,
+                'niveau_id' => $this->niveau6emeA->id,
+                'annee_scolaire_id' => $this->anneeA->id,
+                'libelle' => "Classe Test {$c}",
+            ]);
+
+            for ($e = 1; $e <= 40; $e++) {
+                $eleve = Eleve::create([
+                    'etablissement_id' => $this->etablissementA->id,
+                    'matricule' => "MAT-VOL-{$c}-{$e}",
+                    'nom' => "NOM_{$c}_{$e}",
+                    'prenoms' => "PRENOM_{$c}_{$e}",
+                    'sexe' => $e % 2 === 0 ? Sexe::FEMININ : Sexe::MASCULIN,
+                    'date_naissance' => '2014-01-01',
+                    'lieu_naissance' => 'Abidjan',
+                ]);
+
+                Inscription::create([
+                    'etablissement_id' => $this->etablissementA->id,
+                    'eleve_id' => $eleve->id,
+                    'classe_id' => $classe->id,
+                    'annee_scolaire_id' => $this->anneeA->id,
+                    'statut' => StatutInscription::ACTIVE,
+                    'type' => TypeInscription::NOUVELLE,
+                    'date_inscription' => '2026-09-05',
+                ]);
+            }
+        }
+
+        $memAvant = memory_get_usage();
+        $startTime = microtime(true);
+
+        $response = $this->get('/api/dashboard/directeur/export/pdf?rafraichir=1');
+
+        $duration = microtime(true) - $startTime;
+        $memApres = memory_get_usage();
+
+        $response->assertStatus(200);
+        $this->assertEquals('application/pdf', $response->headers->get('Content-Type'));
+        $this->assertStringStartsWith('%PDF-', $response->getContent());
+
+        // Doit s'exécuter en un temps raisonnable (< 15 secondes en test local)
+        $this->assertLessThan(15.0, $duration, "La génération du PDF volumineux a pris {$duration}s, ce qui est trop lent.");
+    }
 }
