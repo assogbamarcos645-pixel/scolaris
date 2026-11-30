@@ -95,9 +95,61 @@ npm run dev
 
 ---
 
+## 🎓 Écrans Directeur (`/directeur/*`) — Phase 10b
+
+L'espace directeur et administration d'établissement regroupe les fonctionnalités de pilotage stratégique et opérationnel :
+
+1. **Tableau de bord décisionnel (`/directeur`)** :
+   - Cartes KPIs dynamiques : Effectifs actifs, Moyenne générale académique, Taux d'assiduité, Recouvrement financier en FCFA.
+   - Graphiques analytiques (Recharts) : Répartition par niveau (BarChart), Parité filles/garçons (PieChart), Évolution des encaissements sur 30 jours (LineChart), Moyennes par classe.
+   - Suivi d'avancement des publications de bulletins de notes et alertes impayés/absences critiques.
+   - Rafraîchissement à la demande (`?rafraichir=1`) avec affichage de l'horodatage `meta.genere_le`.
+   - Boutons d'export : Rapport de synthèse PDF A4 officiel et CSV séparés par section (`effectifs`, `academique`, `assiduite`, `finances`).
+
+2. **Gestion des Élèves (`/directeur/eleves`)** :
+   - Liste paginée avec recherche en temps réel (nom, prénoms, matricule).
+   - Fiche élève complète (matricule officiel, photo d'identité, filiation/parents, inscription active).
+   - Création d'élève avec validation Zod et téléversement/suppression de photo d'identité.
+
+3. **Inscriptions & Mouvements Scolaires (`/directeur/inscriptions`)** :
+   - Enregistrement des nouvelles inscriptions individuelles par classe.
+   - Assistant de réinscription en masse pour bascule de promotions entières.
+   - Changement de classe et annulation administrative avec motif.
+
+4. **Classes, Enseignants & Affectations (`/directeur/classes`)** :
+   - Liste des classes et effectifs inscrits.
+   - Affectation des enseignants par matière et désignation du professeur principal.
+
+5. **Bulletins de Notes (`/directeur/bulletins`)** :
+   - Calcul et génération des moyennes/rangs par classe et période.
+   - Publication en masse avec notifications aux parents.
+   - Téléchargement individuel du bulletin PDF officiel.
+
+6. **Gestion Financière (`/directeur/finances`)** :
+   - Situation financière globale et par classe (montant facturé, encaissé, reste à recouvrer).
+   - Suivi des impayés avec fiches familles.
+   - Journal de caisse en temps réel et export PDF.
+   - Enregistrement des encaissements avec impression immédiate du reçu officiel PDF.
+   - Déclenchement des relances automatiques de paiement (email / SMS).
+
+7. **Paramètres de l'Établissement (`/directeur/parametres`)** :
+   - Configuration du seuil d'absences injustifiées déclenchant l'alerte parentale.
+   - Délai de relance des paiements (en jours).
+   - Activation/désactivation des canaux de notification (email, SMS).
+
+---
+
 ## 🧪 Tests & Build
 
 - **Lancer les tests Vitest** :
+```bash
+npm run test
+```
+
+- **Compiler l'application pour production** :
+```bash
+npm run build
+```
   ```bash
   npm run test
   ```

@@ -17,6 +17,14 @@ import { DirecteurDashboardPage } from './pages/dashboards/DirecteurDashboardPag
 import { EnseignantDashboardPage } from './pages/dashboards/EnseignantDashboardPage';
 import { ParentDashboardPage } from './pages/dashboards/ParentDashboardPage';
 
+// Pages Directeur
+import { ElevesPage } from './pages/directeur/ElevesPage';
+import { InscriptionsPage } from './pages/directeur/InscriptionsPage';
+import { ClassesPage } from './pages/directeur/ClassesPage';
+import { BulletinsPage } from './pages/directeur/BulletinsPage';
+import { FinancesPage } from './pages/directeur/FinancesPage';
+import { ParametresEtablissementPage } from './pages/directeur/ParametresEtablissementPage';
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -57,7 +65,7 @@ export const App: React.FC = () => {
                 <Route path="*" element={<Page404 />} />
               </Route>
 
-              {/* Zone protégée Directeur */}
+              {/* Zone protégée Directeur & Admin */}
               <Route
                 path="/directeur"
                 element={
@@ -67,6 +75,12 @@ export const App: React.FC = () => {
                 }
               >
                 <Route index element={<DirecteurDashboardPage />} />
+                <Route path="eleves" element={<ElevesPage />} />
+                <Route path="inscriptions" element={<InscriptionsPage />} />
+                <Route path="classes" element={<ClassesPage />} />
+                <Route path="bulletins" element={<BulletinsPage />} />
+                <Route path="finances" element={<FinancesPage />} />
+                <Route path="notifications" element={<ParametresEtablissementPage />} />
                 <Route path="*" element={<Page404 />} />
               </Route>
 
