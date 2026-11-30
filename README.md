@@ -28,14 +28,15 @@ Scolaris est une application de gestion scolaire moderne, complète et sécuris�
 | **Phase 8b** | Notifications in-app, relances de paiement multi-canaux (Database, Mail, SMS) et commande CLI artisan | ✅ Terminé |
 | **Phase 8c** | Notifications d'événements (publication bulletins, seuil d'absences), paramétrage établissement et statistiques | ✅ Terminé |
 | **Phase 9a** | KPIs décisionnels et tableau de bord directeur (effectifs, académique sans examens blancs, assiduité, finances FCFA, bulletins, notifications, synthèse) | ✅ Terminé |
+| **Phase 9b** | Tableaux de bord enseignant (classes affectées, évaluations incomplètes, moyennes, assiduité récente, vue PP) et parent (enfants rattachés, dernier bulletin publié, assiduité, finances & prochaine échéance, notifications, graphique d'évolution) | ✅ **Phase 9 terminée** |
 
 ---
 
 ## Prochaines étapes
 
-1. **Phase 9b — Rapports avancés & exports analytiques**
-2. **Frontend React** :
+1. **Frontend React** :
    - Interface utilisateur réactive (SPA React, Tailwind CSS / Vite) pour directeurs, enseignants et parents.
+   - Intégration complète des tableaux de bord décisionnels et graphiques analytiques.
 
 ---
 
@@ -53,4 +54,4 @@ Les notifications (`RelancePaiementNotification`, `BulletinPublieNotification`, 
 cd backend
 php artisan test
 ```
-*Couverture actuelle : 193 tests, 1216 assertions, 0 échec.*
+*Couverture actuelle : 209 tests, 1323 assertions, 0 échec.*

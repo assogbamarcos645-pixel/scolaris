@@ -7,6 +7,8 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BulletinController;
 use App\Http\Controllers\Api\ClasseController;
 use App\Http\Controllers\Api\DashboardDirecteurController;
+use App\Http\Controllers\Api\DashboardEnseignantController;
+use App\Http\Controllers\Api\DashboardParentController;
 use App\Http\Controllers\Api\DocumentController;
 use App\Http\Controllers\Api\EleveController;
 use App\Http\Controllers\Api\ElevePhotoController;
@@ -139,6 +141,8 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     Route::middleware('role:admin,directeur,enseignant')->group(function () {
+        Route::get('dashboard/enseignant', [DashboardEnseignantController::class, 'index']);
+
         Route::apiResource('niveaux', NiveauController::class)
             ->parameters(['niveaux' => 'niveau'])
             ->only(['index', 'show']);
@@ -186,6 +190,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('eleves/{eleve}/situation-financiere', [FinanceController::class, 'situationEleve']);
         Route::get('eleves/{eleve}/situation-financiere/pdf', [FinanceController::class, 'situationElevePdf']);
         Route::get('documents/{document}/pdf', [DocumentController::class, 'telechargerPdf']);
+    });
+
+    Route::middleware('role:parent')->group(function () {
+        Route::get('dashboard/parent', [DashboardParentController::class, 'index']);
+        Route::get('dashboard/parent/enfants/{eleve}', [DashboardParentController::class, 'enfant']);
     });
 
     Route::get('notifications', [NotificationController::class, 'index']);
