@@ -1,0 +1,54 @@
+FROM php:8.3-cli-alpine
+
+# Installation des dépendances système nécessaires
+RUN apk add --no-cache \
+    postgresql-dev \
+    libpng-dev \
+    libjpeg-turbo-dev \
+    freetype-dev \
+    libzip-dev \
+    zip \
+    unzip \
+    git \
+    netcat-openbsd \
+    oniguruma-dev
+
+# Configuration et installation des extensions PHP
+RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install -j$(nproc) \
+        pdo_pgsql \
+        pgsql \
+        gd \
+        mbstring \
+        zip \
+        bcmath \
+        opcache
+
+# Installation de Composer
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+# Définition du répertoire de travail
+WORKDIR /var/www/html
+
+# Copie préalable des dépendances pour mise en cache Docker
+COPY composer.json composer.lock ./
+
+# Installation des dépendances PHP sans dépendances dev
+RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist
+
+# Copie du reste du code source
+COPY . .
+
+# Génération de l'autoloader optimisé
+RUN composer dump-autoload --optimize --no-dev
+
+# Permissions pour le stockage et le cache
+RUN mkdir -p storage/framework/sessions storage/framework/views storage/framework/cache storage/logs bootstrap/cache \
+    && chmod -R 775 storage bootstrap/cache \
+    && chmod +x docker/entrypoint.sh
+
+# Exposer le port par défaut
+EXPOSE 8000
+
+# Script de démarrage
+ENTRYPOINT ["docker/entrypoint.sh"]

@@ -33,6 +33,7 @@ use App\Http\Controllers\Api\SessionExamenBlancController;
 use App\Http\Controllers\Api\VerificationController;
 use Illuminate\Support\Facades\Route;
 
+Route::get('/health', fn () => response()->json(['status' => 'ok']));
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
 Route::get('/verification/{token}', [VerificationController::class, 'verifier'])->middleware('throttle:30,1');
 

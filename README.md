@@ -74,7 +74,20 @@ L'application frontend (`/frontend`) est configurée pour un déploiement contin
 
 ---
 
-## Configuration des Queues & Déploiement
+## Déploiement en Production (Gratuit)
+
+L'application Scolaris est prête pour un déploiement 100% gratuit :
+- **Backend API** : Déployé sur **Render** via Docker (`backend/Dockerfile`, Blueprint `render.yaml`), point de contrôle `/api/health`.
+- **Frontend SPA** : Déployé sur **Vercel** (`frontend/vercel.json`, preset Vite).
+- **Base de données** : PostgreSQL managé avec SSL sur **Neon.tech** ou **Supabase**.
+- **Données initiales** : Seeder de démonstration sécurisé `DemoSeeder` (`php artisan db:seed --class=DemoSeeder`).
+
+Pour le guide pas à pas complet, les variables d'environnement requises et les solutions pour le stockage persistant (Cloudflare R2 / Supabase Storage), consultez la documentation détaillée :
+[Guide de Déploiement en Production](file:///c:/Users/PC/Desktop/Mes%20projets/scolaris/docs/DEPLOIEMENT.md).
+
+---
+
+## Configuration des Queues
 
 Les notifications (`RelancePaiementNotification`, `BulletinPublieNotification`, `AbsenceNonJustifieeNotification`) implémentent `ShouldQueue` :
 - **Hébergement sans worker persistant (ex: Render Gratuit)** : définir `QUEUE_CONNECTION=sync` dans `.env` pour un envoi synchrone immédiat lors de la requête.
