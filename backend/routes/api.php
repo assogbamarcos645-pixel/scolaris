@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\AnneeScolaireController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BulletinController;
 use App\Http\Controllers\Api\ClasseController;
+use App\Http\Controllers\Api\DashboardDirecteurController;
 use App\Http\Controllers\Api\DocumentController;
 use App\Http\Controllers\Api\EleveController;
 use App\Http\Controllers\Api\ElevePhotoController;
@@ -124,6 +125,13 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('etablissement/notifications', [EtablissementNotificationController::class, 'show']);
         Route::put('etablissement/notifications', [EtablissementNotificationController::class, 'update']);
         Route::get('notifications/statistiques', [NotificationController::class, 'statistiques']);
+
+        Route::get('dashboard/directeur', [DashboardDirecteurController::class, 'index']);
+        Route::get('dashboard/directeur/effectifs', [DashboardDirecteurController::class, 'effectifs']);
+        Route::get('dashboard/directeur/academique', [DashboardDirecteurController::class, 'academique']);
+        Route::get('dashboard/directeur/assiduite', [DashboardDirecteurController::class, 'assiduite']);
+        Route::get('dashboard/directeur/finances', [DashboardDirecteurController::class, 'finances']);
+        Route::get('dashboard/directeur/bulletins', [DashboardDirecteurController::class, 'bulletins']);
     });
 
     Route::middleware('role:enseignant')->group(function () {
