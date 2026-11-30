@@ -37,13 +37,19 @@ services:
         value: log
       - key: SMS_DRIVER
         value: log
-      # Variables secrètes ou dynamiques à renseigner dans le dashboard Render :
+      - key: PORT
+        value: "8000"
+      - key: APP_URL
+        value: https://scolaris-5iox.onrender.com
+      - key: FRONTEND_URL
+        value: https://frontend-h7hn0nqo1-assogbamarcos645-pixels-projects.vercel.app
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://frontend-h7hn0nqo1-assogbamarcos645-pixels-projects.vercel.app,http://localhost:5173
+      - key: SANCTUM_STATEFUL_DOMAINS
+        value: frontend-h7hn0nqo1-assogbamarcos645-pixels-projects.vercel.app,localhost:5173
+      # Variables secrètes ou de base de données à renseigner dans le dashboard Render :
       # - APP_KEY (généré avec php artisan key:generate --show)
-      # - APP_URL (ex: https://scolaris-api.onrender.com)
-      # - FRONTEND_URL (ex: https://scolaris.vercel.app)
-      # - CORS_ALLOWED_ORIGINS (ex: https://scolaris.vercel.app,http://localhost:5173)
-      # - SANCTUM_STATEFUL_DOMAINS (ex: scolaris.vercel.app,localhost:5173)
-      # - DB_HOST
+      # - DB_HOST (hôte PostgreSQL Neon / Supabase)
       # - DB_DATABASE
       # - DB_USERNAME
       # - DB_PASSWORD

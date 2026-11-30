@@ -47,8 +47,9 @@ RUN mkdir -p storage/framework/sessions storage/framework/views storage/framewor
     && chmod -R 775 storage bootstrap/cache \
     && chmod +x docker/entrypoint.sh
 
-# Exposer le port par défaut
-EXPOSE 8000
+# Exposer les ports courants (Render utilise 8000 ou 10000)
+ENV PORT=8000
+EXPOSE 8000 10000
 
 # Script de démarrage
 ENTRYPOINT ["docker/entrypoint.sh"]

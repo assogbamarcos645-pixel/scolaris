@@ -1,5 +1,22 @@
 <?php
 
+$defaultOrigins = [
+    'http://localhost:5173',
+    'http://localhost:3000',
+    'http://127.0.0.1:5173',
+    'https://frontend-h7hn0nqo1-assogbamarcos645-pixels-projects.vercel.app',
+];
+
+if ($frontendUrl = env('FRONTEND_URL')) {
+    $defaultOrigins[] = $frontendUrl;
+}
+
+$envOrigins = env('CORS_ALLOWED_ORIGINS')
+    ? explode(',', env('CORS_ALLOWED_ORIGINS'))
+    : [];
+
+$allowedOrigins = array_values(array_unique(array_filter(array_map('trim', array_merge($defaultOrigins, $envOrigins)))));
+
 return [
 
     /*
@@ -19,15 +36,18 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => array_filter(array_map('trim', explode(',', env('CORS_ALLOWED_ORIGINS', 'http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173')))),
+    'allowed_origins' => $allowedOrigins,
 
-    'allowed_origins_patterns' => [],
+    'allowed_origins_patterns' => [
+        '#^https?://.*\.vercel\.app$#',
+        '#^https?://.*\.onrender\.com$#',
+    ],
 
     'allowed_headers' => ['*'],
 
-    'exposed_headers' => ['Content-Disposition'],
+    'exposed_headers' => ['Content-Disposition', 'Authorization'],
 
-    'max_age' => 0,
+    'max_age' => 86400,
 
     'supports_credentials' => true,
 

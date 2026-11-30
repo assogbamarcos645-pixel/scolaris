@@ -3,8 +3,12 @@ import { ApiErrorResponse } from '../types';
 
 export const TOKEN_STORAGE_KEY = 'scolaris_token';
 
+const defaultBaseUrl = import.meta.env.PROD
+  ? 'https://scolaris-5iox.onrender.com/api'
+  : 'http://localhost:8000/api';
+
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000/api',
+  baseURL: import.meta.env.VITE_API_URL || defaultBaseUrl,
   headers: {
     'Content-Type': 'application/json',
     'Accept': 'application/json',

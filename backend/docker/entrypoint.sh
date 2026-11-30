@@ -3,6 +3,12 @@ set -e
 
 echo "==> Demarrage de l'entrypoint Scolaris..."
 
+# Verification de la presence de la cle d'application APP_KEY
+if [ -z "$APP_KEY" ]; then
+    echo "AVERTISSEMENT: APP_KEY non definie dans l'environnement, generation d'une cle temporaire..."
+    export APP_KEY=$(php artisan key:generate --show --no-ansi)
+fi
+
 # Attente de disponibilite de la base de donnees PostgreSQL si configuree
 if [ -n "$DB_HOST" ] && [ "$DB_CONNECTION" = "pgsql" ]; then
     echo "==> Attente de la base de donnees PostgreSQL ($DB_HOST:${DB_PORT:-5432})..."
