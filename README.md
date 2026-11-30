@@ -30,7 +30,11 @@ Scolaris est une application de gestion scolaire moderne, complète et sécuris�
 | **Phase 8c** | Notifications d'événements (publication bulletins, seuil d'absences), paramétrage établissement et statistiques | Terminé |
 | **Phase 9a** | KPIs décisionnels et tableau de bord directeur (effectifs, académique sans examens blancs, assiduité, finances FCFA, bulletins, notifications, synthèse) | Terminé |
 | **Phase 9b** | Tableaux de bord enseignant (classes affectées, évaluations incomplètes, moyennes, assiduité récente, vue PP) et parent (enfants rattachés, dernier bulletin publié, assiduité, finances & prochaine échéance, notifications, graphique d'évolution) | Terminé |
-| **Phase 9c** | Exports rapport PDF A4, exports CSV streaming (UTF-8 avec BOM, séparateur point-virgule) et cache intelligent des agrégats avec invalidation événementielle | **Phase 9 terminée** |
+| **Phase 9c** | Exports rapport PDF A4, exports CSV streaming (UTF-8 avec BOM, séparateur point-virgule) et cache intelligent des agrégats avec invalidation événementielle | Terminé |
+| **Phase 10a** | Socle frontend React 19 + TypeScript + Vite + Tailwind CSS (Auth Sanctum, gardes de rôles, layout responsive, design tokens) | Terminé |
+| **Phase 10b** | Espace Directeur frontend (Tableau de bord décisionnel Recharts, exports PDF/CSV, gestion des élèves, inscriptions, classes, bulletins, finances, paramètres) | Terminé |
+| **Phase 10c** | Espace Enseignant frontend (Mes classes, gestion des évaluations, saisie des notes avec virgule et navigation clavier, appel en lot, examens blancs) | Terminé |
+| **Phase 10d** | Espace Parent frontend (Sélecteur multi-enfants, bulletins PDF, assiduité, situation financière & reçus, notifications) & Page publique de vérification QR Code (`/verifier/:jeton`) | **Phase 10 terminée** |
 
 ---
 
@@ -55,13 +59,18 @@ Scolaris est une application de gestion scolaire moderne, complète et sécuris�
 ### 3. Parent (`role:parent`, ou directeur/admin via `?parent_id=`)
 - `GET /api/dashboard/parent` : Vue 360° des enfants rattachés (dernier bulletin publié, assiduité de la période, situation financière FCFA & prochaine échéance, notifications non lues, graphique d'évolution des moyennes périodiques).
 
+### 4. Vérification Publique de Document (Public, sans authentification)
+- `GET /api/verification/{token}` : Authentification instantanée des documents officiels émis avec QR Code (certificats, attestations, bulletins).
+
 ---
 
-## Prochaines étapes
+## Architecture Frontend (React 19 + TypeScript + Vite)
 
-1. **Frontend React / TypeScript / Tailwind CSS** :
-   - Mise en place de la Single Page Application (Vite + React + Tailwind CSS).
-   - Intégration des tableaux de bord interactifs (Directeur, Enseignant, Parent) avec filtres dynamiques, graphiques analytiques et téléchargement d'exports (PDF & CSV).
+L'application frontend (`/frontend`) est configurée pour un déploiement continu fluide (notamment sur **Vercel** avec `vercel.json` assurant la réécriture d'URL SPA).
+- **Navigation adaptative et responsive** : Bureau avec sidebar, smartphone avec drawer tactile.
+- **Mode hors ligne dégradé** : Détection native de l'état réseau avec bandeau d'alerte contextuel.
+- **Sécurité et RBAC** : Isolation étanche des périmètres d'accès (`<RequireRole />`) validée par tests E2E.
+- **Accessibilité (A11Y)** : Balises sémantiques, contrastes WCAG, navigation clavier complète dans les grilles et formulaires.
 
 ---
 

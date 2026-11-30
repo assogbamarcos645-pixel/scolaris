@@ -32,6 +32,15 @@ import { SaisieNotesPage } from './pages/enseignant/SaisieNotesPage';
 import { AppelClassePage } from './pages/enseignant/AppelClassePage';
 import { ExamensBlancsPage } from './pages/enseignant/ExamensBlancsPage';
 
+// Pages Parent
+import { ParentBulletinsPage } from './pages/parent/ParentBulletinsPage';
+import { ParentAssiduitePage } from './pages/parent/ParentAssiduitePage';
+import { ParentFinancesPage } from './pages/parent/ParentFinancesPage';
+import { ParentNotificationsPage } from './pages/parent/ParentNotificationsPage';
+
+// Page Publique
+import { VerifierDocumentPage } from './pages/public/VerifierDocumentPage';
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -109,6 +118,9 @@ export const App: React.FC = () => {
                 <Route path="*" element={<Page404 />} />
               </Route>
 
+              {/* Route publique de vérification de document par QR Code */}
+              <Route path="/verifier/:jeton" element={<VerifierDocumentPage />} />
+
               {/* Zone protégée Parent */}
               <Route
                 path="/parent"
@@ -119,6 +131,10 @@ export const App: React.FC = () => {
                 }
               >
                 <Route index element={<ParentDashboardPage />} />
+                <Route path="bulletins" element={<ParentBulletinsPage />} />
+                <Route path="assiduite" element={<ParentAssiduitePage />} />
+                <Route path="finances" element={<ParentFinancesPage />} />
+                <Route path="notifications" element={<ParentNotificationsPage />} />
                 <Route path="*" element={<Page404 />} />
               </Route>
 
