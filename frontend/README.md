@@ -6,7 +6,7 @@ Développée avec **React 19**, **TypeScript**, **Vite** et **Tailwind CSS**, el
 
 ---
 
-## 🚀 Fonctionnalités du Socle Frontend
+## Fonctionnalités du Socle Frontend
 
 1. **Client API & Authentification Sanctum (`src/lib/api.ts`)** :
    - Instance Axios configurée avec `baseURL` dynamique via `VITE_API_URL`.
@@ -48,7 +48,7 @@ Développée avec **React 19**, **TypeScript**, **Vite** et **Tailwind CSS**, el
 
 ---
 
-## 🛠️ Structure des Dossiers
+## Structure des Dossiers
 
 ```
 frontend/
@@ -74,7 +74,7 @@ frontend/
 
 ---
 
-## 💻 Installation & Démarrage
+## Installation & Démarrage
 
 ### 1. Variables d'Environnement
 Créez un fichier `.env` à la racine du dossier `frontend` :
@@ -95,7 +95,7 @@ npm run dev
 
 ---
 
-## 🎓 Écrans Directeur (`/directeur/*`) — Phase 10b
+## Écrans Directeur (/directeur/*) — Phase 10b
 
 L'espace directeur et administration d'établissement regroupe les fonctionnalités de pilotage stratégique et opérationnel :
 
@@ -139,7 +139,7 @@ L'espace directeur et administration d'établissement regroupe les fonctionnalit
 
 ---
 
-## 👩‍🏫 Écrans Enseignant (`/enseignant/*`) — Phase 10c
+## Écrans Enseignant (/enseignant/*) — Phase 10c
 
 L'espace pédagogique dédié aux enseignants regroupe les outils de suivi et de gestion de classe :
 
@@ -179,7 +179,7 @@ L'espace pédagogique dédié aux enseignants regroupe les outils de suivi et de
 
 ---
 
-## 🧪 Tests & Build
+## Tests & Build
 
 - **Lancer les tests Vitest** :
 ```bash

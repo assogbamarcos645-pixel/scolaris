@@ -268,7 +268,7 @@ export const EnseignantDashboardPage: React.FC = () => {
         >
           {(!evaluations?.saisie_incomplete || evaluations.saisie_incomplete.length === 0) ? (
             <div className="py-6 text-center text-xs text-slate-500">
-              ✅ Toutes vos évaluations sont intégralement renseignées.
+              Toutes vos évaluations sont intégralement renseignées.
             </div>
           ) : (
             <div className="divide-y divide-slate-100">
