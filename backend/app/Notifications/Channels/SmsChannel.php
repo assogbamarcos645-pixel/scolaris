@@ -4,6 +4,7 @@ namespace App\Notifications\Channels;
 
 use App\Services\Sms\SmsGatewayInterface;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Facades\Log;
 
 class SmsChannel
 {
@@ -37,6 +38,12 @@ class SmsChannel
             return false;
         }
 
-        return $this->smsGateway->send($to, $message);
+        try {
+            return $this->smsGateway->send($to, $message);
+        } catch (\Throwable $e) {
+            Log::error("Échec d'envoi SMS vers {$to} : {$e->getMessage()}");
+
+            return false;
+        }
     }
 }

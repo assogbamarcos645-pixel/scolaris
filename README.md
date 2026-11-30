@@ -41,10 +41,18 @@ Scolaris est une application de gestion scolaire moderne, complète et sécuris�
 
 ---
 
+## Configuration des Queues & Déploiement
+
+Les notifications (`RelancePaiementNotification`, `BulletinPublieNotification`, `AbsenceNonJustifieeNotification`) implémentent `ShouldQueue` :
+- **Hébergement sans worker persistant (ex: Render Gratuit)** : définir `QUEUE_CONNECTION=sync` dans `.env` pour un envoi synchrone immédiat lors de la requête.
+- **Hébergement avec worker d'arrière-plan** : définir `QUEUE_CONNECTION=database` et exécuter `php artisan queue:work --tries=3`.
+
+---
+
 ## Exécution des tests
 
 ```bash
 cd backend
 php artisan test
 ```
-*Couverture actuelle : 181 tests, 1103 assertions, 0 échec.*
+*Couverture actuelle : 183 tests, 1115 assertions, 0 échec.*

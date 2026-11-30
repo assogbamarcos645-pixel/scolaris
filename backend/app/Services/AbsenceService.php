@@ -86,24 +86,20 @@ class AbsenceService
             return array_merge($statut, ['notifie' => false]);
         }
 
-        $palier = $statut['palier'];
+        $cumulActuel = (int) $statut['cumul_absences_non_justifiees'];
+        $seuil = (int) $statut['seuil'];
+        $cumulAvant = max(0, $cumulActuel - 1);
 
-        // Vérification anti-doublon par palier pour cette période
-        $alertesDejaEnvoyees = NotificationEnvoi::withoutGlobalScopes()
-            ->where('etablissement_id', $eleve->etablissement_id)
-            ->where('type', 'absence_non_justifiee')
-            ->where('reference_type', 'eleve')
-            ->where('reference_id', $eleve->id)
-            ->where('canal', 'database')
-            ->where('statut', 'envoye')
-            ->where('created_at', '>=', $periode->date_debut)
-            ->where('created_at', '<=', Carbon::parse($periode->date_fin)->endOfDay())
-            ->count();
+        $palierAvant = $seuil > 0 ? intdiv($cumulAvant, $seuil) : 0;
+        $palierActuel = (int) $statut['palier'];
 
-        if ($palier <= $alertesDejaEnvoyees) {
+        // Seul un franchissement effectif de palier (ex: 2 -> 3 absences avec seuil=3) déclenche l'alerte
+        $nouveauPalierFranchi = ($palierActuel > $palierAvant) && ($palierActuel > 0);
+
+        if (! $nouveauPalierFranchi) {
             return array_merge($statut, [
                 'notifie' => false,
-                'motif' => 'Alerte déjà envoyée pour ce palier.',
+                'motif' => 'Alerte déjà couverte pour ce palier.',
             ]);
         }
 

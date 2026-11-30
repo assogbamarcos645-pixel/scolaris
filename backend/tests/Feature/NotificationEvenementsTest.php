@@ -508,4 +508,108 @@ class NotificationEvenementsTest extends TestCase
         $responseStats->assertOk()
             ->assertJsonPath('data.total_envois', 0);
     }
+
+    public function test_republication_bulletin_apres_echec_permet_le_renvoi(): void
+    {
+        $bulletin = Bulletin::withoutGlobalScopes()->create([
+            'etablissement_id' => $this->etablissementA->id,
+            'annee_scolaire_id' => $this->anneeA->id,
+            'eleve_id' => $this->eleve1->id,
+            'classe_id' => $this->classe6A->id,
+            'periode_id' => $this->trimestre1->id,
+            'statut' => StatutBulletin::BROUILLON,
+            'snapshot' => ['moyenne_generale' => '13.50', 'rang' => 2],
+        ]);
+
+        // Simuler un envoi précédent qui a échoué (statut = echec)
+        NotificationEnvoi::create([
+            'etablissement_id' => $this->etablissementA->id,
+            'notifiable_id' => $this->parentUser1->id,
+            'notifiable_type' => User::class,
+            'type' => 'bulletin_publie',
+            'canal' => 'mail',
+            'statut' => 'echec',
+            'erreur' => 'Erreur SMTP temporaire',
+            'reference_type' => 'bulletin',
+            'reference_id' => $bulletin->id,
+            'created_at' => now()->subHour(),
+        ]);
+
+        Sanctum::actingAs($this->directeurA);
+
+        // La republication doit être tentée car il n'existe pas d'envoi avec statut 'envoye'
+        $response = $this->postJson("/api/bulletins/{$bulletin->id}/publier");
+        $response->assertOk();
+
+        $this->assertDatabaseHas('notification_envois', [
+            'etablissement_id' => $this->etablissementA->id,
+            'reference_type' => 'bulletin',
+            'reference_id' => $bulletin->id,
+            'statut' => 'envoye',
+        ]);
+    }
+
+    public function test_franchissement_seuil_absences_renvoye_si_cumul_redescend_apres_justification_puis_remonte(): void
+    {
+        Sanctum::actingAs($this->directeurA);
+
+        // 1. Saisie de 3 absences -> Seuil 3 franchi, première alerte
+        for ($i = 1; $i <= 3; $i++) {
+            $this->postJson('/api/absences', [
+                'classe_id' => $this->classe6A->id,
+                'eleve_id' => $this->eleve1->id,
+                'date' => "2026-10-0{$i}",
+                'type' => 'absence',
+            ])->assertCreated();
+        }
+
+        $nbAlertesApres3 = NotificationEnvoi::where('type', 'absence_non_justifiee')
+            ->where('reference_id', $this->eleve1->id)
+            ->where('canal', 'database')
+            ->where('statut', 'envoye')
+            ->count();
+        $this->assertEquals(1, $nbAlertesApres3);
+
+        // 2. Justification de la première absence -> le cumul d'absences non justifiées redescend à 2
+        $premiereAbsence = Absence::where('eleve_id', $this->eleve1->id)->orderBy('id')->first();
+        $this->patchJson("/api/absences/{$premiereAbsence->id}/justifier", [
+            'motif' => 'Raison médicale certifiée',
+        ])->assertOk();
+
+        /** @var AbsenceService $absenceService */
+        $absenceService = app(AbsenceService::class);
+        $statutApresJustif = $absenceService->verifierSeuil($this->eleve1, $this->trimestre1);
+        $this->assertEquals(2, $statutApresJustif['cumul_absences_non_justifiees']);
+
+        // 3. Saisie d'une 4ème absence -> le cumul remonte à 3 (palier 0 -> palier 1 de nouveau franchi !)
+        $this->postJson('/api/absences', [
+            'classe_id' => $this->classe6A->id,
+            'eleve_id' => $this->eleve1->id,
+            'date' => '2026-10-08',
+            'type' => 'absence',
+        ])->assertCreated();
+
+        // Une nouvelle alerte doit être émise
+        $nbAlertesApresRemontee = NotificationEnvoi::where('type', 'absence_non_justifiee')
+            ->where('reference_id', $this->eleve1->id)
+            ->where('canal', 'database')
+            ->where('statut', 'envoye')
+            ->count();
+        $this->assertEquals(2, $nbAlertesApresRemontee);
+
+        // 4. Saisie d'une 5ème absence -> cumul = 4 (reste sur le même palier 1, pas de doublon)
+        $this->postJson('/api/absences', [
+            'classe_id' => $this->classe6A->id,
+            'eleve_id' => $this->eleve1->id,
+            'date' => '2026-10-09',
+            'type' => 'absence',
+        ])->assertCreated();
+
+        $nbAlertesApres5 = NotificationEnvoi::where('type', 'absence_non_justifiee')
+            ->where('reference_id', $this->eleve1->id)
+            ->where('canal', 'database')
+            ->where('statut', 'envoye')
+            ->count();
+        $this->assertEquals(2, $nbAlertesApres5);
+    }
 }
