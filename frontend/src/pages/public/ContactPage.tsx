@@ -66,101 +66,87 @@ export const ContactPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-12 pb-16">
-      <section className="bg-gradient-to-r from-[#2329A8] to-[#355CF5] text-white py-16">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-3">
-          <span className="inline-block px-3 py-1 rounded-full bg-white/15 text-[#EE9B29] text-xs font-semibold">
-            Équipe Scolaris — Bénin
-          </span>
-          <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight">
-            Contactez-nous ou demandez une démonstration
-          </h1>
-          <p className="text-sm sm:text-base text-white/85 max-w-2xl mx-auto">
-            Une question, un besoin de devis sur mesure ou une présentation complète pour votre collège ou lycée ? Notre équipe vous répond sous 24 heures ouvrées.
-          </p>
+    <div>
+      <section className="bg-[#faf6f3] border-b border-[#ece3dd] py-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-3xl space-y-3">
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#FF6624]">Contact</p>
+            <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-[#181b2e] tracking-[-0.03em] leading-tight">
+              Parlons de votre établissement.
+            </h1>
+            <p className="text-base text-[#4e546d] leading-relaxed">
+              Demandez une démonstration guidée, un devis sur mesure en FCFA ou une réponse technique. Notre équipe basée à Cotonou vous répond sous 24 heures ouvrées.
+            </p>
+          </div>
         </div>
       </section>
 
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-1 lg:grid-cols-12 gap-12">
         {/* Coordonnées directes */}
-        <div className="lg:col-span-5 space-y-4">
-          <div className="bg-white rounded-2xl border border-[#e5d8d0] p-6 space-y-5 shadow-xs">
-            <h2 className="font-display text-lg font-bold text-[#2329A8]">Nos coordonnées</h2>
-
-            <div className="space-y-4 text-xs">
-              <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-xl bg-[#eef2ff] text-[#355CF5] flex items-center justify-center flex-shrink-0">
-                  <Phone className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="font-bold text-[#181b2e]">Téléphone</p>
-                  <p className="text-[#5a607a] mt-0.5">+229 01 97 00 00 00</p>
-                </div>
+        <div className="lg:col-span-4 space-y-6">
+          <div className="space-y-5 divide-y divide-[#ece3dd]">
+            <div className="flex items-start gap-3">
+              <Phone className="w-4 h-4 text-[#2329A8] mt-1 flex-shrink-0" />
+              <div className="text-sm">
+                <p className="font-bold text-[#181b2e]">Téléphone</p>
+                <p className="text-[#5a607a] text-xs mt-0.5">+229 01 97 00 00 00</p>
               </div>
+            </div>
 
-              <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
-                  <MessageCircle className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="font-bold text-[#181b2e]">WhatsApp Direct</p>
-                  <a
-                    href="https://wa.me/2290197000000?text=Bonjour%20Scolaris%2C%20je%20souhaite%20une%20d%C3%A9monstration%20de%20la%20plateforme."
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-emerald-700 font-semibold hover:underline mt-0.5"
-                  >
-                    Discuter sur WhatsApp (+229 01 97 00 00 00)
-                  </a>
-                </div>
+            <div className="flex items-start gap-3 pt-5">
+              <MessageCircle className="w-4 h-4 text-emerald-600 mt-1 flex-shrink-0" />
+              <div className="text-sm">
+                <p className="font-bold text-[#181b2e]">WhatsApp Direct</p>
+                <a
+                  href="https://wa.me/2290197000000?text=Bonjour%20Scolaris%2C%20je%20souhaite%20une%20d%C3%A9monstration%20de%20la%20plateforme."
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-xs font-semibold text-emerald-700 hover:underline mt-0.5 inline-block"
+                >
+                  Ouvrir une conversation WhatsApp →
+                </a>
               </div>
+            </div>
 
-              <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-xl bg-[#fff1eb] text-[#FF6624] flex items-center justify-center flex-shrink-0">
-                  <Mail className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="font-bold text-[#181b2e]">Adresse e-mail</p>
-                  <p className="text-[#5a607a] mt-0.5">contact@scolaris.bj</p>
-                </div>
+            <div className="flex items-start gap-3 pt-5">
+              <Mail className="w-4 h-4 text-[#FF6624] mt-1 flex-shrink-0" />
+              <div className="text-sm">
+                <p className="font-bold text-[#181b2e]">E-mail</p>
+                <p className="text-[#5a607a] text-xs mt-0.5">contact@scolaris.bj</p>
               </div>
+            </div>
 
-              <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-xl bg-[#F2E7E1] text-[#2329A8] flex items-center justify-center flex-shrink-0">
-                  <MapPin className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="font-bold text-[#181b2e]">Localisation</p>
-                  <p className="text-[#5a607a] mt-0.5">Cotonou, Département du Littoral — République du Bénin</p>
-                </div>
+            <div className="flex items-start gap-3 pt-5">
+              <MapPin className="w-4 h-4 text-[#2329A8] mt-1 flex-shrink-0" />
+              <div className="text-sm">
+                <p className="font-bold text-[#181b2e]">Localisation</p>
+                <p className="text-[#5a607a] text-xs mt-0.5">Cotonou, Littoral — République du Bénin</p>
               </div>
+            </div>
 
-              <div className="flex items-start gap-3 pt-2 border-t border-[#F2E7E1]">
-                <div className="w-9 h-9 rounded-xl bg-[#faf6f3] text-[#EE9B29] flex items-center justify-center flex-shrink-0">
-                  <Clock className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="font-bold text-[#181b2e]">Horaires d&apos;accompagnement</p>
-                  <p className="text-[#5a607a] mt-0.5">Lundi au Samedi · 08h00 – 18h00 (WAT)</p>
-                </div>
+            <div className="flex items-start gap-3 pt-5">
+              <Clock className="w-4 h-4 text-[#EE9B29] mt-1 flex-shrink-0" />
+              <div className="text-sm">
+                <p className="font-bold text-[#181b2e]">Disponibilité</p>
+                <p className="text-[#5a607a] text-xs mt-0.5">Lundi au Samedi · 08h00 – 18h00 (WAT)</p>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Formulaire de contact / démo / devis */}
-        <div className="lg:col-span-7">
-          <div className="bg-white rounded-2xl border border-[#e5d8d0] p-6 sm:p-8 shadow-xs">
+        {/* Formulaire sobre */}
+        <div className="lg:col-span-8">
+          <div className="rounded-xl border border-[#ece3dd] bg-white p-6 sm:p-8">
             {confirmation ? (
-              <div className="py-8 text-center space-y-4">
-                <div className="w-14 h-14 mx-auto rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                  <CheckCircle2 className="w-8 h-8" />
+              <div className="py-10 text-center space-y-4">
+                <div className="w-12 h-12 mx-auto rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <CheckCircle2 className="w-6 h-6" />
                 </div>
-                <h2 className="font-display text-xl font-bold text-[#2329A8]">Demande envoyée avec succès</h2>
+                <h2 className="font-display text-xl font-bold text-[#181b2e]">Demande enregistrée</h2>
                 <p className="text-sm text-[#5a607a] max-w-md mx-auto">{confirmation.message}</p>
                 {confirmation.reference && (
-                  <p className="text-xs font-mono font-bold text-[#2329A8] bg-[#eef2ff] inline-block px-3 py-1 rounded-lg">
-                    Référence : {confirmation.reference}
+                  <p className="text-xs font-mono font-bold text-[#2329A8] bg-[#faf6f3] border border-[#ece3dd] inline-block px-3 py-1 rounded">
+                    Réf. {confirmation.reference}
                   </p>
                 )}
                 <div className="pt-2">
@@ -170,11 +156,9 @@ export const ContactPage: React.FC = () => {
                 </div>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <h2 className="font-display text-lg font-bold text-[#2329A8]">Envoyer un message</h2>
-
+              <form onSubmit={handleSubmit} className="space-y-5">
                 {errorMsg && (
-                  <div className="p-3 rounded-xl bg-[#fff1eb] border border-[#ffd4c2] text-xs font-medium text-[#FF6624]">
+                  <div className="p-3 rounded-lg bg-[#fff1eb] border border-[#ffd4c2] text-xs font-medium text-[#FF6624]">
                     {errorMsg}
                   </div>
                 )}
@@ -205,7 +189,7 @@ export const ContactPage: React.FC = () => {
                     placeholder="+229 01 97 00 00 00"
                   />
                   <Input
-                    label="Nom de l'établissement"
+                    label="Établissement"
                     value={etablissement}
                     onChange={(e) => setEtablissement(e.target.value)}
                     placeholder="Ex. Collège Moderne de Cotonou"
@@ -214,32 +198,32 @@ export const ContactPage: React.FC = () => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-[#2329A8] mb-1">
-                      Objet de la demande *
+                    <label className="block text-xs font-semibold text-[#181b2e] mb-1">
+                      Objet *
                     </label>
                     <select
                       value={motif}
                       onChange={(e) => setMotif(e.target.value)}
-                      className="w-full px-3 py-2 text-sm bg-white border border-[#d6c8bf] rounded-lg focus:outline-none focus:border-[#355CF5]"
+                      className="w-full px-3 py-2 text-sm bg-white border border-[#d6c8bf] rounded-lg focus:outline-none focus:border-[#2329A8]"
                     >
                       <option value="demo">Demander une démonstration</option>
                       <option value="devis">Demander un devis</option>
                       <option value="support">Support technique</option>
-                      <option value="partenariat">Partenariat institutionnel</option>
-                      <option value="autre">Autre demande</option>
+                      <option value="partenariat">Partenariat</option>
+                      <option value="autre">Autre</option>
                     </select>
                   </div>
                   <Input
-                    label="Formule souhaitée (optionnel)"
+                    label="Formule envisagée (optionnel)"
                     value={formule}
                     onChange={(e) => setFormule(e.target.value)}
-                    placeholder="Ex. Professionnel, Standard..."
+                    placeholder="Standard, Professionnel..."
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#2329A8] mb-1">
-                    Votre message *
+                  <label className="block text-xs font-semibold text-[#181b2e] mb-1">
+                    Votre besoin *
                   </label>
                   <textarea
                     rows={4}
@@ -247,14 +231,14 @@ export const ContactPage: React.FC = () => {
                     minLength={10}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Indiquez le nombre approximatif d'élèves, de classes et vos attentes prioritaires..."
-                    className="w-full px-3 py-2.5 text-sm bg-white border border-[#d6c8bf] rounded-xl focus:outline-none focus:border-[#355CF5]"
+                    placeholder="Nombre approximatif d'élèves, de classes et questions prioritaires..."
+                    className="w-full px-3 py-2.5 text-sm bg-white border border-[#d6c8bf] rounded-lg focus:outline-none focus:border-[#2329A8]"
                   />
                 </div>
 
-                <Button type="submit" variant="primary" size="md" isLoading={isSubmitting} className="w-full sm:w-auto">
+                <Button type="submit" variant="primary" size="md" isLoading={isSubmitting}>
                   <Send className="w-4 h-4" />
-                  Envoyer ma demande
+                  Envoyer la demande
                 </Button>
               </form>
             )}

@@ -1,168 +1,187 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  GraduationCap,
-  UserCheck,
-  BookOpen,
-  ClipboardEdit,
-  CalendarClock,
-  CreditCard,
-  FileBarChart2,
-  Users,
-  Bell,
-  TrendingUp,
-  Bot,
-  ArrowRight,
-  CheckCircle2,
-} from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
+import { cn } from '../../utils/cn';
 
-const MODULES = [
+type Categorie = 'Tous' | 'Pédagogie' | 'Scolarité' | 'Finances' | 'Familles & IA';
+
+const MODULES: Array<{
+  numero: string;
+  titre: string;
+  categorie: Exclude<Categorie, 'Tous'>;
+  description: string;
+  details: string[];
+}> = [
   {
+    numero: '01',
     titre: 'Gestion des élèves',
     categorie: 'Scolarité',
-    icon: <GraduationCap className="w-5 h-5 text-[#355CF5]" />,
-    description: 'Dossier complet de l\'apprenant avec matricule national unique conservé à vie (format ANNEE-SEQUENCE), photo d\'identité persistante, liens parentaux, inscriptions, réinscriptions en masse et chronologie des faits actuels.',
-    points: ['Matricule unique à vie', 'Fiche modifiable & suivi des faits', 'Documents officiels avec QR code'],
+    description:
+      'Dossier complet de chaque apprenant avec matricule national conservé à vie (ANNEE-SEQUENCE), photo d\'identité stockée en base, liens parentaux, réinscription en masse et suivi des faits actuels.',
+    details: ['Matricule unique à vie', 'Modification complète de fiche', 'Certificats, attestations et cartes PDF'],
   },
   {
+    numero: '02',
     titre: 'Gestion des enseignants & encadrement',
-    categorie: 'Équipe',
-    icon: <UserCheck className="w-5 h-5 text-[#2329A8]" />,
-    description: 'Organisation fidèle aux collèges et lycées : Directeur, Directeur adjoint, Censeur (+ adjoint), Surveillant général (+ adjoint), Préfet de discipline et Enseignants avec matrice de permissions personnalisable.',
-    points: ['Affectations par classe et matière', 'Désignation des professeurs principaux', 'Contrôle d\'accès granulaire par rôle'],
+    categorie: 'Scolarité',
+    description:
+      'Gestion des profils et droits adaptés à un collège ou lycée : Directeur, Directeur adjoint, Censeur (+ adjoint), Surveillant général (+ adjoint), Préfet de discipline et Enseignants.',
+    details: ['Affectations classe / matière', 'Professeur principal par classe', 'Matrice de permissions fine'],
   },
   {
-    titre: 'Gestion pédagogique',
+    numero: '03',
+    titre: 'Gestion pédagogique (MESTFP 2024)',
     categorie: 'Pédagogie',
-    icon: <BookOpen className="w-5 h-5 text-[#FF6624]" />,
-    description: 'Structure complète par années scolaires (régime semestriel ou trimestriel), niveaux, classes et séries officielles du Bénin (A1, A2, B, C, D, E, F1 à F4, EA, G1 à G3) avec les 57 matières et coefficients MESTFP 2024.',
-    points: ['Grille officielle MESTFP 2024', 'Ajout souple de matières facultatives', 'Séparation examens blancs / notes officielles'],
+    description:
+      'Années scolaires semestrielles ou trimestrielles, 14 séries officielles (A1, A2, B, C, D, E, F1–F4, EA, G1–G3) et 57 matières béninoises préconfigurées avec leurs coefficients officiels.',
+    details: ['Coefficients Niveau + Série + Matière', 'Ajout souple de matières facultatives', 'Historique par année scolaire'],
   },
   {
+    numero: '04',
     titre: 'Notes et évaluations',
     categorie: 'Pédagogie',
-    icon: <ClipboardEdit className="w-5 h-5 text-[#355CF5]" />,
-    description: 'Grille de saisie rapide utilisable au clavier (Tab/Entrée) et sur smartphone, virgule décimale acceptée, gestion des absents, cycle brouillon / validée / publiée et verrouillage après publication.',
-    points: ['Interrogations, devoirs et examens blancs', 'Saisie en lot fluide sur mobile', 'Formule officielle (Moy. interros + D1 + D2) / 3'],
+    description:
+      'Création d\'interrogations, devoirs et examens blancs. Grille de saisie clavier fluide (Tab/Entrée), virgule décimale acceptée, gestion des absents et verrouillage après publication.',
+    details: ['Cycle brouillon / validée / publiée', 'Examens blancs strictement isolés', 'Utilisable sur smartphone'],
   },
   {
+    numero: '05',
     titre: 'Emploi du temps & Vie scolaire',
-    categorie: 'Assiduité',
-    icon: <CalendarClock className="w-5 h-5 text-[#EE9B29]" />,
-    description: 'Suivi quotidien des séances, appel de classe en lot, enregistrement des absences et retards (type, durée, motif), justification motivée et alertes automatiques au franchissement du seuil d\'absences.',
-    points: ['Appel de classe en quelques secondes', 'Seuil d\'alerte paramétrable par école', 'Historique disciplinaire complet'],
+    categorie: 'Scolarité',
+    description:
+      'Appel de classe en lot, suivi des retards et absences justifiées ou non, justification motivée et déclenchement d\'alertes parents dès le franchissement du seuil configuré.',
+    details: ['Appel rapide par classe', 'Justification motivée tracée', 'Chronologie disciplinaire par élève'],
   },
   {
-    titre: 'Finances et paiements',
+    numero: '06',
+    titre: 'Finances et paiements (FCFA)',
     categorie: 'Finances',
-    icon: <CreditCard className="w-5 h-5 text-[#FF6624]" />,
-    description: 'Gestion intégrale en FCFA entiers : définition des frais par niveau, remises, paiements partiels, journal de caisse, état des impayés par classe, reçus PDF numérotés avec QR code et relances en masse.',
-    points: ['Montants en FCFA sans erreur d\'arrondi', 'Reçus PDF officiels avec logo du collège', 'Suivi du taux de recouvrement en direct'],
+    description:
+      'Paramétrage des frais par niveau, remises, paiements partiels ou complets, journal de caisse, état des impayés par classe et relances ciblées en FCFA entiers.',
+    details: ['Reçus PDF numérotés avec QR code', 'Situation financière par classe', 'Relances d\'impayés en masse'],
   },
   {
+    numero: '07',
     titre: 'Bulletins et résultats',
     categorie: 'Pédagogie',
-    icon: <FileBarChart2 className="w-5 h-5 text-[#2329A8]" />,
-    description: 'Calcul automatisé des moyennes générales pondérées, rangs et décisions. Chaque bulletin publié est figé dans un snapshot immuable et téléchargeable en PDF individuel ou groupé par classe.',
-    points: ['Snapshots scellés anti-altération', 'Impression PDF groupée par classe', 'Code QR de vérification publique'],
+    description:
+      'Calcul automatique des moyennes générales pondérées, rangs et décisions. Chaque bulletin publié est figé dans un snapshot immuable avec logo du collège et QR code vérifiable.',
+    details: ['Snapshots scellés anti-altération', 'Téléchargement PDF individuel ou classe', 'Vérification publique /verifier/:jeton'],
   },
   {
+    numero: '08',
     titre: 'Espace parents',
-    categorie: 'Familles',
-    icon: <Users className="w-5 h-5 text-[#355CF5]" />,
-    description: 'Portail dédié avec sélecteur multi-enfants : les parents consultent uniquement les bulletins publiés, les absences, la situation financière, les reçus PDF et les faits de suivi partagés.',
-    points: ['Sélecteur multi-enfants intégré', 'Téléchargement direct des bulletins et reçus', 'Isolation stricte des données familiales'],
+    categorie: 'Familles & IA',
+    description:
+      'Un seul compte parent pour suivre plusieurs enfants : bulletins publiés uniquement, cumul d\'absences, situation financière, reçus PDF et faits de conduite partagés.',
+    details: ['Sélecteur multi-enfants', 'Isolation stricte des données familiales', 'Accès fluide sur téléphone'],
   },
   {
-    titre: 'Communication & Notifications',
-    categorie: 'Communication',
-    icon: <Bell className="w-5 h-5 text-[#EE9B29]" />,
-    description: 'Diffusion ciblée des alertes d\'absence, publications de bulletins et relances d\'impayés via notifications in-app, e-mail et SMS avec historique des envois.',
-    points: ['Canaux configurables par établissement', 'Centre de notifications avec statut lu/non lu', 'Traçabilité complète des envois'],
+    numero: '09',
+    titre: 'Communication & notifications',
+    categorie: 'Familles & IA',
+    description:
+      'Notifications in-app, e-mail et SMS pour les publications de bulletins, seuils d\'absences atteints et relances financières, avec suivi des statuts de lecture.',
+    details: ['Canaux activables par établissement', 'Centre de notifications dédié', 'Traçabilité des envois'],
   },
   {
-    titre: 'Statistiques & Décisionnel',
-    categorie: 'Direction',
-    icon: <TrendingUp className="w-5 h-5 text-[#2329A8]" />,
-    description: 'Tableaux de bord dynamiques par rôle avec graphiques d\'effectifs, résultats académiques, absentéisme et encaissements sur 30 jours, accompagnés d\'exports PDF A4 et CSV (Excel FR).',
-    points: ['Rapports de synthèse PDF A4', 'Exports CSV UTF-8 sécurisés pour Excel', 'Cache intelligent invalidé en temps réel'],
+    numero: '10',
+    titre: 'Statistiques & tableaux de bord',
+    categorie: 'Finances',
+    description:
+      'Indicateurs décisionnels pour la direction (effectifs, résultats académiques, absentéisme, recouvrement sur 30 jours) avec exports PDF A4 et CSV compatibles Excel en français.',
+    details: ['Rapports PDF A4 prêts à imprimer', 'Exports CSV UTF-8 sécurisés', 'Actualisation instantanée'],
   },
   {
+    numero: '11',
     titre: 'Assistant IA — ScolaBot',
-    categorie: 'Intelligence Artificielle',
-    icon: <Bot className="w-5 h-5 text-[#FF6624]" />,
-    description: 'Assistant scolaire intelligent connecté aux données réelles autorisées de chaque utilisateur : moyennes, simulation d\'objectif de note, absences, impayés, recherche de fiche élève et aide pédagogique.',
-    points: ['Connecté aux vraies données en base', 'Permissions strictes par rôle', 'Page centrale + accès rapide flottant'],
+    categorie: 'Familles & IA',
+    description:
+      'Assistant scolaire connecté en direct aux données autorisées de chaque utilisateur : moyennes, simulation d\'objectif de note, impayés, fiches élèves, faits et aide pédagogique.',
+    details: ['Permissions vérifiées côté serveur', 'Historique isolé par utilisateur', 'Page centrale + accès rapide flottant'],
   },
 ];
 
+const CATEGORIES: Categorie[] = ['Tous', 'Pédagogie', 'Scolarité', 'Finances', 'Familles & IA'];
+
 export const FonctionnalitesPage: React.FC = () => {
+  const [filtre, setFiltre] = useState<Categorie>('Tous');
+  const visibles = filtre === 'Tous' ? MODULES : MODULES.filter((m) => m.categorie === filtre);
+
   return (
-    <div className="space-y-14 pb-16">
-      <section className="bg-gradient-to-r from-[#2329A8] to-[#355CF5] text-white py-16">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
-          <span className="inline-block px-3 py-1 rounded-full bg-white/15 text-[#EE9B29] text-xs font-semibold">
-            11 modules intégrés
-          </span>
-          <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight">
-            Toutes les fonctionnalités de Scolaris
-          </h1>
-          <p className="text-sm sm:text-base text-white/85 max-w-2xl mx-auto">
-            Une suite complète pensée pour couvrir 100 % des besoins d&apos;un établissement scolaire moderne, sans logiciel externe à bricoler.
-          </p>
+    <div>
+      <section className="bg-[#faf6f3] border-b border-[#ece3dd] py-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+          <div className="max-w-3xl space-y-3">
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#FF6624]">
+              Architecture modulaire · 11 modules
+            </p>
+            <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-[#181b2e] tracking-[-0.03em] leading-tight">
+              Chaque besoin de votre établissement, couvert nativement.
+            </h1>
+            <p className="text-base text-[#4e546d] leading-relaxed">
+              De l&apos;inscription à l&apos;édition des bulletins officiels et au suivi comptable FCFA, tous les modules partagent la même base de données en temps réel.
+            </p>
+          </div>
+
+          {/* Onglets de filtre sobre */}
+          <div className="flex flex-wrap gap-2 pt-2">
+            {CATEGORIES.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setFiltre(cat)}
+                className={cn(
+                  'px-4 py-2 rounded-lg text-xs font-semibold transition-colors border',
+                  filtre === cat
+                    ? 'bg-[#2329A8] text-white border-[#2329A8]'
+                    : 'bg-white text-[#5a607a] border-[#ded2ca] hover:text-[#181b2e]'
+                )}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
         </div>
       </section>
 
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {MODULES.map((mod) => (
-            <div
-              key={mod.titre}
-              className="bg-white rounded-2xl border border-[#e5d8d0] p-6 flex flex-col justify-between hover:border-[#355CF5] hover:shadow-md transition-all space-y-4"
-            >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="w-11 h-11 rounded-xl bg-[#faf6f3] border border-[#F2E7E1] flex items-center justify-center">
-                    {mod.icon}
-                  </div>
-                  <span className="px-2.5 py-1 rounded-full bg-[#eef2ff] text-[#2329A8] text-[10px] font-bold uppercase tracking-wide">
-                    {mod.categorie}
-                  </span>
-                </div>
-                <h2 className="font-display text-lg font-bold text-[#2329A8]">{mod.titre}</h2>
-                <p className="text-xs text-[#5a607a] leading-relaxed">{mod.description}</p>
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-10">
+          {visibles.map((mod) => (
+            <div key={mod.numero} className="border-t border-[#ece3dd] pt-6 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-xs font-bold text-[#FF6624]">{mod.numero}</span>
+                <span className="text-[11px] font-semibold text-[#5a607a]">{mod.categorie}</span>
               </div>
-
-              <ul className="pt-3 border-t border-[#F2E7E1] space-y-1.5">
-                {mod.points.map((pt) => (
-                  <li key={pt} className="flex items-center gap-2 text-xs text-[#181b2e]">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
-                    <span>{pt}</span>
+              <h2 className="font-display text-xl font-bold text-[#181b2e]">{mod.titre}</h2>
+              <p className="text-sm text-[#5a607a] leading-relaxed">{mod.description}</p>
+              <ul className="pt-2 space-y-1.5">
+                {mod.details.map((d) => (
+                  <li key={d} className="flex items-center gap-2 text-xs font-medium text-[#181b2e]">
+                    <Check className="w-3.5 h-3.5 text-[#355CF5] flex-shrink-0" />
+                    <span>{d}</span>
                   </li>
                 ))}
               </ul>
             </div>
           ))}
         </div>
-      </section>
 
-      <section className="max-w-4xl mx-auto px-4 text-center space-y-4">
-        <h2 className="font-display text-2xl font-bold text-[#2329A8]">
-          Vous souhaitez tester ces modules sur un établissement de démonstration ?
-        </h2>
-        <div className="flex flex-wrap justify-center gap-3">
+        <div className="mt-16 pt-10 border-t border-[#ece3dd] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div>
+            <h3 className="font-display text-xl font-bold text-[#181b2e]">
+              Vous souhaitez voir ces modules sur un établissement test ?
+            </h3>
+            <p className="text-sm text-[#5a607a] mt-1">
+              Nous préparons une démonstration adaptée à vos séries et à votre effectif.
+            </p>
+          </div>
           <Link
             to="/contact?motif=demo"
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#FF6624] hover:bg-[#e55517] text-white text-sm font-semibold"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-[#2329A8] hover:bg-[#1b2085] text-white text-sm font-semibold flex-shrink-0"
           >
             Demander une démonstration
             <ArrowRight className="w-4 h-4" />
-          </Link>
-          <Link
-            to="/tarifs"
-            className="px-6 py-3 rounded-xl border border-[#d6c8bf] bg-white hover:bg-[#faf6f3] text-[#2329A8] text-sm font-semibold"
-          >
-            Consulter les formules
           </Link>
         </div>
       </section>

@@ -1,147 +1,156 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Target, Eye, HeartHandshake, AlertTriangle, CheckCircle2, ArrowRight, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 
-const VALEURS = [
+const ENGAGEMENTS = [
   {
-    titre: 'Fiabilité académique',
-    texte: 'Chaque formule de calcul, coefficient et bulletin respecte scrupuleusement l\'arrêté MESTFP 2024 et protège l\'historique des résultats par des snapshots scellés.',
+    numero: '01',
+    titre: 'Rigueur académique',
+    texte: 'Respect strict des grilles officielles (arrêté n°029/MESTFP du 6 mai 2024), formules de moyennes vérifiées et snapshots figés dès la publication.',
   },
   {
-    titre: 'Transparence financière',
-    texte: 'Tous les encaissements en FCFA sont tracés, numérotés et justifiés par des reçus PDF vérifiables par QR code.',
+    numero: '02',
+    titre: 'Clarté financière en FCFA',
+    texte: 'Aucun montant flottant : tout est géré en FCFA entiers avec reçus numérotés, suivi des remises et état des impayés classe par classe.',
   },
   {
-    titre: 'Simplicité d\'usage',
-    texte: 'Une interface claire utilisable aussi bien sur ordinateur au secrétariat que sur smartphone pour l\'appel de classe ou le suivi parental.',
+    numero: '03',
+    titre: 'Sécurité et cloisonnement',
+    texte: 'Isolation multi-établissement en base de données, contrôle d\'accès fin par rôle, 2FA TOTP et signature par QR code de chaque PDF.',
   },
   {
-    titre: 'Sécurité & confidentialité',
-    texte: 'Isolation multi-établissement, contrôle fin par rôle et permission, double authentification 2FA et assistant IA strictement borné aux données autorisées.',
+    numero: '04',
+    titre: 'Usage terrain',
+    texte: 'Conçue pour fonctionner aussi bien au secrétariat sur ordinateur que sur le smartphone d\'un enseignant ou d\'un parent.',
   },
 ];
 
-const PROBLEMES_RESOLUS = [
+const COMPARATIF = [
   {
-    avant: 'Bulletins calculés à la main ou sur des tableurs fragiles sujets aux erreurs de coefficients.',
-    apres: 'Calcul automatisé par niveau et série (14 séries officielles), génération en lot et snapshots figés.',
+    domaine: 'Calcul des bulletins',
+    sans: 'Tableurs manuels fragiles, risque d\'erreur sur les coefficients par série, plusieurs jours de saisie.',
+    avec: 'Grille MESTFP 2024 préchargée (14 séries, 57 matières), génération en lot et snapshot immuable.',
   },
   {
-    avant: 'Suivi difficile des impayés de scolarité et risques de contestation sur les reçus papier.',
-    apres: 'Échéanciers par tranche en FCFA, relances automatisées et reçus PDF horodatés avec QR code.',
+    domaine: 'Recouvrement des frais',
+    sans: 'Carnets papier, difficulté à connaître le reste à payer exact par classe, reçus non vérifiables.',
+    avec: 'Échéanciers FCFA, journal de caisse temps réel, relances ciblées et reçus PDF avec QR code.',
   },
   {
-    avant: 'Parents informés trop tard des absences répétées ou de la baisse de niveau de leur enfant.',
-    apres: 'Alertes automatiques dès le seuil d\'absences franchi et accès parent temps réel sur téléphone.',
+    domaine: 'Suivi parental',
+    sans: 'Les parents découvrent les absences ou les difficultés scolaires seulement en fin de trimestre.',
+    avec: 'Portail parent multi-enfants, alertes au seuil d\'absences et bulletins publiés accessibles immédiatement.',
   },
   {
-    avant: 'Certificats de scolarité et attestations facilement falsifiables.',
-    apres: 'Page publique /verifier/:jeton permettant à toute administration de vérifier l\'authenticité en 2 secondes.',
+    domaine: 'Authenticité des pièces',
+    sans: 'Certificats et attestations facilement imitables sans moyen simple de contrôle externe.',
+    avec: 'Chaque PDF porte le logo du collège et un QR code vérifiable publiquement sans compte.',
   },
 ];
 
 export const AProposPage: React.FC = () => {
   return (
-    <div className="space-y-16 pb-16">
-      {/* En-tête */}
-      <section className="bg-gradient-to-r from-[#2329A8] to-[#355CF5] text-white py-16">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-[#EE9B29] text-xs font-semibold">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            À propos de Scolaris
-          </span>
-          <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight">
-            La gestion scolaire, simplement.
-          </h1>
-          <p className="text-sm sm:text-base text-white/85 max-w-2xl mx-auto leading-relaxed">
-            Scolaris est une plateforme numérique moderne conçue pour aider les collèges et lycées d&apos;enseignement général et technique à piloter sereinement leur vie pédagogique, administrative et financière.
-          </p>
+    <div>
+      {/* En-tête éditorial clair */}
+      <section className="bg-[#faf6f3] border-b border-[#ece3dd] py-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-3xl space-y-4">
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#FF6624]">À propos</p>
+            <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-[#181b2e] tracking-[-0.03em] leading-tight">
+              Construire un outil sérieux pour les établissements scolaires du Bénin.
+            </h1>
+            <p className="text-base text-[#4e546d] leading-relaxed">
+              Scolaris est née d&apos;un constat simple sur le terrain : la plupart des collèges et lycées jonglent encore entre cahiers papier, fichiers Excel isolés et outils étrangers inadaptés aux règles officielles locales.
+            </p>
+          </div>
         </div>
       </section>
 
-      {/* Mission & Vision */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl border border-[#e5d8d0] p-7 space-y-3 shadow-xs">
-          <div className="w-11 h-11 rounded-xl bg-[#eef2ff] text-[#355CF5] flex items-center justify-center">
-            <Target className="w-5 h-5" />
+      {/* Mission & Vision en 2 colonnes à filets */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-b border-[#ece3dd]">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+          <div className="space-y-3">
+            <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#2329A8]">Notre mission</p>
+            <h2 className="font-display text-2xl font-extrabold text-[#181b2e]">
+              Rendre le pilotage quotidien simple, fiable et traçable.
+            </h2>
+            <p className="text-sm text-[#5a607a] leading-relaxed">
+              Permettre au directeur, au censeur, au surveillant et aux enseignants de consacrer leur énergie à la réussite des élèves plutôt qu&apos;aux recalculs manuels, aux recherches de dossiers et aux relances dispersées.
+            </p>
           </div>
-          <h2 className="font-display text-xl font-bold text-[#2329A8]">Notre Mission</h2>
-          <p className="text-sm text-[#5a607a] leading-relaxed">
-            Offrir aux équipes éducatives (directeurs, censeurs, surveillants, enseignants) un outil fiable, rapide et conforme aux standards officiels pour éliminer les tâches répétitives, sécuriser les finances scolaires et renforcer le lien avec les familles.
-          </p>
-        </div>
 
-        <div className="bg-white rounded-2xl border border-[#e5d8d0] p-7 space-y-3 shadow-xs">
-          <div className="w-11 h-11 rounded-xl bg-[#fff1eb] text-[#FF6624] flex items-center justify-center">
-            <Eye className="w-5 h-5" />
+          <div className="space-y-3">
+            <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#2329A8]">Notre vision</p>
+            <h2 className="font-display text-2xl font-extrabold text-[#181b2e]">
+              Des établissements connectés, transparents et souverains sur leurs données.
+            </h2>
+            <p className="text-sm text-[#5a607a] leading-relaxed">
+              Généraliser les bulletins et certificats vérifiables par QR code, la transparence financière en FCFA et l&apos;aide à la décision assistée par IA (ScolaBot) dans le respect strict de la vie privée de chaque élève.
+            </p>
           </div>
-          <h2 className="font-display text-xl font-bold text-[#2329A8]">Notre Vision</h2>
-          <p className="text-sm text-[#5a607a] leading-relaxed">
-            Devenir la référence de la gouvernance scolaire numérique en Afrique de l&apos;Ouest en combinant rigueur administrative, documents infalsifiables par QR code et intelligence artificielle éducative responsable (ScolaBot).
-          </p>
         </div>
       </section>
 
-      {/* Problèmes résolus */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        <div className="text-center max-w-2xl mx-auto space-y-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#FF6624]">
-            Pourquoi nous avons créé Scolaris
-          </span>
-          <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#2329A8]">
-            Les défis quotidiens que la plateforme résout
+      {/* Problèmes résolus — Tableau sobre Avant / Avec Scolaris */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-b border-[#ece3dd] space-y-8">
+        <div className="max-w-2xl space-y-2">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#FF6624]">Problèmes résolus</p>
+          <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#181b2e] tracking-[-0.02em]">
+            Ce que Scolaris remplace concrètement dans un collège.
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {PROBLEMES_RESOLUS.map((p, idx) => (
-            <div key={idx} className="bg-white rounded-2xl border border-[#e5d8d0] p-5 space-y-3">
-              <div className="flex items-start gap-2.5 text-xs text-[#9a3412] bg-[#fff5f0] border border-[#ffd4c2] rounded-xl p-3">
-                <AlertTriangle className="w-4 h-4 text-[#FF6624] flex-shrink-0 mt-0.5" />
-                <span><strong>Avant :</strong> {p.avant}</span>
+        <div className="border border-[#ece3dd] rounded-xl overflow-hidden">
+          <div className="hidden md:grid md:grid-cols-12 bg-[#faf6f3] border-b border-[#ece3dd] text-[11px] font-bold uppercase tracking-wider text-[#5a607a] px-6 py-3">
+            <div className="col-span-3">Domaine</div>
+            <div className="col-span-4">Gestion classique</div>
+            <div className="col-span-5">Avec Scolaris</div>
+          </div>
+          <div className="divide-y divide-[#ece3dd]">
+            {COMPARATIF.map((row) => (
+              <div key={row.domaine} className="grid grid-cols-1 md:grid-cols-12 gap-4 px-6 py-5 text-sm">
+                <div className="md:col-span-3 font-display font-bold text-[#181b2e]">{row.domaine}</div>
+                <div className="md:col-span-4 text-xs text-[#7c746e] leading-relaxed">{row.sans}</div>
+                <div className="md:col-span-5 text-xs text-[#181b2e] font-medium leading-relaxed flex items-start gap-2">
+                  <Check className="w-4 h-4 text-[#2329A8] flex-shrink-0 mt-0.5" />
+                  <span>{row.avec}</span>
+                </div>
               </div>
-              <div className="flex items-start gap-2.5 text-xs text-emerald-900 bg-emerald-50/70 border border-emerald-200 rounded-xl p-3">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                <span><strong>Avec Scolaris :</strong> {p.apres}</span>
-              </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </section>
 
       {/* Valeurs */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        <div className="flex items-center justify-center gap-2 text-[#2329A8]">
-          <HeartHandshake className="w-5 h-5 text-[#EE9B29]" />
-          <h2 className="font-display text-2xl font-extrabold">Nos Valeurs</h2>
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-8">
+        <div className="max-w-2xl space-y-2">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#FF6624]">Nos valeurs</p>
+          <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#181b2e] tracking-[-0.02em]">
+            Quatre principes qui guident chaque fonctionnalité.
+          </h2>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {VALEURS.map((v) => (
-            <div key={v.titre} className="bg-white rounded-2xl border border-[#e5d8d0] p-5 space-y-2">
-              <h3 className="font-display text-sm font-bold text-[#2329A8]">{v.titre}</h3>
-              <p className="text-xs text-[#5a607a] leading-relaxed">{v.texte}</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {ENGAGEMENTS.map((e) => (
+            <div key={e.numero} className="border-t-2 border-[#2329A8] pt-4 space-y-2">
+              <span className="font-mono text-xs font-bold text-[#FF6624]">{e.numero}</span>
+              <h3 className="font-display text-base font-bold text-[#181b2e]">{e.titre}</h3>
+              <p className="text-xs text-[#5a607a] leading-relaxed">{e.texte}</p>
             </div>
           ))}
         </div>
-      </section>
 
-      {/* CTA */}
-      <section className="max-w-4xl mx-auto px-4 text-center space-y-4">
-        <h2 className="font-display text-xl font-bold text-[#2329A8]">
-          Envie de voir Scolaris en action dans votre établissement ?
-        </h2>
-        <div className="flex flex-wrap justify-center gap-3">
+        <div className="pt-8 flex flex-wrap gap-3">
           <Link
             to="/contact?motif=demo"
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#FF6624] hover:bg-[#e55517] text-white text-sm font-semibold"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-[#2329A8] hover:bg-[#1b2085] text-white text-sm font-semibold transition-colors"
           >
-            Demander une démonstration
+            Planifier une démonstration
             <ArrowRight className="w-4 h-4" />
           </Link>
           <Link
             to="/fonctionnalites"
-            className="px-6 py-3 rounded-xl border border-[#d6c8bf] bg-white hover:bg-[#faf6f3] text-[#2329A8] text-sm font-semibold"
+            className="px-6 py-3 rounded-lg border border-[#d6c8bf] hover:bg-[#faf6f3] text-[#181b2e] text-sm font-semibold transition-colors"
           >
             Explorer les fonctionnalités
           </Link>
