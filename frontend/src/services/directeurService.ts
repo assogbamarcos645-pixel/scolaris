@@ -106,9 +106,10 @@ export const directeurService = {
   },
 
   // 3. Élèves
-  getEleves: async (params?: { page?: number; recherche?: string; classe_id?: number }) => {
+  getEleves: async (params?: { page?: number; per_page?: number; recherche?: string; classe_id?: number }) => {
     const apiParams: Record<string, any> = {};
     if (params?.page) apiParams.page = params.page;
+    if (params?.per_page) apiParams.per_page = params.per_page;
     if (params?.recherche) apiParams.q = params.recherche;
     if (params?.classe_id) apiParams.classe_id = params.classe_id;
     const res = await api.get('/eleves', { params: apiParams });
@@ -261,14 +262,21 @@ export const directeurService = {
     return res.data.data || res.data;
   },
 
-  getJournalCaisse: async (params?: { date_debut?: string; date_fin?: string; mode?: string }) => {
-    const res = await api.get('/finances/journal-caisse', { params });
+  getJournalCaisse: async (params?: { date_debut?: string; date_fin?: string; du?: string; au?: string; mode?: string }) => {
+    const apiParams: Record<string, any> = {};
+    if (params?.du || params?.date_debut) apiParams.du = params.du || params.date_debut;
+    if (params?.au || params?.date_fin) apiParams.au = params.au || params.date_fin;
+    if (params?.mode) apiParams.mode = params.mode;
+    const res = await api.get('/finances/journal-caisse', { params: apiParams });
     return res.data.data || res.data;
   },
 
-  telechargerJournalCaissePdf: async (params?: { date_debut?: string; date_fin?: string }) => {
+  telechargerJournalCaissePdf: async (params?: { date_debut?: string; date_fin?: string; du?: string; au?: string }) => {
+    const apiParams: Record<string, any> = {};
+    if (params?.du || params?.date_debut) apiParams.du = params.du || params.date_debut;
+    if (params?.au || params?.date_fin) apiParams.au = params.au || params.date_fin;
     const res = await api.get('/finances/journal-caisse/pdf', {
-      params,
+      params: apiParams,
       responseType: 'blob',
     });
     downloadBlob(res, `journal-caisse-${new Date().toISOString().split('T')[0]}.pdf`);

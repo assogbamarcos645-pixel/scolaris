@@ -287,7 +287,7 @@ export const EvaluationsPage: React.FC = () => {
                       <div className="text-slate-500">{ev.matiere?.libelle}</div>
                     </td>
                     <td className="px-4 py-3 text-slate-600">
-                      {ev.periode?.libelle || ev.session_examen_blanc?.libelle || '—'}
+                      {ev.periode?.libelle || (ev.session_examen_blanc as any)?.nom || ev.session_examen_blanc?.libelle || '—'}
                     </td>
                     <td className="px-4 py-3 text-slate-600">{ev.date_evaluation}</td>
                     <td className="px-4 py-3 font-semibold text-slate-700">/{ev.bareme}</td>
@@ -410,7 +410,7 @@ export const EvaluationsPage: React.FC = () => {
                 <option value="">Sélectionnez la session...</option>
                 {sessionsExamens.map((s: any) => (
                   <option key={s.id} value={s.id}>
-                    {s.libelle} ({s.date_debut})
+                    {s.nom || s.libelle} {s.date_debut ? `(${s.date_debut})` : ''}
                   </option>
                 ))}
               </select>

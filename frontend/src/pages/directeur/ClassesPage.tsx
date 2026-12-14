@@ -217,7 +217,9 @@ export const ClassesPage: React.FC = () => {
             >
               <option value="">Sélectionner une matière...</option>
               {matieres.map((mat: any) => (
-                <option key={mat.id} value={mat.id}>{mat.libelle} (Coeff. {mat.coefficient})</option>
+                <option key={mat.id} value={mat.id}>
+                  {mat.libelle}{mat.code ? ` (${mat.code})` : ''}{mat.coefficient ? ` — Coeff. ${mat.coefficient}` : ''}
+                </option>
               ))}
             </select>
           </div>

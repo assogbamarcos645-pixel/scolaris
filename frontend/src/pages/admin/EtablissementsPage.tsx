@@ -18,7 +18,7 @@ const TYPES_ETABLISSEMENT = [
   { value: 'ceg', label: 'CEG (Collège d\'Enseignement Général)' },
   { value: 'cpeg', label: 'CPEG (Collège Privé d\'Enseignement Général)' },
   { value: 'lycee', label: 'Lycée' },
-  { value: 'primaire', label: 'École Primaire' },
+  { value: 'autre', label: 'Autre établissement' },
 ];
 
 export const EtablissementsPage: React.FC = () => {

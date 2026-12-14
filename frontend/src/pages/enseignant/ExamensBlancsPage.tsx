@@ -58,7 +58,33 @@ export const ExamensBlancsPage: React.FC = () => {
     (classeId) => affectations.find((a) => a.classe_id === classeId)?.classe
   ).filter(Boolean);
 
-  const stats = resultats?.statistiques;
+  const rawResultats = resultats as any;
+  const elevesList: any[] = Array.isArray(rawResultats?.eleves) ? rawResultats.eleves : [];
+  const matieresList: any[] = Array.isArray(rawResultats?.matieres)
+    ? rawResultats.matieres
+    : (Array.isArray(elevesList[0]?.matieres)
+        ? elevesList[0].matieres.map((m: any) => ({
+            id: m.matiere_id ?? m.id,
+            code: m.code,
+            libelle: m.libelle,
+            coefficient: m.coefficient,
+          }))
+        : []);
+
+  const statsRaw = rawResultats?.statistiques;
+  const effectifTotal = rawResultats?.effectif ?? statsRaw?.effectif ?? elevesList.length;
+  const admisCount =
+    statsRaw?.admis ??
+    elevesList.filter((e: any) => e.moyenne !== null && Number(e.moyenne) >= 10).length;
+  const tauxReussite =
+    statsRaw?.taux_reussite ??
+    (effectifTotal > 0 ? Math.round((admisCount / effectifTotal) * 10000) / 100 : 0);
+  const moyenneGenerale = statsRaw?.moyenne_classe ?? statsRaw?.moyenne_generale ?? null;
+  const meilleureMoyenne = statsRaw?.plus_forte_moyenne ?? statsRaw?.meilleure_moyenne ?? null;
+  const plusFaibleMoyenne = statsRaw?.plus_faible_moyenne ?? null;
+
+  const selectedClasseObj = classesDisponibles.find((c: any) => String(c.id) === selectedClasseId);
+  const selectedSessionObj = sessions.find((s: any) => String(s.id) === selectedSessionId);
 
   return (
     <div className="space-y-6">
@@ -101,7 +127,7 @@ export const ExamensBlancsPage: React.FC = () => {
               <option value="">Sélectionner une session...</option>
               {sessions.map((s: any) => (
                 <option key={s.id} value={s.id}>
-                  {s.libelle} ({s.date_debut})
+                  {s.nom || s.libelle} {s.date_debut ? `(${s.date_debut})` : ''}
                 </option>
               ))}
             </select>
@@ -133,29 +159,35 @@ export const ExamensBlancsPage: React.FC = () => {
       ) : (
         <div className="space-y-6">
           {/* Cartes statistiques */}
-          {stats && (
+          {statsRaw && (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               <div className="p-4 bg-white border border-slate-200/80 rounded-xl shadow-sm">
                 <p className="text-xs text-slate-500 uppercase tracking-wider font-medium">Taux de Réussite</p>
-                <p className="text-xl font-bold text-slate-900 mt-1">{stats.taux_reussite}%</p>
-                <p className="text-[11px] text-slate-400 mt-0.5">{stats.admis} admis / {stats.effectif}</p>
+                <p className="text-xl font-bold text-slate-900 mt-1">{tauxReussite}%</p>
+                <p className="text-[11px] text-slate-400 mt-0.5">{admisCount} admis / {effectifTotal}</p>
               </div>
 
               <div className="p-4 bg-white border border-slate-200/80 rounded-xl shadow-sm">
                 <p className="text-xs text-slate-500 uppercase tracking-wider font-medium">Moyenne Générale</p>
-                <p className="text-xl font-bold text-slate-900 mt-1">{Number(stats.moyenne_generale).toFixed(2)} / 20</p>
+                <p className="text-xl font-bold text-slate-900 mt-1">
+                  {moyenneGenerale !== null ? `${Number(moyenneGenerale).toFixed(2)} / 20` : '—'}
+                </p>
                 <p className="text-[11px] text-slate-400 mt-0.5">Sur la classe entière</p>
               </div>
 
               <div className="p-4 bg-white border border-slate-200/80 rounded-xl shadow-sm">
                 <p className="text-xs text-slate-500 uppercase tracking-wider font-medium">Meilleure Moyenne</p>
-                <p className="text-xl font-bold text-emerald-700 mt-1">{Number(stats.meilleure_moyenne).toFixed(2)} / 20</p>
+                <p className="text-xl font-bold text-emerald-700 mt-1">
+                  {meilleureMoyenne !== null ? `${Number(meilleureMoyenne).toFixed(2)} / 20` : '—'}
+                </p>
                 <p className="text-[11px] text-slate-400 mt-0.5">1er de classe</p>
               </div>
 
               <div className="p-4 bg-white border border-slate-200/80 rounded-xl shadow-sm">
                 <p className="text-xs text-slate-500 uppercase tracking-wider font-medium">Plus Faible Moyenne</p>
-                <p className="text-xl font-bold text-rose-600 mt-1">{Number(stats.plus_faible_moyenne).toFixed(2)} / 20</p>
+                <p className="text-xl font-bold text-rose-600 mt-1">
+                  {plusFaibleMoyenne !== null ? `${Number(plusFaibleMoyenne).toFixed(2)} / 20` : '—'}
+                </p>
                 <p className="text-[11px] text-slate-400 mt-0.5">Dernier de classe</p>
               </div>
             </div>
@@ -165,10 +197,10 @@ export const ExamensBlancsPage: React.FC = () => {
           <div className="bg-white border border-slate-200/80 rounded-xl shadow-sm overflow-hidden">
             <div className="p-4 border-b border-slate-100 flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-800">
-                Classement & Relevé : {resultats.classe?.libelle} — {resultats.session?.libelle}
+                Classement & Relevé : {rawResultats.classe?.libelle || selectedClasseObj?.libelle || 'Classe'} — {rawResultats.session?.nom || rawResultats.session?.libelle || selectedSessionObj?.nom || selectedSessionObj?.libelle || 'Session'}
               </h3>
               <span className="text-xs text-slate-500">
-                Coeff. Total : {resultats.eleves[0]?.total_coefficients || '—'}
+                Coeff. Total : {elevesList[0]?.total_coefficients || matieresList.reduce((acc, m) => acc + Number(m.coefficient || 0), 0) || '—'}
               </span>
             </div>
 
@@ -179,70 +211,75 @@ export const ExamensBlancsPage: React.FC = () => {
                     <th className="px-3 py-3 w-12 text-center">Rang</th>
                     <th className="px-3 py-3">Matricule</th>
                     <th className="px-3 py-3">Élève</th>
-                    {resultats.matieres.map((m) => (
+                    {matieresList.map((m) => (
                       <th key={m.id} className="px-3 py-3 text-center">
                         <div>{m.code}</div>
                         <span className="text-[10px] text-slate-400 font-normal">c.{m.coefficient}</span>
                       </th>
                     ))}
-                    <th className="px-3 py-3 text-right">Total Pts</th>
                     <th className="px-3 py-3 text-right">Moyenne</th>
                     <th className="px-3 py-3 text-center">Mention</th>
                     <th className="px-3 py-3 text-center">Statut</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {resultats.eleves.map((e) => (
-                    <tr key={e.eleve_id} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="px-3 py-2.5 text-center font-bold text-slate-700">
-                        {e.rang}
-                      </td>
-                      <td className="px-3 py-2.5 font-mono text-slate-600">{e.matricule}</td>
-                      <td className="px-3 py-2.5 font-semibold text-slate-900">
-                        {e.nom} {e.prenoms}
-                      </td>
-                      {resultats.matieres.map((m) => {
-                        const score = e.notes[m.code];
-                        return (
-                          <td key={m.id} className="px-3 py-2.5 text-center font-mono">
-                            {score ? (
-                              score.absent ? (
-                                <span className="text-amber-600 font-semibold text-[10px]">ABS</span>
-                              ) : score.note !== null ? (
-                                <span
-                                  className={
-                                    score.note >= 10 ? 'text-slate-800' : 'text-rose-600 font-semibold'
-                                  }
-                                >
-                                  {Number(score.note).toFixed(2)}
-                                </span>
+                  {elevesList.map((e: any, idx: number) => {
+                    const el = e.eleve ?? e;
+                    const eleveId = el.id ?? e.eleve_id ?? idx;
+                    const moyenneVal = e.moyenne !== null && e.moyenne !== undefined ? Number(e.moyenne) : null;
+                    const statutVal = e.statut || (moyenneVal !== null && moyenneVal >= 10 ? 'admis' : 'ajourne');
+                    return (
+                      <tr key={eleveId} className="hover:bg-slate-50/70 transition-colors">
+                        <td className="px-3 py-2.5 text-center font-bold text-slate-700">
+                          {e.rang ?? '—'}
+                        </td>
+                        <td className="px-3 py-2.5 font-mono text-slate-600">{el.matricule || '—'}</td>
+                        <td className="px-3 py-2.5 font-semibold text-slate-900">
+                          {el.nom} {el.prenoms}
+                        </td>
+                        {matieresList.map((m) => {
+                          const score = e.notes?.[m.code]
+                            ?? (Array.isArray(e.matieres)
+                              ? e.matieres.find((em: any) => (em.matiere_id ?? em.id) === m.id || em.code === m.code)
+                              : null);
+                          return (
+                            <td key={m.id} className="px-3 py-2.5 text-center font-mono">
+                              {score ? (
+                                score.absent ? (
+                                  <span className="text-amber-600 font-semibold text-[10px]">ABS</span>
+                                ) : score.note !== null && score.note !== undefined ? (
+                                  <span
+                                    className={
+                                      Number(score.note) >= 10 ? 'text-slate-800' : 'text-rose-600 font-semibold'
+                                    }
+                                  >
+                                    {Number(score.note).toFixed(2)}
+                                  </span>
+                                ) : (
+                                  <span className="text-slate-300">—</span>
+                                )
                               ) : (
                                 <span className="text-slate-300">—</span>
-                              )
-                            ) : (
-                              <span className="text-slate-300">—</span>
-                            )}
-                          </td>
-                        );
-                      })}
-                      <td className="px-3 py-2.5 text-right font-mono font-medium text-slate-700">
-                        {e.total_points !== null ? Number(e.total_points).toFixed(2) : '—'}
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-mono font-bold text-slate-900">
-                        <span className={e.moyenne >= 10 ? 'text-emerald-700' : 'text-rose-600'}>
-                          {e.moyenne !== null ? `${Number(e.moyenne).toFixed(2)} / 20` : '—'}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2.5 text-center text-slate-600">
-                        {e.mention || '—'}
-                      </td>
-                      <td className="px-3 py-2.5 text-center">
-                        <Badge variant={e.statut === 'admis' ? 'success' : 'danger'}>
-                          {e.statut.toUpperCase()}
-                        </Badge>
-                      </td>
-                    </tr>
-                  ))}
+                              )}
+                            </td>
+                          );
+                        })}
+                        <td className="px-3 py-2.5 text-right font-mono font-bold text-slate-900">
+                          <span className={moyenneVal !== null && moyenneVal >= 10 ? 'text-emerald-700' : 'text-rose-600'}>
+                            {moyenneVal !== null ? `${moyenneVal.toFixed(2)} / 20` : '—'}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2.5 text-center text-slate-600">
+                          {e.mention || '—'}
+                        </td>
+                        <td className="px-3 py-2.5 text-center">
+                          <Badge variant={statutVal === 'admis' ? 'success' : 'danger'}>
+                            {String(statutVal).toUpperCase()}
+                          </Badge>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

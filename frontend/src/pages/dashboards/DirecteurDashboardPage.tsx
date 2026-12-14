@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { directeurService, SyntheseDirecteurResponse } from '../../services/directeurService';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
@@ -39,6 +39,7 @@ export const DirecteurDashboardPage: React.FC = () => {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [exportingSection, setExportingSection] = useState<string | null>(null);
   const { success, error: toastError } = useToast();
+  const queryClient = useQueryClient();
 
   const { data, isLoading, isError, refetch } = useQuery<SyntheseDirecteurResponse>({
     queryKey: ['dashboard-directeur'],
@@ -49,7 +50,7 @@ export const DirecteurDashboardPage: React.FC = () => {
     setIsRefreshing(true);
     try {
       const refreshed = await directeurService.getSynthese(true);
-      await refetch();
+      queryClient.setQueryData(['dashboard-directeur'], refreshed);
       success('Données décisionnelles recalculées avec succès.');
     } catch (err: any) {
       toastError(err.message || 'Erreur lors de l\'actualisation.');

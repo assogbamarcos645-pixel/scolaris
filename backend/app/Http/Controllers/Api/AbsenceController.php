@@ -106,14 +106,33 @@ class AbsenceController extends Controller
             $matiereId = $matiere->id;
         }
 
-        $enregistrees = DB::transaction(function () use ($validated, $classe, $periode, $date, $matiereId, $user) {
+        $eleveIds = array_values(array_unique(array_map(fn ($item) => (int) $item['eleve_id'], $validated['absences'])));
+        $elevesById = Eleve::where('etablissement_id', $classe->etablissement_id)
+            ->whereIn('id', $eleveIds)
+            ->get()
+            ->keyBy('id');
+
+        $inscriptionsActivesIds = Inscription::where('etablissement_id', $classe->etablissement_id)
+            ->where('classe_id', $classe->id)
+            ->where('annee_scolaire_id', $classe->annee_scolaire_id)
+            ->where('statut', StatutInscription::ACTIVE->value)
+            ->whereIn('eleve_id', $eleveIds)
+            ->pluck('eleve_id')
+            ->flip();
+
+        $enregistrees = DB::transaction(function () use ($validated, $classe, $periode, $date, $matiereId, $user, $elevesById, $inscriptionsActivesIds) {
             $liste = [];
 
             foreach ($validated['absences'] as $item) {
-                $eleve = Eleve::where('etablissement_id', $classe->etablissement_id)
-                    ->findOrFail((int) $item['eleve_id']);
+                $eleveId = (int) $item['eleve_id'];
+                $eleve = $elevesById->get($eleveId);
+                if (! $eleve) {
+                    abort(404, "Élève #{$eleveId} introuvable dans cet établissement.");
+                }
 
-                $this->verifierInscriptionActive($eleve, $classe, $date);
+                if (! $inscriptionsActivesIds->has($eleveId)) {
+                    $this->verifierInscriptionActive($eleve, $classe, $date);
+                }
 
                 $absence = Absence::create([
                     'etablissement_id' => $classe->etablissement_id,

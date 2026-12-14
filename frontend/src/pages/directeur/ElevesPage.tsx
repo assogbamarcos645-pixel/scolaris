@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { directeurService } from '../../services/directeurService';
 import { Table, Column } from '../../components/ui/Table';
@@ -27,7 +27,13 @@ type EleveFormData = z.infer<typeof eleveSchema>;
 
 export const ElevesPage: React.FC = () => {
   const [recherche, setRecherche] = useState('');
+  const [debouncedRecherche, setDebouncedRecherche] = useState('');
   const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedRecherche(recherche), 300);
+    return () => clearTimeout(timer);
+  }, [recherche]);
   const [selectedEleve, setSelectedEleve] = useState<any | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
@@ -37,8 +43,8 @@ export const ElevesPage: React.FC = () => {
   const { success, error: toastError } = useToast();
 
   const { data, isLoading, refetch } = useQuery({
-    queryKey: ['eleves', page, recherche],
-    queryFn: () => directeurService.getEleves({ page, recherche }),
+    queryKey: ['eleves', page, debouncedRecherche],
+    queryFn: () => directeurService.getEleves({ page, recherche: debouncedRecherche }),
   });
 
   const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<EleveFormData>({
@@ -95,7 +101,11 @@ export const ElevesPage: React.FC = () => {
   };
 
   const elevesList = data?.data || [];
-  const paginationData = data?.meta || { current_page: 1, last_page: 1, total: elevesList.length };
+  const paginationData = {
+    current_page: data?.meta?.current_page ?? data?.current_page ?? 1,
+    last_page: data?.meta?.last_page ?? data?.last_page ?? 1,
+    total: data?.meta?.total ?? data?.total ?? elevesList.length,
+  };
 
   const columns: Column<any>[] = [
     {
@@ -311,7 +321,7 @@ export const ElevesPage: React.FC = () => {
                         <span className="font-semibold text-slate-800">{p.nom} {p.prenoms}</span>
                         <span className="text-slate-400 text-[11px] block">{p.telephone || 'Sans téléphone'} &bull; {p.email || 'Sans email'}</span>
                       </div>
-                      <Badge variant="neutral" size="sm">{p.lien_parente || 'Parent'}</Badge>
+                      <Badge variant="neutral" size="sm">{p.lien || p.lien_parente || 'Parent'}</Badge>
                     </div>
                   ))}
                 </div>

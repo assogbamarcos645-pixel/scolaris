@@ -79,7 +79,10 @@ class FinanceController extends Controller
     public function impayes(ImpayesFilterRequest $request): JsonResponse
     {
         $user = $request->user();
-        $etablissementId = (int) $user->etablissement_id;
+        $etablissementId = (int) ($request->query('etablissement_id') ?: $user->etablissement_id);
+        if ($etablissementId <= 0) {
+            return response()->json(['message' => 'Veuillez préciser un établissement.'], 422);
+        }
         $anneeScolaire = $this->resoudreAnneeScolaire($request, $etablissementId);
 
         if (! $anneeScolaire) {
@@ -107,7 +110,10 @@ class FinanceController extends Controller
     public function journalCaisse(JournalCaisseRequest $request): JsonResponse
     {
         $user = $request->user();
-        $etablissementId = (int) $user->etablissement_id;
+        $etablissementId = (int) ($request->query('etablissement_id') ?: $user->etablissement_id);
+        if ($etablissementId <= 0) {
+            return response()->json(['message' => 'Veuillez préciser un établissement.'], 422);
+        }
 
         $dateDebut = $request->validated('du') ?? now()->startOfMonth()->toDateString();
         $dateFin = $request->validated('au') ?? now()->toDateString();
@@ -133,7 +139,13 @@ class FinanceController extends Controller
     public function journalCaissePdf(JournalCaisseRequest $request): Response
     {
         $user = $request->user();
-        $etablissement = $user->etablissement;
+        $etablissementId = (int) ($request->query('etablissement_id') ?: $user->etablissement_id);
+        $etablissement = $etablissementId > 0
+            ? \App\Models\Etablissement::withoutGlobalScopes()->find($etablissementId)
+            : $user->etablissement;
+        if (! $etablissement) {
+            abort(422, 'Établissement introuvable.');
+        }
 
         $dateDebut = $request->validated('du') ?? now()->startOfMonth()->toDateString();
         $dateFin = $request->validated('au') ?? now()->toDateString();

@@ -154,12 +154,16 @@ export type SituationFinanciereEleve = {
 };
 
 export type DocumentVerificationData = {
-  valide: boolean;
+  valide?: boolean;
+  statut?: 'valide' | 'revoque' | string;
   type?: string;
+  numero?: string;
   reference?: string;
+  classe?: string;
   date_emission?: string;
   etablissement?: {
     nom: string;
+    code?: string;
     ville?: string;
     telephone?: string;
     email?: string;
@@ -167,7 +171,7 @@ export type DocumentVerificationData = {
   eleve?: {
     nom: string;
     prenoms: string;
-    matricule: string;
+    matricule?: string;
     classe?: string;
     date_naissance?: string;
     photo_url?: string | null;
@@ -205,13 +209,52 @@ export const parentService = {
   // Absences et retards de l'enfant
   getAbsencesEleve: async (eleveId: number): Promise<AbsenceItem[]> => {
     const res = await api.get(`/eleves/${eleveId}/absences`);
-    return res.data.data || res.data;
+    const payload = res.data;
+    if (Array.isArray(payload)) return payload;
+    if (Array.isArray(payload?.absences)) return payload.absences;
+    if (Array.isArray(payload?.data)) return payload.data;
+    return [];
   },
 
   // Situation financière & échéances de l'enfant
   getSituationFinanciereEleve: async (eleveId: number): Promise<SituationFinanciereEleve> => {
-    const res = await api.get(`/eleves/${eleveId}/situation-financiere`);
-    return res.data;
+    const [sitRes, paiementsRes] = await Promise.all([
+      api.get(`/eleves/${eleveId}/situation-financiere`),
+      api.get(`/eleves/${eleveId}/paiements`).catch(() => ({ data: { data: [] } })),
+    ]);
+    const raw = sitRes.data?.data ?? sitRes.data;
+    const rawPaiements = paiementsRes.data?.data ?? paiementsRes.data ?? [];
+    const paiements: PaiementItem[] = (Array.isArray(rawPaiements) ? rawPaiements : []).map((p: any) => ({
+      id: p.id,
+      numero_recu: p.numero_recu || `REC-${p.id}`,
+      montant: Number(p.montant || 0),
+      mode_paiement: p.mode_paiement || p.mode || 'especes',
+      reference_paiement: p.reference_paiement ?? p.reference ?? null,
+      date_paiement: p.date_paiement,
+      statut: p.statut || 'valide',
+      cree_par: p.cree_par ?? p.recu_par?.name,
+    }));
+
+    // Compatibilité : si le backend retourne `frais` au lieu de `tranches`, on les expose en tranches lisibles
+    const tranches = Array.isArray(raw?.tranches)
+      ? raw.tranches
+      : (Array.isArray(raw?.frais)
+          ? raw.frais.map((f: any) => ({
+              id: f.frais_id ?? f.id,
+              nom: f.libelle,
+              date_limite: f.echeances_en_retard?.[0]?.date_limite || 'Année en cours',
+              montant_attendu: Number(f.net_attendu ?? f.montant_du ?? 0),
+              montant_paye: Number(f.total_paye ?? 0),
+              solde: Number(f.solde ?? 0),
+              statut: f.statut === 'a_jour' ? 'payee' : f.statut === 'partiel' ? 'partielle' : 'en_retard',
+            }))
+          : []);
+
+    return {
+      ...raw,
+      tranches,
+      paiements: Array.isArray(raw?.paiements) && raw.paiements.length > 0 ? raw.paiements : paiements,
+    };
   },
 
   // Télécharger le reçu de paiement PDF

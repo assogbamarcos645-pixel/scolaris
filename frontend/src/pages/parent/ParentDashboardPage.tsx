@@ -252,7 +252,16 @@ export const ParentDashboardPage: React.FC = () => {
                 <div className="mt-3 bg-amber-50 rounded-lg p-2 text-[11px] text-amber-800 border border-amber-200 flex items-center gap-2">
                   <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                   <span>
-                    Prochaine échéance : <strong>{formatFCFA(finances.prochaine_echeance.montant_fcfa)}</strong> le {finances.prochaine_echeance.date}
+                    Prochaine échéance :{' '}
+                    <strong>
+                      {formatFCFA(
+                        (finances.prochaine_echeance as any).montant_restant ??
+                          (finances.prochaine_echeance as any).montant_total ??
+                          finances.prochaine_echeance.montant_fcfa ??
+                          0
+                      )}
+                    </strong>{' '}
+                    le {(finances.prochaine_echeance as any).date_limite || finances.prochaine_echeance.date || '—'}
                   </span>
                 </div>
               )}

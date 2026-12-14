@@ -106,7 +106,9 @@ export const ParentBulletinsPage: React.FC = () => {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {bulletins.map((b) => {
-            const periodeLibelle = b.periode?.libelle || (b.type === 'annuel' ? 'Bilan Annuel' : `Période #${b.periode_id}`);
+            const estAnnuel = Boolean((b as any).est_annuel || b.type === 'annuel');
+            const periodeLibelle =
+              b.periode?.libelle || (estAnnuel ? 'Bilan Annuel' : `Période #${b.periode_id ?? b.id}`);
             const snap = b.snapshot || {};
 
             return (
@@ -123,7 +125,7 @@ export const ParentBulletinsPage: React.FC = () => {
                       <div>
                         <h3 className="text-sm font-bold text-slate-900">{periodeLibelle}</h3>
                         <p className="text-xs text-slate-500">
-                          {b.type === 'annuel' ? 'Synthèse annuelle' : 'Bulletin périodique'}
+                          {estAnnuel ? 'Synthèse annuelle' : 'Bulletin périodique'}
                         </p>
                       </div>
                     </div>

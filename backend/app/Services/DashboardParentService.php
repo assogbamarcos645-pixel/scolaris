@@ -43,6 +43,22 @@ class DashboardParentService
 
         $user = $parent->user;
         $userNotifications = $user ? $user->notifications()->latest()->limit(50)->get() : collect();
+        $notificationsNonLues = $user ? $user->unreadNotifications()->count() : 0;
+
+        // Préchargement en lot des bulletins publiés pour l'évolution des moyennes de tous les enfants
+        $enfantIds = $enfants->pluck('id')->all();
+        $bulletinsPubliesParEleve = $enfantIds !== []
+            ? Bulletin::withoutGlobalScopes()
+                ->whereIn('eleve_id', $enfantIds)
+                ->where('statut', StatutBulletin::PUBLIE->value)
+                ->whereNull('deleted_at')
+                ->when($annee, fn ($q) => $q->where('annee_scolaire_id', $annee->id))
+                ->with('periode')
+                ->orderBy('periode_id')
+                ->orderBy('id')
+                ->get()
+                ->groupBy('eleve_id')
+            : collect();
 
         $enfantsData = [];
         foreach ($enfants as $eleve) {
@@ -147,6 +163,15 @@ class DashboardParentService
                 'dernier_bulletin' => $bulletinData,
                 'absences' => $absencesData,
                 'finances' => $financesData,
+                'evolution_moyennes' => ($bulletinsPubliesParEleve->get($eleve->id) ?? collect())
+                    ->filter(fn ($b) => isset(($b->snapshot ?? [])['moyenne_generale']))
+                    ->map(fn ($b) => [
+                        'periode' => $b->periode?->libelle ?? 'Annuel',
+                        'moyenne' => (float) $b->snapshot['moyenne_generale'],
+                        'rang' => $b->snapshot['rang'] ?? null,
+                    ])
+                    ->values()
+                    ->all(),
                 'notifications' => $notificationsEnfant,
             ];
         }
@@ -169,6 +194,7 @@ class DashboardParentService
                 'libelle' => $periode->libelle,
                 'numero' => $periode->numero,
             ] : null,
+            'notifications_non_lues' => $notificationsNonLues,
             'enfants' => $enfantsData,
         ];
     }

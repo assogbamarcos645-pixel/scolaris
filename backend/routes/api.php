@@ -242,7 +242,6 @@ Route::middleware('auth:sanctum')->group(function () use ($throttleExports) {
         Route::post('classes/{classe}/bulletins/generer', [BulletinController::class, 'genererClasse']);
         Route::patch('bulletins/{bulletin}', [BulletinController::class, 'update']);
         Route::post('bulletins/{bulletin}/valider', [BulletinController::class, 'valider']);
-        Route::get('bulletins/{bulletin}/pdf', [BulletinController::class, 'telechargerPdf'])->middleware("throttle:{$throttleExports}");
         Route::get('classes/{classe}/bulletins/pdf', [BulletinController::class, 'telechargerPdfClasse'])->middleware("throttle:{$throttleExports}");
     });
 
@@ -254,12 +253,15 @@ Route::middleware('auth:sanctum')->group(function () use ($throttleExports) {
         Route::get('eleves/{eleve}/examens-blancs/{session}', [ExamenBlancResultatController::class, 'resultatsEleve']);
         Route::get('eleves/{eleve}/absences', [AbsenceController::class, 'parEleve']);
         Route::get('eleves/{eleve}/bulletins', [BulletinController::class, 'parEleve']);
-        Route::get('bulletins/{bulletin}/pdf', [BulletinController::class, 'telechargerPdf'])->middleware("throttle:{$throttleExports}");
         Route::get('eleves/{eleve}/paiements', [PaiementController::class, 'parEleve']);
         Route::get('paiements/{paiement}/recu', [PaiementController::class, 'telechargerRecu'])->middleware("throttle:{$throttleExports}");
         Route::get('eleves/{eleve}/situation-financiere', [FinanceController::class, 'situationEleve']);
         Route::get('eleves/{eleve}/situation-financiere/pdf', [FinanceController::class, 'situationElevePdf'])->middleware("throttle:{$throttleExports}");
         Route::get('documents/{document}/pdf', [DocumentController::class, 'telechargerPdf'])->middleware("throttle:{$throttleExports}");
+    });
+
+    Route::middleware('permission:notes.saisir,eleves.gerer,finances.gerer,documents.gerer,dashboard.parent')->group(function () use ($throttleExports) {
+        Route::get('bulletins/{bulletin}/pdf', [BulletinController::class, 'telechargerPdf'])->middleware("throttle:{$throttleExports}");
     });
 
     // 17. Tableau de bord Parent

@@ -33,7 +33,11 @@ export const VieScolairePage: React.FC = () => {
       const res = await api.get(`/classes/${classeId}/absences`, {
         params: selectedDate ? { date: selectedDate } : {},
       });
-      return res.data.data || res.data || [];
+      const payload = res.data;
+      if (Array.isArray(payload)) return payload;
+      if (Array.isArray(payload?.absences)) return payload.absences;
+      if (Array.isArray(payload?.data)) return payload.data;
+      return [];
     },
     enabled: Boolean(classeId),
   });

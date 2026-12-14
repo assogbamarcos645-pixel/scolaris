@@ -15,6 +15,8 @@ use App\Models\Remise;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class FinanceService
 {
@@ -86,6 +88,59 @@ class FinanceService
             ->orderBy('id')
             ->get();
 
+        $fraisIds = $fraisApplicables->pluck('id')->all();
+
+        $remisesParFrais = $fraisIds !== []
+            ? Remise::withoutGlobalScopes()
+                ->where('eleve_id', $eleve->id)
+                ->where('annee_scolaire_id', $anneeScolaire->id)
+                ->whereIn('frais_id', $fraisIds)
+                ->select('frais_id', DB::raw('SUM(montant) as total'))
+                ->groupBy('frais_id')
+                ->pluck('total', 'frais_id')
+                ->all()
+            : [];
+
+        $paiementsParFrais = $fraisIds !== []
+            ? Paiement::withoutGlobalScopes()
+                ->where('eleve_id', $eleve->id)
+                ->where('annee_scolaire_id', $anneeScolaire->id)
+                ->where('statut', StatutPaiement::VALIDE->value)
+                ->whereIn('frais_id', $fraisIds)
+                ->select('frais_id', DB::raw('SUM(montant) as total'))
+                ->groupBy('frais_id')
+                ->pluck('total', 'frais_id')
+                ->all()
+            : [];
+
+        return $this->construireSituationEleve(
+            $eleve,
+            $classe,
+            $anneeScolaire,
+            $fraisApplicables,
+            $remisesParFrais,
+            $paiementsParFrais,
+            $dateRef
+        );
+    }
+
+    /**
+     * Calcule la situation financière en mémoire à partir de données préchargées (zéro N+1).
+     *
+     * @param  Collection<int, Frais>  $fraisApplicables
+     * @param  array<int, int|string>  $remisesParFrais
+     * @param  array<int, int|string>  $paiementsParFrais
+     * @return array<string, mixed>
+     */
+    private function construireSituationEleve(
+        Eleve $eleve,
+        ?Classe $classe,
+        AnneeScolaire $anneeScolaire,
+        Collection $fraisApplicables,
+        array $remisesParFrais,
+        array $paiementsParFrais,
+        Carbon $dateRef
+    ): array {
         $fraisDetails = [];
         $totalDu = 0;
         $totalRemises = 0;
@@ -97,19 +152,8 @@ class FinanceService
 
         foreach ($fraisApplicables as $frais) {
             $montantInitial = (int) $frais->montant;
-
-            $remisesSurFrais = (int) Remise::withoutGlobalScopes()
-                ->where('eleve_id', $eleve->id)
-                ->where('frais_id', $frais->id)
-                ->where('annee_scolaire_id', $anneeScolaire->id)
-                ->sum('montant');
-
-            $paiementsValides = (int) Paiement::withoutGlobalScopes()
-                ->where('eleve_id', $eleve->id)
-                ->where('frais_id', $frais->id)
-                ->where('annee_scolaire_id', $anneeScolaire->id)
-                ->where('statut', StatutPaiement::VALIDE->value)
-                ->sum('montant');
+            $remisesSurFrais = (int) ($remisesParFrais[$frais->id] ?? 0);
+            $paiementsValides = (int) ($paiementsParFrais[$frais->id] ?? 0);
 
             $netAttendu = max($montantInitial - $remisesSurFrais, 0);
             $solde = max($netAttendu - $paiementsValides, 0);
@@ -217,6 +261,86 @@ class FinanceService
     }
 
     /**
+     * Calcule la situation financière en lot pour une collection d'inscriptions (3 requêtes SQL constantes).
+     *
+     * @param  Collection<int, Inscription>  $inscriptions
+     * @return list<array<string, mixed>>
+     */
+    private function calculerSituationsEnLot(
+        Collection $inscriptions,
+        AnneeScolaire $anneeScolaire,
+        int $etablissementId,
+        ?string $dateReference = null
+    ): array {
+        if ($inscriptions->isEmpty()) {
+            return [];
+        }
+
+        $dateRef = $dateReference ? Carbon::parse($dateReference)->startOfDay() : now()->startOfDay();
+        $eleveIds = $inscriptions->pluck('eleve_id')->unique()->values()->all();
+
+        $tousFrais = Frais::withoutGlobalScopes()
+            ->where('etablissement_id', $etablissementId)
+            ->where('annee_scolaire_id', $anneeScolaire->id)
+            ->with(['echeances' => fn ($q) => $q->orderBy('ordre')])
+            ->orderBy('id')
+            ->get();
+
+        $fraisGeneraux = $tousFrais->whereNull('niveau_id')->values();
+        $fraisParNiveau = $tousFrais->whereNotNull('niveau_id')->groupBy('niveau_id');
+
+        $remisesRows = Remise::withoutGlobalScopes()
+            ->where('annee_scolaire_id', $anneeScolaire->id)
+            ->whereIn('eleve_id', $eleveIds)
+            ->select('eleve_id', 'frais_id', DB::raw('SUM(montant) as total'))
+            ->groupBy('eleve_id', 'frais_id')
+            ->get();
+
+        $remisesMap = [];
+        foreach ($remisesRows as $row) {
+            $remisesMap[(int) $row->eleve_id][(int) $row->frais_id] = (int) $row->total;
+        }
+
+        $paiementsRows = Paiement::withoutGlobalScopes()
+            ->where('annee_scolaire_id', $anneeScolaire->id)
+            ->where('statut', StatutPaiement::VALIDE->value)
+            ->whereIn('eleve_id', $eleveIds)
+            ->select('eleve_id', 'frais_id', DB::raw('SUM(montant) as total'))
+            ->groupBy('eleve_id', 'frais_id')
+            ->get();
+
+        $paiementsMap = [];
+        foreach ($paiementsRows as $row) {
+            $paiementsMap[(int) $row->eleve_id][(int) $row->frais_id] = (int) $row->total;
+        }
+
+        $resultats = [];
+        foreach ($inscriptions as $inscription) {
+            if (! $inscription->eleve) {
+                continue;
+            }
+            $classe = $inscription->classe;
+            $niveauId = $classe?->niveau_id;
+
+            $fraisApplicables = $niveauId && $fraisParNiveau->has($niveauId)
+                ? $fraisGeneraux->merge($fraisParNiveau->get($niveauId))->sortBy('id')->values()
+                : $fraisGeneraux;
+
+            $resultats[] = $this->construireSituationEleve(
+                $inscription->eleve,
+                $classe,
+                $anneeScolaire,
+                $fraisApplicables,
+                $remisesMap[(int) $inscription->eleve_id] ?? [],
+                $paiementsMap[(int) $inscription->eleve_id] ?? [],
+                $dateRef
+            );
+        }
+
+        return $resultats;
+    }
+
+    /**
      * Calcule la situation financière agrégée pour tous les élèves inscrits d'une classe.
      *
      * @return array<string, mixed>
@@ -229,19 +353,22 @@ class FinanceService
             ->where('classe_id', $classe->id)
             ->where('annee_scolaire_id', $anneeScolaire->id)
             ->where('statut', StatutInscription::ACTIVE->value)
-            ->with(['eleve'])
+            ->with(['eleve', 'classe.niveau'])
             ->get();
 
-        $situationsEleves = [];
+        $situationsEleves = $this->calculerSituationsEnLot(
+            $inscriptions,
+            $anneeScolaire,
+            (int) $classe->etablissement_id,
+            $dateReference
+        );
+
         $totalAttendu = 0;
         $totalEncaisse = 0;
         $totalSolde = 0;
         $totalRetard = 0;
 
-        foreach ($inscriptions as $inscription) {
-            $situation = $this->situationEleve($inscription->eleve, $anneeScolaire, $dateReference);
-            $situationsEleves[] = $situation;
-
+        foreach ($situationsEleves as $situation) {
             $totalAttendu += $situation['totaux']['total_attendu'];
             $totalEncaisse += $situation['totaux']['total_paye'];
             $totalSolde += $situation['totaux']['total_solde'];
@@ -299,13 +426,13 @@ class FinanceService
 
         $inscriptions = $inscriptionsQuery->get();
 
+        $situations = $this->calculerSituationsEnLot($inscriptions, $anneeScolaire, $etablissementId, $dateRef);
+
         $elevesEnRetard = [];
         $montantTotalRetard = 0;
         $soldeTotalImpaye = 0;
 
-        foreach ($inscriptions as $inscription) {
-            $situation = $this->situationEleve($inscription->eleve, $anneeScolaire, $dateRef);
-
+        foreach ($situations as $situation) {
             // Filtrer les élèves qui ont effectivement un retard d'échéance
             if ($situation['totaux']['total_retard'] > 0) {
                 $montantTotalRetard += $situation['totaux']['total_retard'];

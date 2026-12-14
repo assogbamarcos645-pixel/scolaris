@@ -103,43 +103,43 @@ export const SaisieNotesPage: React.FC = () => {
   };
 
   const handleValeurChange = (index: number, val: string) => {
-    const next = [...lignes];
-    next[index].valeurStr = val;
-    // Si une note est saisie, désactiver automatiquement l'absence
-    if (val.trim() !== '') {
-      next[index].absent = false;
-    }
-    setLignes(next);
+    const nextAbsent = val.trim() !== '' ? false : lignes[index].absent;
+    const eleveId = lignes[index].eleve_id;
+    setLignes((prev) =>
+      prev.map((item, idx) =>
+        idx === index ? { ...item, valeurStr: val, absent: nextAbsent } : item
+      )
+    );
 
     // Valider à la volée
-    const res = validateValue(val, next[index].absent);
+    const res = validateValue(val, nextAbsent);
     setValidationErrors((prev) => {
       const copy = { ...prev };
-      if (res.error) copy[next[index].eleve_id] = res.error;
-      else delete copy[next[index].eleve_id];
+      if (res.error) copy[eleveId] = res.error;
+      else delete copy[eleveId];
       return copy;
     });
   };
 
   const handleAbsentChange = (index: number, absent: boolean) => {
-    const next = [...lignes];
-    next[index].absent = absent;
-    if (absent) {
-      next[index].valeurStr = '';
-    }
-    setLignes(next);
+    const eleveId = lignes[index].eleve_id;
+    setLignes((prev) =>
+      prev.map((item, idx) =>
+        idx === index ? { ...item, absent, valeurStr: absent ? '' : item.valeurStr } : item
+      )
+    );
 
     setValidationErrors((prev) => {
       const copy = { ...prev };
-      delete copy[next[index].eleve_id];
+      delete copy[eleveId];
       return copy;
     });
   };
 
   const handleObservationChange = (index: number, observation: string) => {
-    const next = [...lignes];
-    next[index].observation = observation;
-    setLignes(next);
+    setLignes((prev) =>
+      prev.map((item, idx) => (idx === index ? { ...item, observation } : item))
+    );
   };
 
   // Navigation clavier : Touche Entrée ou Tab
@@ -205,6 +205,7 @@ export const SaisieNotesPage: React.FC = () => {
       success('Évaluation validée avec succès.');
       queryClient.invalidateQueries({ queryKey: ['grille-notes', selectedEvaluationId] });
       queryClient.invalidateQueries({ queryKey: ['evaluations'] });
+      queryClient.invalidateQueries({ queryKey: ['evaluations-select'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-enseignant'] });
     } catch (err: any) {
       toastError(err.message || 'Erreur lors de la validation.');
@@ -212,10 +213,14 @@ export const SaisieNotesPage: React.FC = () => {
   };
 
   // Calculs statistiques rapides
-  const notesSaisies = lignes.filter((l) => l.valeurStr.trim() !== '' && !l.absent);
+  const notesNumeriques = lignes
+    .filter((l) => l.valeurStr.trim() !== '' && !l.absent)
+    .map((l) => Number(l.valeurStr.trim().replace(',', '.')))
+    .filter((n) => !Number.isNaN(n) && n >= 0 && n <= bareme);
+  const notesSaisies = notesNumeriques;
   const totalAbsents = lignes.filter((l) => l.absent).length;
-  const moyenneCalculee = notesSaisies.length > 0
-    ? (notesSaisies.reduce((sum, l) => sum + Number(l.valeurStr.replace(',', '.')), 0) / notesSaisies.length).toFixed(2)
+  const moyenneCalculee = notesNumeriques.length > 0
+    ? (notesNumeriques.reduce((sum, n) => sum + n, 0) / notesNumeriques.length).toFixed(2)
     : null;
 
   return (

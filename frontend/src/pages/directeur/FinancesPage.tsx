@@ -48,7 +48,7 @@ export const FinancesPage: React.FC = () => {
 
   const { data: elevesData } = useQuery({
     queryKey: ['eleves-all'],
-    queryFn: () => directeurService.getEleves({ page: 1 }),
+    queryFn: () => directeurService.getEleves({ page: 1, per_page: 100 }),
   });
 
   const { data: situationClasseData } = useQuery({
@@ -150,22 +150,32 @@ export const FinancesPage: React.FC = () => {
       </div>
 
       {/* Cartes KPI Journal de Caisse */}
-      {journalCaisse && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <Card>
-            <span className="text-xs text-slate-500 font-medium">Recettes du Jour (Valides)</span>
-            <p className="text-2xl font-black text-slate-900 mt-1">{formatFCFA(journalCaisse.total_jour || 0)}</p>
-          </Card>
-          <Card>
-            <span className="text-xs text-slate-500 font-medium">Cumul Période</span>
-            <p className="text-2xl font-black text-emerald-700 mt-1">{formatFCFA(journalCaisse.total_general || 0)}</p>
-          </Card>
-          <Card>
-            <span className="text-xs text-slate-500 font-medium">Annulations</span>
-            <p className="text-2xl font-black text-slate-600 mt-1">{journalCaisse.nb_annulations || 0}</p>
-          </Card>
-        </div>
-      )}
+      {journalCaisse && (() => {
+        const todayStr = new Date().toISOString().split('T')[0];
+        const todayEntry = Array.isArray(journalCaisse.jours)
+          ? journalCaisse.jours.find((j: any) => j.date === todayStr)
+          : null;
+        const recettesJour = journalCaisse.total_jour ?? todayEntry?.total ?? 0;
+        const cumulPeriode = journalCaisse.total_encaisse ?? journalCaisse.total_general ?? 0;
+        const nbAnnulations = journalCaisse.nombre_annulations ?? journalCaisse.nb_annulations ?? 0;
+
+        return (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <Card>
+              <span className="text-xs text-slate-500 font-medium">Recettes du Jour (Valides)</span>
+              <p className="text-2xl font-black text-slate-900 mt-1">{formatFCFA(recettesJour)}</p>
+            </Card>
+            <Card>
+              <span className="text-xs text-slate-500 font-medium">Cumul Période</span>
+              <p className="text-2xl font-black text-emerald-700 mt-1">{formatFCFA(cumulPeriode)}</p>
+            </Card>
+            <Card>
+              <span className="text-xs text-slate-500 font-medium">Annulations</span>
+              <p className="text-2xl font-black text-slate-600 mt-1">{nbAnnulations}</p>
+            </Card>
+          </div>
+        );
+      })()}
 
       {/* Situation par Classe & Impayés */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -222,22 +232,29 @@ export const FinancesPage: React.FC = () => {
                   Aucun impayé constaté actuellement.
                 </p>
               ) : (
-                impayes.slice(0, 10).map((imp: any) => (
-                  <div
-                    key={imp.eleve_id}
-                    className="p-3 bg-white border border-slate-200 rounded-xl flex items-center justify-between text-xs"
-                  >
-                    <div>
-                      <span className="font-bold text-slate-900">{imp.nom} {imp.prenoms}</span>
-                      <span className="text-slate-400 block text-[11px]">Matricule : {imp.matricule}</span>
-                    </div>
+                impayes.slice(0, 10).map((imp: any, idx: number) => {
+                  const el = imp.eleve ?? imp;
+                  const key = el.id ?? imp.eleve_id ?? idx;
+                  return (
+                    <div
+                      key={key}
+                      className="p-3 bg-white border border-slate-200 rounded-xl flex items-center justify-between text-xs"
+                    >
+                      <div>
+                        <span className="font-bold text-slate-900">{el.nom} {el.prenoms}</span>
+                        <span className="text-slate-400 block text-[11px]">
+                          Matricule : {el.matricule || '—'}
+                          {imp.classe?.libelle ? ` · ${imp.classe.libelle}` : ''}
+                        </span>
+                      </div>
 
-                    <div className="text-right">
-                      <span className="font-bold text-red-600 text-sm block">{formatFCFA(imp.montant_retard)}</span>
-                      <span className="text-[10px] text-slate-400">en retard</span>
+                      <div className="text-right">
+                        <span className="font-bold text-red-600 text-sm block">{formatFCFA(imp.montant_retard)}</span>
+                        <span className="text-[10px] text-slate-400">en retard</span>
+                      </div>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           </Card>

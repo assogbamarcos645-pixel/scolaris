@@ -50,7 +50,7 @@ export const InscriptionsPage: React.FC = () => {
   // Données élèves
   const { data: elevesData } = useQuery({
     queryKey: ['eleves-all'],
-    queryFn: () => directeurService.getEleves({ page: 1 }),
+    queryFn: () => directeurService.getEleves({ page: 1, per_page: 100 }),
   });
 
   const classesList = classesData || [];
@@ -86,6 +86,7 @@ export const InscriptionsPage: React.FC = () => {
       setIsModalInscriptionOpen(false);
       setFormEleveId('');
       setFormClasseId('');
+      queryClient.invalidateQueries({ queryKey: ['eleves-all'] });
       queryClient.invalidateQueries({ queryKey: ['eleves'] });
     } catch (err: any) {
       toastError(err.message || 'Erreur lors de l\'inscription.');
@@ -100,6 +101,7 @@ export const InscriptionsPage: React.FC = () => {
       setIsModalChangementOpen(false);
       setSelectedInscription(null);
       setNouvelleClasseId('');
+      queryClient.invalidateQueries({ queryKey: ['eleves-all'] });
       queryClient.invalidateQueries({ queryKey: ['eleves'] });
     } catch (err: any) {
       toastError(err.message || 'Erreur lors du changement de classe.');
@@ -111,6 +113,7 @@ export const InscriptionsPage: React.FC = () => {
     try {
       await directeurService.annulerInscription(inscriptionId, 'Annulation administrative');
       success('Inscription annulée.');
+      queryClient.invalidateQueries({ queryKey: ['eleves-all'] });
       queryClient.invalidateQueries({ queryKey: ['eleves'] });
     } catch (err: any) {
       toastError(err.message || 'Erreur lors de l\'annulation.');
@@ -123,13 +126,16 @@ export const InscriptionsPage: React.FC = () => {
       return;
     }
     try {
+      const classeCibleObj = classesList.find((c: any) => String(c.id) === String(classeCibleId));
+      const anneeCibleId = classeCibleObj?.annee_scolaire_id ?? classesList[0]?.annee_scolaire_id ?? 1;
       const res = await directeurService.reinscriptionEnMasse({
         classe_source_id: Number(classeSourceId),
         classe_cible_id: Number(classeCibleId),
-        annee_scolaire_cible_id: 1, // courante
+        annee_scolaire_cible_id: Number(anneeCibleId),
       });
       success(`Réinscription en masse terminée : ${res.inscrits || 0} élève(s) réinscrit(s).`);
       setIsModalMasseOpen(false);
+      queryClient.invalidateQueries({ queryKey: ['eleves-all'] });
       queryClient.invalidateQueries({ queryKey: ['eleves'] });
     } catch (err: any) {
       toastError(err.message || 'Erreur lors de la réinscription en masse.');

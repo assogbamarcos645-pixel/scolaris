@@ -38,7 +38,10 @@ export const VerifierDocumentPage: React.FC = () => {
     );
   }
 
-  const isValide = Boolean(data?.valide);
+  const isValide = data?.statut ? data.statut === 'valide' : Boolean(data?.valide);
+  const reference = (data as any)?.numero || data?.reference || jeton;
+  const classeLabel = (data as any)?.classe || data?.eleve?.classe;
+  const etablissementInfo = data?.etablissement?.ville || (data?.etablissement as any)?.code;
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col justify-between py-10 px-4 sm:px-6 lg:px-8">
@@ -91,7 +94,7 @@ export const VerifierDocumentPage: React.FC = () => {
               </Badge>
               <h2 className="text-lg font-bold mt-2">Authenticité Certifiée</h2>
               <p className="text-xs text-emerald-100 mt-1">
-                Réf : <span className="font-mono font-semibold">{data?.reference || jeton}</span>
+                Réf : <span className="font-mono font-semibold">{reference}</span>
               </p>
             </div>
 
@@ -131,14 +134,16 @@ export const VerifierDocumentPage: React.FC = () => {
                         {data.eleve.nom} {data.eleve.prenoms}
                       </span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-600">Matricule national :</span>
-                      <span className="font-mono font-bold text-slate-800">{data.eleve.matricule}</span>
-                    </div>
-                    {data.eleve.classe && (
+                    {data.eleve.matricule && (
+                      <div className="flex justify-between">
+                        <span className="text-slate-600">Matricule national :</span>
+                        <span className="font-mono font-bold text-slate-800">{data.eleve.matricule}</span>
+                      </div>
+                    )}
+                    {classeLabel && (
                       <div className="flex justify-between">
                         <span className="text-slate-600">Classe :</span>
-                        <span className="font-semibold text-slate-800">{data.eleve.classe}</span>
+                        <span className="font-semibold text-slate-800">{classeLabel}</span>
                       </div>
                     )}
                   </div>
@@ -156,10 +161,10 @@ export const VerifierDocumentPage: React.FC = () => {
                       <span className="text-slate-600">Établissement :</span>
                       <span className="font-bold text-slate-900">{data.etablissement.nom}</span>
                     </div>
-                    {data.etablissement.ville && (
+                    {etablissementInfo && (
                       <div className="flex justify-between">
-                        <span className="text-slate-600">Ville / Commune :</span>
-                        <span className="font-semibold text-slate-800">{data.etablissement.ville}</span>
+                        <span className="text-slate-600">Code / Ville :</span>
+                        <span className="font-semibold text-slate-800">{etablissementInfo}</span>
                       </div>
                     )}
                   </div>

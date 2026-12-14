@@ -168,7 +168,7 @@ export const EnseignantDashboardPage: React.FC = () => {
           <div className="flex items-center gap-2 mb-2">
             <UserCheck className="w-5 h-5 text-amber-700" />
             <h3 className="text-sm font-bold text-amber-900">
-              Professeur Principal — {professeur_principal.map((p: any) => p.classe?.libelle).join(', ')}
+              Professeur Principal — {professeur_principal.map((p: any) => p.classe_libelle || p.classe?.libelle).join(', ')}
             </h3>
           </div>
           <p className="text-xs text-amber-800 leading-relaxed">
@@ -191,35 +191,44 @@ export const EnseignantDashboardPage: React.FC = () => {
             />
           ) : (
             <div className="divide-y divide-slate-100">
-              {mes_classes.map((item: any, idx: number) => (
-                <div key={idx} className="py-3 flex items-center justify-between">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold text-slate-800">
-                        {item.classe?.libelle}
-                      </span>
-                      {item.est_professeur_principal && (
-                        <Badge variant="warning">Professeur Principal</Badge>
-                      )}
+              {mes_classes.map((item: any, idx: number) => {
+                const classeId = item.classe_id ?? item.classe?.id;
+                const classeLibelle = item.classe_libelle ?? item.classe?.libelle;
+                const matieresStr = Array.isArray(item.matieres) && item.matieres.length > 0
+                  ? item.matieres.map((m: any) => `${m.libelle} (${m.code})`).join(', ')
+                  : item.matiere
+                    ? `${item.matiere.libelle} (${item.matiere.code})`
+                    : '—';
+                return (
+                  <div key={classeId ?? idx} className="py-3 flex items-center justify-between">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-semibold text-slate-800">
+                          {classeLibelle}
+                        </span>
+                        {item.est_professeur_principal && (
+                          <Badge variant="warning">Professeur Principal</Badge>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Matière(s) : <span className="font-medium text-slate-700">{matieresStr}</span>
+                      </p>
                     </div>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Matière : <span className="font-medium text-slate-700">{item.matiere?.libelle}</span> ({item.matiere?.code})
-                    </p>
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-md">
+                        {item.effectif || 0} élève(s)
+                      </span>
+                      <Link
+                        to={`/enseignant/appel?classe_id=${classeId ?? ''}`}
+                        className="text-xs text-primary-600 hover:text-primary-700 font-medium inline-flex items-center gap-1"
+                      >
+                        Faire l'appel
+                        <ArrowRight className="w-3 h-3" />
+                      </Link>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <span className="text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-md">
-                      {item.effectif || 0} élève(s)
-                    </span>
-                    <Link
-                      to={`/enseignant/appel?classe_id=${item.classe?.id}`}
-                      className="text-xs text-primary-600 hover:text-primary-700 font-medium inline-flex items-center gap-1"
-                    >
-                      Faire l'appel
-                      <ArrowRight className="w-3 h-3" />
-                    </Link>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </Card>
@@ -240,7 +249,7 @@ export const EnseignantDashboardPage: React.FC = () => {
                 <div key={idx} className="p-3 bg-slate-50 border border-slate-200/60 rounded-lg">
                   <div className="flex items-center justify-between mb-1">
                     <span className="text-sm font-semibold text-slate-800">
-                      {m.classe?.libelle} — {m.matiere?.libelle}
+                      {m.classe_libelle || m.classe?.libelle} — {m.matiere_libelle || m.matiere?.libelle}
                     </span>
                     <span className={`text-sm font-bold ${
                       (m.moyenne_classe || 0) >= 10 ? 'text-emerald-700' : 'text-rose-600'
@@ -272,31 +281,35 @@ export const EnseignantDashboardPage: React.FC = () => {
             </div>
           ) : (
             <div className="divide-y divide-slate-100">
-              {evaluations.saisie_incomplete.map((ev: any) => (
-                <div key={ev.id} className="py-3 flex items-center justify-between">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold text-slate-800">
-                        {ev.titre || `${ev.type} - ${ev.classe?.libelle}`}
-                      </span>
-                      <Badge variant="warning">{ev.type}</Badge>
+              {evaluations.saisie_incomplete.map((ev: any, idx: number) => {
+                const evalId = ev.evaluation_id ?? ev.id;
+                const classeLibelle = ev.classe_libelle ?? ev.classe?.libelle;
+                const matiereLibelle = ev.matiere_libelle ?? ev.matiere?.libelle;
+                const titre = ev.libelle || ev.titre || `${ev.type} - ${classeLibelle}`;
+                return (
+                  <div key={evalId ?? idx} className="py-3 flex items-center justify-between">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-semibold text-slate-800">{titre}</span>
+                        <Badge variant="warning">{ev.type}</Badge>
+                      </div>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        {classeLibelle} · {matiereLibelle} {ev.date_evaluation ? `· Date : ${ev.date_evaluation}` : ''}
+                      </p>
                     </div>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      {ev.classe?.libelle} · {ev.matiere?.libelle} · Date : {ev.date_evaluation}
-                    </p>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                        {ev.notes_manquantes || 0} note(s) manquante(s)
+                      </span>
+                      <Link to={`/enseignant/notes?evaluation_id=${evalId ?? ''}`}>
+                        <Button variant="outline" size="sm">
+                          Saisir
+                        </Button>
+                      </Link>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                      {ev.notes_manquantes || 0} note(s) manquante(s)
-                    </span>
-                    <Link to={`/enseignant/notes?evaluation_id=${ev.id}`}>
-                      <Button variant="outline" size="sm">
-                        Saisir
-                      </Button>
-                    </Link>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </Card>
@@ -316,9 +329,9 @@ export const EnseignantDashboardPage: React.FC = () => {
                 <div key={idx} className="py-2.5 flex items-center justify-between text-xs">
                   <div>
                     <span className="font-semibold text-slate-800">
-                      {abs.eleve?.nom} {abs.eleve?.prenoms}
+                      {abs.eleve_nom || abs.eleve?.nom} {abs.eleve_prenoms || abs.eleve?.prenoms}
                     </span>
-                    <span className="text-slate-500 ml-2">({abs.classe?.libelle})</span>
+                    <span className="text-slate-500 ml-2">({abs.classe_libelle || abs.classe?.libelle})</span>
                     <p className="text-[11px] text-slate-400 mt-0.5">
                       Date : {abs.date} {abs.matiere ? `· Cours : ${abs.matiere.libelle}` : ''}
                     </p>
