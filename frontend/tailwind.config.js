@@ -8,25 +8,26 @@ export default {
     extend: {
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+        display: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
       },
       colors: {
         primary: {
-          50: '#eef2f6',
-          100: '#dce5ef',
-          200: '#b9cbe0',
-          300: '#a3b5c9',
-          400: '#5c7da3',
-          500: '#1e4470',
-          600: '#1b3a5c', // Bleu marine institutionnel
-          700: '#173351',
-          800: '#143050',
-          900: '#12283f',
-          950: '#0c1b2b',
+          50: '#edf5f2',
+          100: '#d5e8e1',
+          200: '#abd1c3',
+          300: '#7eb7a3',
+          400: '#49997e',
+          500: '#1b6b53',
+          600: '#0f4c3a', // Emeraude Academique Scolaris
+          700: '#0b3b2d',
+          800: '#092e23',
+          900: '#07241c',
+          950: '#041611',
         },
         accent: {
-          light: '#fdf6e3',
-          DEFAULT: '#c4a265', // Or institutionnel doux
-          dark: '#7f6232',
+          light: '#fef3c7',
+          DEFAULT: '#d97706', // Cuivre / Ambre Scolaris
+          dark: '#b45309',
         },
       },
     },

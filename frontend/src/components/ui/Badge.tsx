@@ -14,11 +14,11 @@ export const Badge: React.FC<BadgeProps> = ({
   ...props
 }) => {
   const variantStyles = {
-    success: 'bg-[#eaf6ee] text-[#15774f] border-[#c6e9d2]',
-    warning: 'bg-[#fdf6e3] text-[#8f6305] border-[#f3dfb0]',
+    success: 'bg-[#e8f6ef] text-[#0f5e44] border-[#bfe3d2]',
+    warning: 'bg-[#fef6e4] text-[#9a5b04] border-[#f6dfa8]',
     danger: 'bg-[#fdecea] text-[#c22a20] border-[#f6cbc7]',
-    info: 'bg-[#eef2f6] text-[#1b3a5c] border-[#d3dfec]',
-    neutral: 'bg-[#f1f5f9] text-[#4b5563] border-[#e2e8f0]',
+    info: 'bg-[#edf5f2] text-[#0f4c3a] border-[#cbe0d8]',
+    neutral: 'bg-[#f1f4f2] text-[#4b5b54] border-[#dce3df]',
   };
 
   const sizeStyles = {
@@ -29,7 +29,7 @@ export const Badge: React.FC<BadgeProps> = ({
   return (
     <span
       className={cn(
-        'inline-flex items-center font-medium border rounded-[4px]',
+        'inline-flex items-center font-medium border rounded-[6px]',
         variantStyles[variant],
         sizeStyles[size],
         className

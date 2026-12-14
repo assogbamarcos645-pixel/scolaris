@@ -18,14 +18,14 @@ export const Button: React.FC<ButtonProps> = ({
   ...props
 }) => {
   const baseStyles =
-    'inline-flex items-center justify-center rounded-[10px] transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-[#a3b5c9] focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed select-none';
+    'inline-flex items-center justify-center rounded-[10px] transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-[#7eb7a3] focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed select-none';
 
   const variantStyles = {
-    primary: 'bg-[#1b3a5c] text-white font-semibold hover:bg-[#173351]',
-    secondary: 'bg-[#eef2f6] text-[#1b3a5c] font-medium hover:bg-[#dce5ef]',
-    outline: 'border border-[#cbd5e1] bg-white text-[#1f2937] font-medium hover:border-[#94a3b8] hover:bg-[#f8fafc]',
+    primary: 'bg-[#0f4c3a] text-white font-semibold hover:bg-[#0b3b2d]',
+    secondary: 'bg-[#edf5f2] text-[#0f4c3a] font-medium hover:bg-[#d5e8e1]',
+    outline: 'border border-[#cbd5d0] bg-white text-[#1c2421] font-medium hover:border-[#94a89f] hover:bg-[#f4f6f4]',
     danger: 'bg-[#c22a20] text-white font-semibold hover:bg-[#a6221a]',
-    ghost: 'bg-transparent text-[#4b5563] font-medium hover:bg-[#eef2f6] hover:text-[#1b3a5c]',
+    ghost: 'bg-transparent text-[#5c6b64] font-medium hover:bg-[#edf5f2] hover:text-[#0f4c3a]',
   };
 
   const sizeStyles = {

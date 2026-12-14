@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { api } from '../lib/api';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
+import { ScolarisLogo } from '../components/ui/ScolarisLogo';
 import { CaptchaWidget } from '../components/auth/CaptchaWidget';
 import {
   AlertCircle,
@@ -16,7 +17,9 @@ import {
   Lock,
   Eye,
   EyeOff,
-  GraduationCap,
+  FileCheck2,
+  Wallet,
+  QrCode,
 } from 'lucide-react';
 
 const loginSchema = z.object({
@@ -146,212 +149,217 @@ export const ConnexionPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-white">
-      {/* Panneau gauche institutionnel (50%) */}
-      <aside className="auth-brand hidden lg:flex lg:w-1/2 flex-col justify-between text-white">
-        <div className="benin-accent-bar relative z-10">
-          <span />
-          <span />
-          <span />
+    <div className="min-h-screen flex flex-col lg:flex-row bg-[#f4f6f4]">
+      {/* Panneau gauche Émeraude Académique Scolaris (45%) */}
+      <aside className="scolaris-brand-panel hidden lg:flex lg:w-[45%] flex-col justify-between text-white p-10 xl:p-14">
+        <div className="relative z-10 flex items-center gap-3">
+          <ScolarisLogo size="md" theme="dark" />
+          <div>
+            <span className="font-display text-lg font-extrabold tracking-tight text-white block">
+              Scolaris
+            </span>
+            <span className="text-[11px] uppercase tracking-widest text-[#fbbf24] font-semibold">
+              Établissements &amp; Familles
+            </span>
+          </div>
         </div>
 
-        <div className="relative z-10 flex-1 flex flex-col justify-center px-10 xl:px-14 max-w-xl">
-          <div className="inline-flex items-center gap-3">
-            <div className="w-12 h-12 rounded-[10px] bg-white/10 border border-[#c4a265]/40 flex items-center justify-center text-[#c4a265]">
-              <GraduationCap className="w-6 h-6" />
-            </div>
-            <div>
-              <span className="text-lg font-bold tracking-tight text-white block">Scolaris</span>
-              <span className="text-[11px] uppercase tracking-widest text-[#c4a265] font-medium">
-                Système de Gestion Scolaire
-              </span>
-            </div>
-          </div>
+        <div className="relative z-10 my-auto py-8 max-w-md">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-medium text-white/90 mb-5">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#fbbf24]" />
+            Gestion scolaire nouvelle génération
+          </span>
 
-          <h1 className="mt-9 mb-4 text-[28px] xl:text-[32px] font-bold leading-snug text-white">
+          <h1 className="text-[30px] xl:text-[34px] font-extrabold leading-tight tracking-tight text-white mb-4">
             La gestion scolaire, simplement.
           </h1>
 
-          <p className="text-base font-normal leading-relaxed text-white/75">
-            Pilotez les inscriptions, évaluations, bulletins officiels, finances en FCFA et le suivi
-            des élèves au sein d&apos;une plateforme unifiée, sécurisée et conçue pour les collèges et
-            lycées.
+          <p className="text-[15px] leading-relaxed text-white/75 mb-8">
+            Un seul espace clair pour la direction, le censeur, la vie scolaire, les enseignants et
+            les parents d&apos;élèves.
           </p>
 
-          <div className="mt-8 grid grid-cols-3 gap-3 border-t border-white/15 pt-6 text-xs">
-            <div>
-              <span className="block font-semibold text-white">Pédagogie</span>
-              <span className="text-white/60">Notes &amp; Bulletins PDF</span>
+          <div className="space-y-3">
+            <div className="flex items-start gap-3 p-3.5 rounded-xl bg-white/[0.06] border border-white/10">
+              <FileCheck2 className="w-5 h-5 text-[#fbbf24] flex-shrink-0 mt-0.5" />
+              <div>
+                <p className="text-xs font-semibold text-white">Bulletins &amp; Moyennes fiables</p>
+                <p className="text-[11px] text-white/65 mt-0.5">
+                  Calculs pondérés automatiques et snapshots PDF scellés.
+                </p>
+              </div>
             </div>
-            <div>
-              <span className="block font-semibold text-white">Vie scolaire</span>
-              <span className="text-white/60">Appel &amp; Discipline</span>
+
+            <div className="flex items-start gap-3 p-3.5 rounded-xl bg-white/[0.06] border border-white/10">
+              <Wallet className="w-5 h-5 text-[#fbbf24] flex-shrink-0 mt-0.5" />
+              <div>
+                <p className="text-xs font-semibold text-white">Scolarité &amp; Reçus FCFA</p>
+                <p className="text-[11px] text-white/65 mt-0.5">
+                  Échéanciers, relances ciblées et journal de caisse transparent.
+                </p>
+              </div>
             </div>
-            <div>
-              <span className="block font-semibold text-white">Documents</span>
-              <span className="text-white/60">Vérification QR Code</span>
+
+            <div className="flex items-start gap-3 p-3.5 rounded-xl bg-white/[0.06] border border-white/10">
+              <QrCode className="w-5 h-5 text-[#fbbf24] flex-shrink-0 mt-0.5" />
+              <div>
+                <p className="text-xs font-semibold text-white">Documents certifiés par QR Code</p>
+                <p className="text-[11px] text-white/65 mt-0.5">
+                  Vérification instantanée de l&apos;authenticité sur smartphone.
+                </p>
+              </div>
             </div>
           </div>
         </div>
 
-        <div className="relative z-10 px-10 xl:px-14 pb-6 text-xs text-white/55">
-          © {new Date().getFullYear()} Scolaris — Plateforme institutionnelle multi-établissements · République du Bénin
+        <div className="relative z-10 text-xs text-white/50">
+          © {new Date().getFullYear()} Scolaris — Collèges, Lycées &amp; Écoles.
         </div>
       </aside>
 
-      {/* Panneau droit : formulaire plat sur fond blanc pur (50%) */}
-      <main className="flex-1 flex flex-col justify-between bg-white">
-        <div className="benin-accent-bar lg:hidden">
-          <span />
-          <span />
-          <span />
-        </div>
+      {/* Panneau droit : carte épurée sur fond albâtre (55%) */}
+      <main className="flex-1 flex flex-col justify-center items-center p-6 sm:p-10 bg-white lg:bg-[#f4f6f4]">
+        <div className="w-full max-w-[420px] lg:bg-white lg:border lg:border-[#e2e8e4] lg:rounded-2xl lg:p-9">
+          {/* En-tête mobile */}
+          <div className="flex items-center justify-center gap-2.5 mb-7 lg:hidden" aria-hidden="true">
+            <ScolarisLogo size="md" theme="light" />
+            <span className="font-display text-lg font-extrabold text-[#0f4c3a]">
+              Portail Scolaris
+            </span>
+          </div>
 
-        <div className="flex-1 flex items-center justify-center p-6 sm:p-10">
-          <div className="w-full max-w-[400px]">
-            {/* En-tête mobile */}
-            <div className="flex flex-col items-center mb-6 lg:hidden" aria-hidden="true">
-              <div className="w-12 h-12 rounded-[10px] bg-[#1b3a5c] text-[#c4a265] flex items-center justify-center mb-2.5">
-                <GraduationCap className="w-6 h-6" />
+          {!challengeToken ? (
+            <>
+              <div className="mb-6">
+                <h2 className="text-[22px] font-bold tracking-tight text-[#1c2421]">
+                  Connexion
+                </h2>
+                <p className="text-sm text-[#5c6b64] mt-1">
+                  Accédez à votre tableau de bord avec vos identifiants.
+                </p>
               </div>
-              <span className="text-sm font-semibold text-[#1b3a5c]">Portail institutionnel</span>
-            </div>
 
-            {!challengeToken ? (
-              <>
-                <div className="mb-6 text-center">
-                  <h2 className="text-[20px] font-semibold leading-snug text-[#1f2937]">
-                    Connexion
-                  </h2>
-                  <p className="text-sm text-[#5f6673] mt-1">
-                    Saisissez vos identifiants pour accéder à votre espace.
-                  </p>
+              {serverError && (
+                <div
+                  role="alert"
+                  className="mb-5 p-3.5 rounded-[10px] bg-[#fdecea] border border-[#f6cbc7] flex items-start gap-2.5 text-xs text-[#c22a20]"
+                >
+                  <AlertCircle className="w-4 h-4 text-[#c22a20] flex-shrink-0 mt-0.5" />
+                  <span>{serverError}</span>
                 </div>
+              )}
 
-                {serverError && (
-                  <div
-                    role="alert"
-                    className="mb-5 p-3.5 rounded-lg bg-[#fdecea] border border-[#f6cbc7] flex items-start gap-2.5 text-xs text-[#c22a20]"
-                  >
-                    <AlertCircle className="w-4 h-4 text-[#c22a20] flex-shrink-0 mt-0.5" />
-                    <span>{serverError}</span>
-                  </div>
-                )}
+              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+                <Input
+                  label="Adresse e-mail"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="directeur@ecole.bj"
+                  leftIcon={<Mail className="w-4 h-4" />}
+                  error={errors.email?.message}
+                  className="min-h-[44px]"
+                  {...register('email')}
+                />
 
-                <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-                  <Input
-                    label="Adresse e-mail"
-                    type="email"
-                    autoComplete="email"
-                    placeholder="directeur@ecole.bj"
-                    leftIcon={<Mail className="w-4 h-4" />}
-                    error={errors.email?.message}
-                    className="min-h-[44px]"
-                    {...register('email')}
-                  />
-
-                  <Input
-                    label="Mot de passe"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="current-password"
-                    placeholder="••••••••"
-                    leftIcon={<Lock className="w-4 h-4" />}
-                    rightElement={
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword((v) => !v)}
-                        className="text-[#94a3b8] hover:text-[#1b3a5c] focus:outline-none"
-                        aria-label={showPassword ? 'Masquer' : 'Afficher'}
-                      >
-                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
-                    }
-                    error={errors.password?.message}
-                    className="min-h-[44px]"
-                    {...register('password')}
-                  />
-
-                  {captchaConfig.enabled && (
-                    <CaptchaWidget
-                      driver={captchaConfig.driver}
-                      siteKey={captchaConfig.site_key}
-                      onVerify={(t) => setCaptchaToken(t)}
-                      onExpire={() => setCaptchaToken(null)}
-                    />
-                  )}
-
-                  <div className="pt-2">
-                    <Button type="submit" className="w-full" isLoading={isSubmitting} size="lg">
-                      Se connecter
-                    </Button>
-                  </div>
-                </form>
-
-                {/* Encadré de sécurité institutionnel (référence MND) */}
-                <div className="mt-5 flex items-start gap-2.5 rounded-lg bg-[#eef2f6] px-3.5 py-3 text-[13px] leading-snug text-[#4b5563]">
-                  <ShieldCheck className="w-4 h-4 text-[#1b3a5c] flex-shrink-0 mt-0.5" />
-                  <span>
-                    Accès réservé au personnel habilité, aux enseignants et aux parents d&apos;élèves.
-                    Connexions chiffrées et protégées par double authentification (2FA).
-                  </span>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="mb-6 text-center">
-                  <div className="inline-flex items-center justify-center w-11 h-11 rounded-[10px] bg-[#eef2f6] text-[#1b3a5c] mb-3">
-                    <ShieldCheck className="w-6 h-6" />
-                  </div>
-                  <h2 className="text-[20px] font-semibold leading-snug text-[#1f2937]">
-                    Vérification en 2 étapes
-                  </h2>
-                  <p className="text-sm text-[#5f6673] mt-1">
-                    Saisissez le code à 6 chiffres de votre application Authenticator (ou un code de secours).
-                  </p>
-                </div>
-
-                {serverError && (
-                  <div
-                    role="alert"
-                    className="mb-5 p-3.5 rounded-lg bg-[#fdecea] border border-[#f6cbc7] flex items-start gap-2.5 text-xs text-[#c22a20]"
-                  >
-                    <AlertCircle className="w-4 h-4 text-[#c22a20] flex-shrink-0 mt-0.5" />
-                    <span>{serverError}</span>
-                  </div>
-                )}
-
-                <form onSubmit={handleVerify2FA} className="space-y-4">
-                  <Input
-                    label="Code de vérification"
-                    type="text"
-                    autoComplete="one-time-code"
-                    placeholder="123456"
-                    value={twoFactorCode}
-                    onChange={(e) => setTwoFactorCode(e.target.value)}
-                    className="min-h-[44px] text-center font-mono tracking-widest"
-                    required
-                  />
-
-                  <div className="pt-2 space-y-2.5">
-                    <Button type="submit" className="w-full" isLoading={verifying2FA} size="lg">
-                      Vérifier et se connecter
-                    </Button>
+                <Input
+                  label="Mot de passe"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  placeholder="••••••••"
+                  leftIcon={<Lock className="w-4 h-4" />}
+                  rightElement={
                     <button
                       type="button"
-                      onClick={() => {
-                        setChallengeToken(null);
-                        setServerError(null);
-                      }}
-                      className="w-full inline-flex items-center justify-center gap-1.5 text-sm font-medium text-[#7f6232] hover:underline py-2"
+                      onClick={() => setShowPassword((v) => !v)}
+                      className="text-[#8c9d95] hover:text-[#0f4c3a] focus:outline-none"
+                      aria-label={showPassword ? 'Masquer' : 'Afficher'}
                     >
-                      <ArrowLeft className="w-4 h-4" />
-                      Retour à la connexion
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
-                  </div>
-                </form>
-              </>
-            )}
-          </div>
+                  }
+                  error={errors.password?.message}
+                  className="min-h-[44px]"
+                  {...register('password')}
+                />
+
+                {captchaConfig.enabled && (
+                  <CaptchaWidget
+                    driver={captchaConfig.driver}
+                    siteKey={captchaConfig.site_key}
+                    onVerify={(t) => setCaptchaToken(t)}
+                    onExpire={() => setCaptchaToken(null)}
+                  />
+                )}
+
+                <div className="pt-2">
+                  <Button type="submit" className="w-full" isLoading={isSubmitting} size="lg">
+                    Se connecter
+                  </Button>
+                </div>
+              </form>
+
+              <div className="mt-5 flex items-start gap-2.5 rounded-[10px] bg-[#edf5f2] px-3.5 py-3 text-[12.5px] leading-snug text-[#3f524a]">
+                <ShieldCheck className="w-4 h-4 text-[#0f4c3a] flex-shrink-0 mt-0.5" />
+                <span>
+                  Espace sécurisé avec isolation stricte par établissement et double authentification (2FA).
+                </span>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="mb-6">
+                <div className="inline-flex items-center justify-center w-11 h-11 rounded-[10px] bg-[#edf5f2] text-[#0f4c3a] mb-3">
+                  <ShieldCheck className="w-6 h-6" />
+                </div>
+                <h2 className="text-[22px] font-bold tracking-tight text-[#1c2421]">
+                  Vérification en 2 étapes
+                </h2>
+                <p className="text-sm text-[#5c6b64] mt-1">
+                  Saisissez le code à 6 chiffres de votre application Authenticator (ou un code de secours).
+                </p>
+              </div>
+
+              {serverError && (
+                <div
+                  role="alert"
+                  className="mb-5 p-3.5 rounded-[10px] bg-[#fdecea] border border-[#f6cbc7] flex items-start gap-2.5 text-xs text-[#c22a20]"
+                >
+                  <AlertCircle className="w-4 h-4 text-[#c22a20] flex-shrink-0 mt-0.5" />
+                  <span>{serverError}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleVerify2FA} className="space-y-4">
+                <Input
+                  label="Code de vérification"
+                  type="text"
+                  autoComplete="one-time-code"
+                  placeholder="123456"
+                  value={twoFactorCode}
+                  onChange={(e) => setTwoFactorCode(e.target.value)}
+                  className="min-h-[44px] text-center font-mono tracking-widest"
+                  required
+                />
+
+                <div className="pt-2 space-y-2.5">
+                  <Button type="submit" className="w-full" isLoading={verifying2FA} size="lg">
+                    Vérifier et se connecter
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChallengeToken(null);
+                      setServerError(null);
+                    }}
+                    className="w-full inline-flex items-center justify-center gap-1.5 text-sm font-medium text-[#b45309] hover:underline py-2"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                    Retour à la connexion
+                  </button>
+                </div>
+              </form>
+            </>
+          )}
         </div>
       </main>
     </div>
