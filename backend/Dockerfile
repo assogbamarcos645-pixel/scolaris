@@ -1,4 +1,4 @@
-FROM php:8.3-cli-alpine
+FROM php:8.4-cli-alpine
 
 # Installation des dépendances système nécessaires
 RUN apk add --no-cache \
@@ -45,6 +45,7 @@ RUN composer dump-autoload --optimize --no-dev
 # Permissions pour le stockage et le cache
 RUN mkdir -p storage/framework/sessions storage/framework/views storage/framework/cache storage/logs bootstrap/cache \
     && chmod -R 775 storage bootstrap/cache \
+    && sed -i 's/\r$//' docker/entrypoint.sh \
     && chmod +x docker/entrypoint.sh
 
 # Exposer les ports courants (Render utilise 8000 ou 10000)
