@@ -19,6 +19,13 @@ if [ -n "$DB_HOST" ]; then
     php artisan migrate --force --no-interaction || echo "Avertissement lors des migrations."
 fi
 
+# Donnees de demonstration (idempotent) si SEED_DEMO=true
+# Le Shell Render n'est pas disponible en offre gratuite : le seeder est donc lance au demarrage.
+if [ "$SEED_DEMO" = "true" ]; then
+    echo "==> Chargement des donnees de demonstration (DemoSeeder)..."
+    php artisan db:seed --class=DemoSeeder --force --no-interaction || echo "AVERTISSEMENT: DemoSeeder en echec, voir les logs ci-dessus."
+fi
+
 # Mise en cache de la configuration et des routes
 echo "==> Optimisation des caches Laravel..."
 php artisan config:cache || true

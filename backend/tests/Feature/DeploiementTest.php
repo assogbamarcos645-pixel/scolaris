@@ -18,6 +18,16 @@ class DeploiementTest extends TestCase
             ->assertJson(['status' => 'ok']);
     }
 
+    public function test_demo_seeder_est_idempotent(): void
+    {
+        $this->seed(DemoSeeder::class);
+        $this->seed(DemoSeeder::class);
+
+        $this->assertDatabaseCount('etablissements', 1);
+        $this->assertDatabaseCount('documents', 1);
+        $this->assertDatabaseCount('bulletins', 1);
+    }
+
     public function test_demo_seeder_executes_successfully(): void
     {
         $this->seed(DemoSeeder::class);

@@ -483,14 +483,25 @@ class DemoSeeder extends Seeder
                 ]
             );
 
-            // 12. Bulletin officiel publie pour Aya Grâce
+            // 12. Bulletin officiel publie pour Aya Grace (generer() renvoie le bulletin existant s'il est deja publie)
             $bulletinService = app(BulletinService::class);
             $bulletin = $bulletinService->generer($eleve1, $p1, $classe6A);
-            $bulletinService->publier($bulletin);
+            if (! $bulletin->estPublie()) {
+                $bulletinService->publier($bulletin);
+            }
 
-            // 13. Document officiel certifie avec QR Code (Certificat de scolarite)
-            $documentService = app(DocumentService::class);
-            $documentService->emettre($eleve1, $anneeCourante, TypeDocument::CERTIFICAT_SCOLARITE, $directeurUser);
+            // 13. Document officiel certifie avec QR Code (Certificat de scolarite), emis une seule fois
+            $certificatExiste = Document::withoutGlobalScopes()
+                ->where('eleve_id', $eleve1->id)
+                ->where('annee_scolaire_id', $anneeCourante->id)
+                ->where('type', TypeDocument::CERTIFICAT_SCOLARITE->value)
+                ->where('statut', 'valide')
+                ->exists();
+
+            if (! $certificatExiste) {
+                $documentService = app(DocumentService::class);
+                $documentService->emettre($eleve1, $anneeCourante, TypeDocument::CERTIFICAT_SCOLARITE, $directeurUser);
+            }
         });
 
         $this->command?->info("DemoSeeder execute avec succes : etablissement complet, parent avec 2 enfants, notes publiees, bulletin officiel, impaye reel et document avec QR code generes.");
