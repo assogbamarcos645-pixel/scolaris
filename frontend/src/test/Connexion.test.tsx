@@ -77,7 +77,7 @@ describe('Page de Connexion (ConnexionPage)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Se connecter/i }));
 
     await waitFor(() => {
-      expect(api.post).toHaveBeenCalledWith('/connexion', {
+      expect(api.post).toHaveBeenCalledWith('/login', {
         email: 'directeur@ecole.ci',
         password: 'secret123',
       });

@@ -58,7 +58,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = async () => {
     try {
       if (token) {
-        await api.post('/deconnexion');
+        await api.post('/logout');
       }
     } catch {
       // Ignorer l'erreur côté serveur lors de la déconnexion

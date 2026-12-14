@@ -39,7 +39,7 @@ export const ConnexionPage: React.FC = () => {
   const onSubmit = async (data: LoginFormData) => {
     setServerError(null);
     try {
-      const response = await api.post('/connexion', data);
+      const response = await api.post('/login', data);
       const { token, user } = response.data;
 
       login(token, user);

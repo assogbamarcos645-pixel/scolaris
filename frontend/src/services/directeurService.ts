@@ -153,14 +153,14 @@ export const directeurService = {
   },
 
   changerClasse: async (inscriptionId: number, nouvelleClasseId: number) => {
-    const res = await api.post(`/inscriptions/${inscriptionId}/changer-classe`, {
-      nouvelle_classe_id: nouvelleClasseId,
+    const res = await api.put(`/inscriptions/${inscriptionId}/classe`, {
+      classe_id: nouvelleClasseId,
     });
     return res.data;
   },
 
-  annulerInscription: async (inscriptionId: number, motif?: string) => {
-    const res = await api.post(`/inscriptions/${inscriptionId}/annuler`, { motif });
+  annulerInscription: async (inscriptionId: number, _motif?: string) => {
+    const res = await api.delete(`/inscriptions/${inscriptionId}`);
     return res.data;
   },
 
