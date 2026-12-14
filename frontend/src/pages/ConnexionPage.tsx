@@ -95,7 +95,7 @@ export const ConnexionPage: React.FC = () => {
                 label="Adresse e-mail"
                 type="email"
                 autoComplete="email"
-                placeholder="directeur@ecole.ci"
+                placeholder="directeur@ecole.bj"
                 error={errors.email?.message}
                 {...register('email')}
               />

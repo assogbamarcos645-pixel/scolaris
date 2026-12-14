@@ -81,15 +81,15 @@ class DemoSeeder extends Seeder
             $enseignantPasswordEnv,
             $parentPasswordEnv
         ) {
-            // 1. Etablissement fictif
-            $etablissement = Etablissement::firstOrCreate(
+            // 1. Etablissement fictif (format Benin : +229 01 XX XX XX XX, Cotonou, .bj)
+            $etablissement = Etablissement::updateOrCreate(
                 ['code' => 'DEMO-LYCEE'],
                 [
                     'nom' => "Lycee d'Excellence Demo",
                     'type' => 'lycee',
-                    'adresse' => 'Boulevard de la Republique, Abidjan',
-                    'telephone' => '+225 07 00 00 00 01',
-                    'email' => 'contact@lycee-demo.ci',
+                    'adresse' => 'Boulevard de la Marina, Cotonou, Benin',
+                    'telephone' => '+229 01 21 30 00 01',
+                    'email' => 'contact@lycee-demo.bj',
                     'actif' => true,
                     'conduite_incluse' => true,
                     'seuil_absences_notification' => 3,
@@ -218,7 +218,7 @@ class DemoSeeder extends Seeder
                 $enseignantUser->update(['password' => $enseignantPassword, 'actif' => true]);
             }
 
-            $enseignant = Enseignant::withoutGlobalScopes()->firstOrCreate(
+            $enseignant = Enseignant::withoutGlobalScopes()->updateOrCreate(
                 ['user_id' => $enseignantUser->id],
                 [
                     'etablissement_id' => $etablissement->id,
@@ -226,7 +226,7 @@ class DemoSeeder extends Seeder
                     'prenoms' => 'Mamadou',
                     'sexe' => 'M',
                     'specialite' => 'Mathematiques',
-                    'telephone' => '+225 05 00 00 00 01',
+                    'telephone' => '+229 01 97 00 00 01',
                     'email' => 'prof.maths.demo@scolaris.test',
                     'actif' => true,
                 ]
@@ -260,41 +260,41 @@ class DemoSeeder extends Seeder
                 $parentUser->update(['password' => $parentPassword, 'actif' => true]);
             }
 
-            $parent = ParentEleve::withoutGlobalScopes()->firstOrCreate(
+            $parent = ParentEleve::withoutGlobalScopes()->updateOrCreate(
                 ['user_id' => $parentUser->id],
                 [
                     'etablissement_id' => $etablissement->id,
                     'nom' => 'KOUASSI',
                     'prenoms' => 'Christine',
-                    'telephone' => '+225 01 00 00 00 01',
+                    'telephone' => '+229 01 96 00 00 01',
                     'email' => 'parent.demo@scolaris.test',
                     'profession' => 'Comptable',
-                    'adresse' => 'Cocody, Abidjan',
+                    'adresse' => 'Akpakpa, Cotonou, Benin',
                 ]
             );
 
             // 9. Eleves et Inscriptions (2 enfants pour le parent)
-            $eleve1 = Eleve::withoutGlobalScopes()->firstOrCreate(
+            $eleve1 = Eleve::withoutGlobalScopes()->updateOrCreate(
                 ['etablissement_id' => $etablissement->id, 'matricule' => 'MAT-2026-00001'],
                 [
                     'nom' => 'KOUASSI',
                     'prenoms' => 'Aya Grace',
                     'sexe' => 'F',
                     'date_naissance' => '2014-04-12',
-                    'lieu_naissance' => 'Abidjan',
-                    'adresse' => 'Cocody, Abidjan',
+                    'lieu_naissance' => 'Cotonou',
+                    'adresse' => 'Akpakpa, Cotonou, Benin',
                 ]
             );
 
-            $eleve2 = Eleve::withoutGlobalScopes()->firstOrCreate(
+            $eleve2 = Eleve::withoutGlobalScopes()->updateOrCreate(
                 ['etablissement_id' => $etablissement->id, 'matricule' => 'MAT-2026-00002'],
                 [
                     'nom' => 'KOUASSI',
                     'prenoms' => 'Koffi Moussa',
                     'sexe' => 'M',
                     'date_naissance' => '2012-08-25',
-                    'lieu_naissance' => 'Bouake',
-                    'adresse' => 'Cocody, Abidjan',
+                    'lieu_naissance' => 'Porto-Novo',
+                    'adresse' => 'Akpakpa, Cotonou, Benin',
                 ]
             );
 
