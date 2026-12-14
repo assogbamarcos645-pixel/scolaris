@@ -73,36 +73,53 @@ export const AccueilPage: React.FC = () => {
 
   return (
     <div>
-      {/* 1. HERO ÉDITORIAL SUR FOND CLAIR */}
+      {/* 1. HERO ÉDITORIAL SUR FOND CLAIR AVEC PHOTOGRAPHIE DE COLLÈGE */}
       <section className="bg-[#faf6f3] border-b border-[#ece3dd]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-16 lg:pt-20 lg:pb-24">
-          <div className="max-w-3xl space-y-6">
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#FF6624]">
-              Enseignement secondaire général &amp; technique · Bénin
-            </p>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-16 lg:pt-16 lg:pb-24">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div className="lg:col-span-6 space-y-6">
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#FF6624]">
+                Enseignement secondaire général &amp; technique · Bénin
+              </p>
 
-            <h1 className="font-display text-4xl sm:text-5xl lg:text-[54px] font-extrabold text-[#181b2e] tracking-[-0.03em] leading-[1.08]">
-              Le logiciel de gestion scolaire bâti pour les collèges et lycées.
-            </h1>
+              <h1 className="font-display text-4xl sm:text-5xl font-extrabold text-[#181b2e] tracking-[-0.03em] leading-[1.08]">
+                Le logiciel de gestion scolaire bâti pour les collèges et lycées.
+              </h1>
 
-            <p className="text-base sm:text-lg text-[#4e546d] leading-relaxed max-w-2xl">
-              Inscriptions, notes conformes aux coefficients MESTFP 2024, bulletins PDF signés par QR code, recouvrement en FCFA et suivi parental — réunis dans une interface claire, rapide et cloisonnée par rôle.
-            </p>
+              <p className="text-base text-[#4e546d] leading-relaxed max-w-xl">
+                Inscriptions, notes conformes aux coefficients MESTFP 2024, bulletins PDF signés par QR code, recouvrement en FCFA et suivi parental — réunis dans une interface claire, rapide et cloisonnée par rôle.
+              </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <Link
-                to="/contact?motif=demo"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-lg bg-[#2329A8] hover:bg-[#1b2085] text-white text-sm font-semibold transition-colors"
-              >
-                Demander une démonstration
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link
-                to="/connexion"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-lg bg-white hover:bg-[#F2E7E1]/60 border border-[#d6c8bf] text-[#181b2e] text-sm font-semibold transition-colors"
-              >
-                Se connecter à mon espace
-              </Link>
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <Link
+                  to="/contact?motif=demo"
+                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-lg bg-[#2329A8] hover:bg-[#1b2085] text-white text-sm font-semibold transition-colors"
+                >
+                  Demander une démonstration
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+                <Link
+                  to="/connexion"
+                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-lg bg-white hover:bg-[#F2E7E1]/60 border border-[#d6c8bf] text-[#181b2e] text-sm font-semibold transition-colors"
+                >
+                  Se connecter à mon espace
+                </Link>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6">
+              <figure className="rounded-2xl overflow-hidden border border-[#ded2ca] bg-white">
+                <img
+                  src="/images/hero-college-benin.jpg"
+                  alt="Élèves en uniforme dans la cour d'un collège moderne au Bénin"
+                  className="w-full aspect-[16/10] object-cover"
+                  loading="eager"
+                />
+                <figcaption className="px-4 py-2.5 bg-white border-t border-[#ece3dd] flex items-center justify-between text-[11px] text-[#5a607a]">
+                  <span>Collèges &amp; lycées · De la 6ème à la Terminale</span>
+                  <span className="font-semibold text-[#2329A8]">14 séries MESTFP 2024</span>
+                </figcaption>
+              </figure>
             </div>
           </div>
 
@@ -376,6 +393,47 @@ export const AccueilPage: React.FC = () => {
               </div>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* 3b. VISUELS TERRAIN : EN CLASSE & DIRECTION / PARENTS */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <figure className="rounded-2xl overflow-hidden border border-[#ece3dd] bg-white">
+            <img
+              src="/images/classe-enseignant-benin.jpg"
+              alt="Enseignant accompagnant des élèves en uniforme dans une salle de classe au Bénin"
+              className="w-full aspect-[4/3] object-cover"
+              loading="lazy"
+            />
+            <figcaption className="p-5 space-y-1">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#FF6624]">En classe</p>
+              <p className="font-display text-base font-bold text-[#181b2e]">
+                Saisie rapide des notes et appel quotidien
+              </p>
+              <p className="text-xs text-[#5a607a] leading-relaxed">
+                Les enseignants saisissent leurs interrogations, devoirs et absences directement depuis leur poste ou leur smartphone.
+              </p>
+            </figcaption>
+          </figure>
+
+          <figure className="rounded-2xl overflow-hidden border border-[#ece3dd] bg-white">
+            <img
+              src="/images/direction-parent-benin.jpg"
+              alt="Directeur d'établissement échangeant avec un parent d'élève sur le suivi scolaire"
+              className="w-full aspect-[4/3] object-cover"
+              loading="lazy"
+            />
+            <figcaption className="p-5 space-y-1">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#2329A8]">Direction &amp; Familles</p>
+              <p className="font-display text-base font-bold text-[#181b2e]">
+                Un dialogue apaisé autour de données fiables
+              </p>
+              <p className="text-xs text-[#5a607a] leading-relaxed">
+                Résultats publiés, situation financière en FCFA et suivi disciplinaire partagés en temps réel avec les parents.
+              </p>
+            </figcaption>
+          </figure>
         </div>
       </section>
 

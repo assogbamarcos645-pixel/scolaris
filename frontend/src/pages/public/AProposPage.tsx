@@ -51,9 +51,9 @@ const COMPARATIF = [
 export const AProposPage: React.FC = () => {
   return (
     <div>
-      {/* En-tête éditorial clair */}
+      {/* En-tête éditorial clair + visuels terrain */}
       <section className="bg-[#faf6f3] border-b border-[#ece3dd] py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="max-w-3xl space-y-4">
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#FF6624]">À propos</p>
             <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-[#181b2e] tracking-[-0.03em] leading-tight">
@@ -62,6 +62,25 @@ export const AProposPage: React.FC = () => {
             <p className="text-base text-[#4e546d] leading-relaxed">
               Scolaris est née d&apos;un constat simple sur le terrain : la plupart des collèges et lycées jonglent encore entre cahiers papier, fichiers Excel isolés et outils étrangers inadaptés aux règles officielles locales.
             </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
+            <div className="md:col-span-7 rounded-2xl overflow-hidden border border-[#ded2ca] bg-white">
+              <img
+                src="/images/hero-college-benin.jpg"
+                alt="Cour d'un collège moderne et élèves en uniforme au Bénin"
+                className="w-full h-64 sm:h-72 object-cover"
+                loading="lazy"
+              />
+            </div>
+            <div className="md:col-span-5 rounded-2xl overflow-hidden border border-[#ded2ca] bg-white">
+              <img
+                src="/images/classe-enseignant-benin.jpg"
+                alt="Salle de classe et enseignant au Bénin"
+                className="w-full h-64 sm:h-72 object-cover"
+                loading="lazy"
+              />
+            </div>
           </div>
         </div>
       </section>
