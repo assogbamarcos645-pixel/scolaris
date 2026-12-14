@@ -66,7 +66,7 @@ export const AdminDashboardPage: React.FC = () => {
                 Gérer les établissements
               </Button>
             </Link>
-            <Link to="/directeur/personnel">
+            <Link to="/admin/utilisateurs">
               <Button
                 variant="outline"
                 size="sm"

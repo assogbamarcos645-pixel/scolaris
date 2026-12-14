@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Select } from '../../components/ui/Select';
 import { Input } from '../../components/ui/Input';
+import { Modal } from '../../components/ui/Modal';
 import { Spinner } from '../../components/ui/Spinner';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { useToast } from '../../components/ui/Toast';
@@ -18,6 +19,9 @@ export const VieScolairePage: React.FC = () => {
 
   const [selectedClasseId, setSelectedClasseId] = useState<string>('');
   const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().slice(0, 10));
+  const [justifierTarget, setJustifierTarget] = useState<any | null>(null);
+  const [motifJustif, setMotifJustif] = useState<string>('Certificat médical / justificatif parental');
+  const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
 
   const { data: classesData, isLoading: loadingClasses } = useQuery({
     queryKey: ['classes-vie-scolaire'],
@@ -45,13 +49,14 @@ export const VieScolairePage: React.FC = () => {
   const absences = Array.isArray(absencesData) ? absencesData : [];
 
   const justifierMutation = useMutation({
-    mutationFn: async (absenceId: number) => {
+    mutationFn: async ({ absenceId, motif }: { absenceId: number; motif: string }) => {
       await api.patch(`/absences/${absenceId}/justifier`, {
-        motif: 'Justifié par la vie scolaire',
+        motif: motif.trim() || 'Justifié par la vie scolaire',
       });
     },
     onSuccess: () => {
       success('Absence justifiée avec succès.');
+      setJustifierTarget(null);
       queryClient.invalidateQueries({ queryKey: ['absences-classe-vie-scolaire'] });
     },
     onError: (err: any) => {
@@ -65,6 +70,7 @@ export const VieScolairePage: React.FC = () => {
     },
     onSuccess: () => {
       success('Enregistrement supprimé.');
+      setDeleteTarget(null);
       queryClient.invalidateQueries({ queryKey: ['absences-classe-vie-scolaire'] });
     },
     onError: (err: any) => {
@@ -83,11 +89,11 @@ export const VieScolairePage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-slate-900 tracking-tight">
-          Vie Scolaire, Assiduité & Discipline
+        <h2 className="font-display text-xl font-bold text-[#2329A8] tracking-tight">
+          Vie Scolaire, Assiduité &amp; Discipline
         </h2>
-        <p className="text-xs text-slate-500 mt-1">
-          Suivi des absences et retards par classe, justification et contrôle disciplinaire.
+        <p className="text-xs text-[#5a607a] mt-1">
+          Suivi des absences et retards par classe, justification motivée et contrôle disciplinaire.
         </p>
       </div>
 
@@ -121,10 +127,10 @@ export const VieScolairePage: React.FC = () => {
           description="Aucun retard ni absence trouvé pour cette classe sur la date sélectionnée."
         />
       ) : (
-        <div className="bg-white border border-slate-200/80 rounded-xl shadow-sm overflow-x-auto">
+        <div className="bg-white border border-[#e5d8d0] rounded-xl shadow-xs overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+              <tr className="border-b border-[#e5d8d0] bg-[#faf6f3] text-[11px] font-semibold text-[#5a607a] uppercase tracking-wider">
                 <th className="py-3 px-4">Élève</th>
                 <th className="py-3 px-4">Date</th>
                 <th className="py-3 px-4">Type</th>
@@ -133,13 +139,13 @@ export const VieScolairePage: React.FC = () => {
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-xs">
+            <tbody className="divide-y divide-[#F2E7E1] text-xs">
               {absences.map((a: any) => (
-                <tr key={a.id} className="hover:bg-slate-50/60">
-                  <td className="py-3 px-4 font-semibold text-slate-900">
+                <tr key={a.id} className="hover:bg-[#faf6f3]/70">
+                  <td className="py-3 px-4 font-semibold text-[#181b2e]">
                     {a.eleve ? `${a.eleve.nom} ${a.eleve.prenoms}` : `Élève #${a.eleve_id}`}
                   </td>
-                  <td className="py-3 px-4 text-slate-600">{a.date}</td>
+                  <td className="py-3 px-4 text-[#5a607a]">{a.date}</td>
                   <td className="py-3 px-4">
                     <Badge variant={a.type === 'retard' ? 'warning' : 'danger'}>
                       {a.type === 'retard' ? `Retard (${a.duree_minutes || 0} min)` : 'Absence'}
@@ -150,13 +156,16 @@ export const VieScolairePage: React.FC = () => {
                       {a.justifiee ? 'Justifiée' : 'Non justifiée'}
                     </Badge>
                   </td>
-                  <td className="py-3 px-4 text-slate-600">{a.motif || '—'}</td>
+                  <td className="py-3 px-4 text-[#5a607a]">{a.motif || '—'}</td>
                   <td className="py-3 px-4 text-right space-x-2">
                     {!a.justifiee && (
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => justifierMutation.mutate(a.id)}
+                        onClick={() => {
+                          setJustifierTarget(a);
+                          setMotifJustif(a.motif || 'Justificatif parental présenté');
+                        }}
                       >
                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                         Justifier
@@ -165,9 +174,9 @@ export const VieScolairePage: React.FC = () => {
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => supprimerMutation.mutate(a.id)}
+                      onClick={() => setDeleteTarget(a)}
                     >
-                      <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                      <Trash2 className="w-3.5 h-3.5 text-[#FF6624]" />
                       Supprimer
                     </Button>
                   </td>
@@ -178,10 +187,78 @@ export const VieScolairePage: React.FC = () => {
         </div>
       )}
 
-      <div className="flex items-center gap-2 text-xs text-slate-500">
-        <CalendarCheck className="w-4 h-4 text-primary-600" />
-        <span>Toute justification met automatiquement à jour les indicateurs d'assiduité du tableau de bord.</span>
+      <div className="flex items-center gap-2 text-xs text-[#5a607a]">
+        <CalendarCheck className="w-4 h-4 text-[#355CF5]" />
+        <span>Toute justification met automatiquement à jour les indicateurs d&apos;assiduité du tableau de bord.</span>
       </div>
+
+      {/* Modal de justification motivée */}
+      <Modal
+        isOpen={Boolean(justifierTarget)}
+        onClose={() => setJustifierTarget(null)}
+        title="Justifier une absence ou un retard"
+      >
+        <div className="space-y-4">
+          <p className="text-xs text-[#5a607a]">
+            Précisez le motif officiel de justification pour{' '}
+            <strong className="text-[#181b2e]">
+              {justifierTarget?.eleve
+                ? `${justifierTarget.eleve.nom} ${justifierTarget.eleve.prenoms}`
+                : `Élève #${justifierTarget?.eleve_id}`}
+            </strong>{' '}
+            (date : {justifierTarget?.date}).
+          </p>
+          <Input
+            label="Motif de justification"
+            value={motifJustif}
+            onChange={(e) => setMotifJustif(e.target.value)}
+            placeholder="Ex. Certificat médical, convocation familiale..."
+          />
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="outline" size="sm" onClick={() => setJustifierTarget(null)}>
+              Annuler
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              isLoading={justifierMutation.isPending}
+              onClick={() =>
+                justifierTarget &&
+                justifierMutation.mutate({ absenceId: justifierTarget.id, motif: motifJustif })
+              }
+            >
+              Confirmer la justification
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Modal de confirmation de suppression */}
+      <Modal
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Confirmer la suppression"
+      >
+        <div className="space-y-4">
+          <p className="text-xs text-[#5a607a]">
+            Voulez-vous vraiment supprimer cet enregistrement d&apos;assiduité du{' '}
+            <strong className="text-[#181b2e]">{deleteTarget?.date}</strong> ? Cette action mettra à jour les statistiques d&apos;assiduité.
+          </p>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="outline" size="sm" onClick={() => setDeleteTarget(null)}>
+              Annuler
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              isLoading={supprimerMutation.isPending}
+              onClick={() => deleteTarget && supprimerMutation.mutate(deleteTarget.id)}
+            >
+              Supprimer définitivement
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 };

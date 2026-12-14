@@ -297,7 +297,7 @@ export const EtablissementsPage: React.FC = () => {
                 Logo / Insigne officiel (imprimé sur tous les documents)
               </label>
               <div className="flex items-center gap-3">
-                <div className="w-14 h-14 rounded-lg border border-[#e2e8e4] bg-[#f8faf8] flex items-center justify-center overflow-hidden shrink-0">
+                <div className="w-14 h-14 rounded-lg border border-[#e5d8d0] bg-[#faf6f3] flex items-center justify-center overflow-hidden shrink-0">
                   {editing.logo_url ? (
                     <img src={editing.logo_url} alt="Logo" className="w-full h-full object-contain p-1" />
                   ) : (

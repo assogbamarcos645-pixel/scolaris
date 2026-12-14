@@ -3,6 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { directeurService } from '../../services/directeurService';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
+import { Spinner } from '../../components/ui/Spinner';
+import { ErrorState } from '../../components/ui/ErrorState';
 import { useToast } from '../../components/ui/Toast';
 import { Mail, MessageSquare, Upload, Trash2, Shield } from 'lucide-react';
 
@@ -19,7 +21,7 @@ export const ParametresEtablissementPage: React.FC = () => {
   const { success, error: toastError } = useToast();
   const queryClient = useQueryClient();
 
-  const { data } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['parametres-etablissement'],
     queryFn: () => directeurService.getParametresEtablissement(),
   });
@@ -98,12 +100,31 @@ export const ParametresEtablissementPage: React.FC = () => {
     }
   };
 
+  if (isLoading) {
+    return (
+      <div className="flex justify-center py-24">
+        <Spinner size="lg" label="Chargement des paramètres de l'établissement..." />
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <ErrorState
+        message="Impossible de charger les paramètres de l'établissement."
+        onRetry={() => refetch()}
+      />
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-slate-900 tracking-tight">Paramètres de l'Établissement</h2>
-        <p className="text-xs text-slate-500 mt-1">
-          Configuration des seuils d'absentéisme, délais de relance de paiement et canaux d'alerte.
+        <h2 className="font-display text-xl font-bold text-[#2329A8] tracking-tight">
+          Paramètres de l&apos;Établissement
+        </h2>
+        <p className="text-xs text-[#5a607a] mt-1">
+          Configuration du logo officiel, des seuils d&apos;absentéisme, délais de relance et canaux d&apos;alerte.
         </p>
       </div>
 
@@ -113,7 +134,7 @@ export const ParametresEtablissementPage: React.FC = () => {
           subtitle="Affiché automatiquement sur tous les documents imprimés : bulletins, certificats, attestations, cartes scolaires, reçus et rapports."
         >
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
-            <div className="w-20 h-20 rounded-xl border border-[#e2e8e4] bg-[#f8faf8] flex items-center justify-center overflow-hidden flex-shrink-0">
+            <div className="w-20 h-20 rounded-xl border border-[#e5d8d0] bg-[#faf6f3] flex items-center justify-center overflow-hidden flex-shrink-0">
               {logoUrl ? (
                 <img src={logoUrl} alt="Logo de l'établissement" className="w-full h-full object-contain p-1.5" />
               ) : (
@@ -169,10 +190,10 @@ export const ParametresEtablissementPage: React.FC = () => {
                 <input
                   type="number"
                   min={1}
-                  max={20}
+                  max={50}
                   value={seuilAbsences}
                   onChange={(e) => setSeuilAbsences(Number(e.target.value) || 1)}
-                  className="w-24 px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                  className="w-24 px-3 py-2 text-sm bg-white border border-[#d6c8bf] rounded-lg"
                 />
                 <span className="text-xs text-slate-500">absences dans la période</span>
               </div>
@@ -193,10 +214,10 @@ export const ParametresEtablissementPage: React.FC = () => {
                 <input
                   type="number"
                   min={1}
-                  max={30}
+                  max={90}
                   value={delaiRelance}
                   onChange={(e) => setDelaiRelance(Number(e.target.value) || 1)}
-                  className="w-24 px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                  className="w-24 px-3 py-2 text-sm bg-white border border-[#d6c8bf] rounded-lg"
                 />
                 <span className="text-xs text-slate-500">jours après la date limite</span>
               </div>

@@ -782,28 +782,79 @@ class ScolaBotService
             ->with(['classe', 'matiere'])
             ->get();
 
+        $classeIds = $affectations->pluck('classe_id')->unique()->values()->all();
+        $matiereIds = $affectations->pluck('matiere_id')->unique()->values()->all();
+
         $lignes = [];
-        foreach ($affectations as $aff) {
-            $inscriptions = Inscription::withoutGlobalScopes()
-                ->where('classe_id', $aff->classe_id)
+        if ($classeIds !== [] && $matiereIds !== []) {
+            // 1 seule requête pour toutes les inscriptions actives des classes affectées
+            $inscriptionsParClasse = Inscription::withoutGlobalScopes()
+                ->whereIn('classe_id', $classeIds)
                 ->where('annee_scolaire_id', $annee->id)
                 ->where('statut', StatutInscription::ACTIVE->value)
-                ->with('eleve')
-                ->get();
+                ->with('eleve:id,nom,prenoms')
+                ->get()
+                ->groupBy('classe_id');
 
-            foreach ($inscriptions as $insc) {
-                if (! $insc->eleve) {
-                    continue;
-                }
-                $res = $this->moyenneService->calculerMoyenneMatiere($insc->eleve, $aff->matiere, $periode);
-                $moy = $res['moyenne'] ?? null;
-                if ($moy !== null && (float) $moy < $seuil) {
-                    $lignes[] = [
-                        trim($insc->eleve->prenoms.' '.$insc->eleve->nom),
-                        (string) ($aff->classe?->libelle ?? '-'),
-                        (string) ($aff->matiere?->libelle ?? '-'),
-                        number_format((float) $moy, 2, ',', ' ').'/20',
-                    ];
+            // 1 seule requête pour toutes les notes publiées (interro/devoir) de la période
+            $notes = Note::withoutGlobalScopes()
+                ->join('evaluations', 'evaluations.id', '=', 'notes.evaluation_id')
+                ->where('evaluations.etablissement_id', $etabId)
+                ->where('evaluations.periode_id', $periode->id)
+                ->where('evaluations.statut', 'publiee')
+                ->whereIn('evaluations.classe_id', $classeIds)
+                ->whereIn('evaluations.matiere_id', $matiereIds)
+                ->whereIn('evaluations.type', [TypeEvaluation::INTERROGATION->value, TypeEvaluation::DEVOIR->value])
+                ->where('notes.absent', false)
+                ->whereNotNull('notes.valeur')
+                ->whereNull('notes.deleted_at')
+                ->whereNull('evaluations.deleted_at')
+                ->select('notes.eleve_id', 'notes.valeur', 'evaluations.classe_id', 'evaluations.matiere_id', 'evaluations.type', 'evaluations.bareme')
+                ->get()
+                ->groupBy(fn ($r) => "{$r->classe_id}|{$r->matiere_id}|{$r->eleve_id}");
+
+            foreach ($affectations as $aff) {
+                foreach ($inscriptionsParClasse->get($aff->classe_id, collect()) as $insc) {
+                    if (! $insc->eleve) {
+                        continue;
+                    }
+                    $bucket = $notes->get("{$aff->classe_id}|{$aff->matiere_id}|{$insc->eleve_id}");
+                    if (! $bucket || $bucket->isEmpty()) {
+                        continue;
+                    }
+
+                    $interros = [];
+                    $devoirs = [];
+                    foreach ($bucket as $row) {
+                        $bareme = (float) ($row->bareme ?: 20);
+                        $noteSur20 = $bareme > 0 ? ((float) $row->valeur * 20.0) / $bareme : (float) $row->valeur;
+                        if ($row->type === TypeEvaluation::INTERROGATION->value) {
+                            $interros[] = $noteSur20;
+                        } else {
+                            $devoirs[] = $noteSur20;
+                        }
+                    }
+
+                    $composantes = [];
+                    if ($interros !== []) {
+                        $composantes[] = array_sum($interros) / count($interros);
+                    }
+                    foreach (array_slice($devoirs, 0, 2) as $d) {
+                        $composantes[] = $d;
+                    }
+                    if ($composantes === []) {
+                        continue;
+                    }
+
+                    $moy = round(array_sum($composantes) / count($composantes), 2);
+                    if ($moy < $seuil) {
+                        $lignes[] = [
+                            trim($insc->eleve->prenoms.' '.$insc->eleve->nom),
+                            (string) ($aff->classe?->libelle ?? '-'),
+                            (string) ($aff->matiere?->libelle ?? '-'),
+                            number_format($moy, 2, ',', ' ').'/20',
+                        ];
+                    }
                 }
             }
         }
