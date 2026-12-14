@@ -41,7 +41,7 @@ class BulletinController extends Controller
         if ($request->filled('periode_id')) {
             $periode = Periode::where('etablissement_id', $classe->etablissement_id)
                 ->where('annee_scolaire_id', $classe->annee_scolaire_id)
-                ->findOrFail((int) $request->query('periode_id'));
+                ->findOrFail((int) $request->input('periode_id'));
 
             $bulletins = $this->bulletinService->genererClasse($classe, $periode);
         } else {
@@ -218,7 +218,7 @@ class BulletinController extends Controller
         $query = Bulletin::where('classe_id', $classe->id);
 
         if ($request->filled('periode_id')) {
-            $query->where('periode_id', (int) $request->query('periode_id'));
+            $query->where('periode_id', (int) $request->input('periode_id'));
         } else {
             $query->whereNull('periode_id');
         }

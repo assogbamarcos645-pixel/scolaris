@@ -25,21 +25,30 @@ export const ParametresEtablissementPage: React.FC = () => {
 
   useEffect(() => {
     if (data) {
-      if (data.seuil_absences_notification !== undefined) setSeuilAbsences(data.seuil_absences_notification);
-      if (data.delai_relance_jours !== undefined) setDelaiRelance(data.delai_relance_jours);
-      if (data.canal_email_actif !== undefined) setCanalEmail(data.canal_email_actif);
-      if (data.canal_sms_actif !== undefined) setCanalSms(data.canal_sms_actif);
+      if (data.seuil_absences_notification !== undefined) {
+        setSeuilAbsences(Number(data.seuil_absences_notification));
+      }
+      if (data.delai_relances_jours !== undefined) {
+        setDelaiRelance(Number(data.delai_relances_jours));
+      }
+      if (Array.isArray(data.canaux_notification_actifs)) {
+        setCanalEmail(data.canaux_notification_actifs.includes('mail'));
+        setCanalSms(data.canaux_notification_actifs.includes('sms'));
+      }
     }
   }, [data]);
 
   const handleSave = async () => {
     setIsSaving(true);
     try {
+      const canaux: string[] = ['database'];
+      if (canalEmail) canaux.push('mail');
+      if (canalSms) canaux.push('sms');
+
       await directeurService.updateParametresEtablissement({
         seuil_absences_notification: seuilAbsences,
-        delai_relance_jours: delaiRelance,
-        canal_email_actif: canalEmail,
-        canal_sms_actif: canalSms,
+        delai_relances_jours: delaiRelance,
+        canaux_notification_actifs: canaux,
       });
       success('Paramètres de l\'établissement mis à jour.');
       queryClient.invalidateQueries({ queryKey: ['parametres-etablissement'] });

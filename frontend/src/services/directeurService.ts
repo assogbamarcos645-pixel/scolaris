@@ -284,12 +284,23 @@ export const directeurService = {
   },
 
   updateParametresEtablissement: async (data: {
-    seuil_absences_notification?: number;
-    delai_relance_jours?: number;
-    canal_email_actif?: boolean;
-    canal_sms_actif?: boolean;
+    seuil_absences_notification: number;
+    delai_relances_jours: number;
+    canaux_notification_actifs: string[];
   }) => {
     const res = await api.put('/etablissement/notifications', data);
     return res.data.data || res.data;
+  },
+
+  getPeriodesAnneeCourante: async () => {
+    const res = await api.get('/annees-scolaires');
+    const annees = res.data.data || res.data || [];
+    const courante = annees.find((a: any) => a.est_courante) || annees[0];
+    if (!courante) return [];
+    if (Array.isArray(courante.periodes) && courante.periodes.length > 0) {
+      return courante.periodes;
+    }
+    const pRes = await api.get(`/annees-scolaires/${courante.id}/periodes`);
+    return pRes.data.data || pRes.data || [];
   },
 };

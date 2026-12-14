@@ -10,27 +10,33 @@ import { FileText, Download, Send, CheckCircle2, Play, Users } from 'lucide-reac
 
 export const BulletinsPage: React.FC = () => {
   const [selectedClasseId, setSelectedClasseId] = useState<number | ''>('');
-  const [periodeId, setPeriodeId] = useState<number>(1);
+  const [periodeId, setPeriodeId] = useState<number | ''>('');
   const [isProcessing, setIsProcessing] = useState(false);
 
   const { success, error: toastError } = useToast();
-  const queryClient = useQueryClient();
 
-  const { data: classesData, isLoading: loadingClasses } = useQuery({
+  const { data: classesData } = useQuery({
     queryKey: ['classes'],
     queryFn: () => directeurService.getClasses(),
   });
 
+  const { data: periodesData } = useQuery({
+    queryKey: ['periodes-annee-courante'],
+    queryFn: () => directeurService.getPeriodesAnneeCourante(),
+  });
+
   const classes = classesData || [];
+  const periodes = periodesData || [];
+  const activePeriodeId = periodeId || (periodes[0]?.id ?? '');
 
   const handleGenererBulletins = async () => {
-    if (!selectedClasseId) {
-      toastError('Veuillez sélectionner une classe.');
+    if (!selectedClasseId || !activePeriodeId) {
+      toastError('Veuillez sélectionner une période et une classe.');
       return;
     }
     setIsProcessing(true);
     try {
-      await directeurService.genererBulletinsClasse(Number(selectedClasseId), periodeId);
+      await directeurService.genererBulletinsClasse(Number(selectedClasseId), Number(activePeriodeId));
       success('Génération des bulletins terminée avec succès.');
     } catch (err: any) {
       toastError(err.message || 'Erreur lors de la génération des bulletins.');
@@ -40,8 +46,8 @@ export const BulletinsPage: React.FC = () => {
   };
 
   const handlePublierBulletins = async () => {
-    if (!selectedClasseId) {
-      toastError('Veuillez sélectionner une classe.');
+    if (!selectedClasseId || !activePeriodeId) {
+      toastError('Veuillez sélectionner une période et une classe.');
       return;
     }
     if (!window.confirm('Confirmer la publication des bulletins ? Les parents recevront les notifications.')) {
@@ -49,7 +55,7 @@ export const BulletinsPage: React.FC = () => {
     }
     setIsProcessing(true);
     try {
-      await directeurService.publierBulletinsClasse(Number(selectedClasseId), periodeId);
+      await directeurService.publierBulletinsClasse(Number(selectedClasseId), Number(activePeriodeId));
       success('Bulletins publiés avec succès et notifications transmises aux parents.');
     } catch (err: any) {
       toastError(err.message || 'Erreur lors de la publication.');
@@ -73,13 +79,16 @@ export const BulletinsPage: React.FC = () => {
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">Période d'évaluation</label>
               <select
-                value={periodeId}
-                onChange={(e) => setPeriodeId(Number(e.target.value))}
+                value={activePeriodeId}
+                onChange={(e) => setPeriodeId(Number(e.target.value) || '')}
                 className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
               >
-                <option value={1}>Trimestre 1 / Semestre 1</option>
-                <option value={2}>Trimestre 2 / Semestre 2</option>
-                <option value={3}>Trimestre 3</option>
+                {periodes.length === 0 && <option value="">Aucune période disponible</option>}
+                {periodes.map((p: any) => (
+                  <option key={p.id} value={p.id}>
+                    {p.libelle}
+                  </option>
+                ))}
               </select>
             </div>
 
