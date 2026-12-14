@@ -4,13 +4,18 @@ namespace App\Services;
 
 use App\Enums\Permission;
 use App\Enums\Role;
+use App\Enums\StatutBulletin;
 use App\Enums\StatutInscription;
+use App\Enums\TypeAbsence;
 use App\Enums\TypeEvaluation;
+use App\Models\Absence;
 use App\Models\Affectation;
 use App\Models\AnneeScolaire;
+use App\Models\Bulletin;
 use App\Models\Eleve;
 use App\Models\Enseignant;
 use App\Models\Etablissement;
+use App\Models\FaitEleve;
 use App\Models\Inscription;
 use App\Models\Note;
 use App\Models\ParentEleve;
@@ -29,6 +34,7 @@ class ScolaBotService
         protected DashboardEnseignantService $dashboardEnseignantService,
         protected DashboardParentService $dashboardParentService,
         protected MoyenneService $moyenneService,
+        protected FinanceService $financeService,
         protected PermissionService $permissionService
     ) {}
 
@@ -48,6 +54,7 @@ class ScolaBotService
                 ['label' => 'Moyenne générale', 'categorie' => 'Resultats', 'prompt' => 'Quelle est la moyenne générale de mon enfant ?'],
                 ['label' => 'Absences récentes', 'categorie' => 'Assiduite', 'prompt' => 'Mon enfant a-t-il des absences ?'],
                 ['label' => 'Reste à payer', 'categorie' => 'Finances', 'prompt' => 'Combien dois-je encore payer pour la scolarité ?'],
+                ['label' => 'Faits & conduite', 'categorie' => 'Assiduite', 'prompt' => 'Quels sont les derniers faits signalés sur mon enfant ?'],
                 ['label' => 'Objectif de note', 'categorie' => 'Simulation', 'prompt' => 'Combien lui faut-il au prochain devoir pour avoir 12 de moyenne ?'],
                 ['label' => 'Aide aux révisions', 'categorie' => 'Pedagogie', 'prompt' => 'Explique-moi les fractions simplement.'],
             ],
@@ -299,6 +306,44 @@ class ScolaBotService
         // A. Simulation : "Combien faut-il au prochain devoir pour avoir 12 de moyenne ?"
         if (preg_match('/\b(combien.*(faut|falloir|devoir|avoir)|simuler|objectif.*moyenne|pour avoir \d+)\b/', $q)) {
             return $this->simulerNoteObjectifParent($enfantCible ?? $enfants[0], $q);
+        }
+
+        // A2. Faits actuels / conduite / discipline / félicitations (visible_parent = true uniquement)
+        if (preg_match('/\b(fait|faits|conduite|incident|incidents|sanction|sanctions|felicitation|felicitations|remarque|remarques|comportement|signale|signales)\b/', $q)) {
+            $eleveIds = array_values(array_filter(array_map(fn ($e) => (int) ($e['eleve_id'] ?? $e['id'] ?? 0), $enfantsFiltres)));
+            $faits = FaitEleve::withoutGlobalScopes()
+                ->whereIn('eleve_id', $eleveIds)
+                ->where('visible_parent', true)
+                ->with('eleve')
+                ->orderByDesc('date_fait')
+                ->orderByDesc('id')
+                ->limit(10)
+                ->get();
+
+            $lignes = $faits->map(fn (FaitEleve $f) => [
+                $f->date_fait?->format('d/m/Y') ?? '-',
+                trim(($f->eleve?->prenoms ?? '').' '.($f->eleve?->nom ?? '')),
+                ucfirst((string) $f->type),
+                ucfirst((string) $f->gravite),
+                (string) $f->titre,
+            ])->all();
+
+            return [
+                'intention' => 'parent_faits',
+                'contenu' => count($lignes) > 0
+                    ? 'Voici les '.count($lignes).' dernier(s) fait(s) de suivi partagés pour votre/vos enfant(s) :'
+                    : 'Aucun fait particulier (incident, remarque ou félicitation) n\'a été signalé pour votre/vos enfant(s).',
+                'donnees' => [
+                    'source' => 'Suivi individuel & Conduite Scolaris',
+                    'kpis' => [
+                        ['label' => 'Faits partagés', 'valeur' => (string) count($lignes), 'tonalite' => count($lignes) > 0 ? 'info' : 'succes'],
+                    ],
+                    'tableau' => $lignes !== [] ? [
+                        'colonnes' => ['Date', 'Élève', 'Catégorie', 'Niveau', 'Titre'],
+                        'lignes' => $lignes,
+                    ] : null,
+                ],
+            ];
         }
 
         // B. Absences / retards / assiduité
@@ -581,6 +626,16 @@ class ScolaBotService
 
         $data = $this->dashboardEnseignantService->tableauDeBord($enseignant);
 
+        // 0. Recherche de fiche élève précise (strictement limitée aux classes affectées à cet enseignant)
+        if ($this->estDemandeFicheEleve($q)) {
+            $classesIds = array_values(array_unique(array_filter(array_map(
+                fn ($c) => (int) ($c['classe_id'] ?? 0),
+                $data['mes_classes'] ?? []
+            ))));
+
+            return $this->rechercherFicheEleve($user, Role::ENSEIGNANT, $questionBrute, $q, $classesIds);
+        }
+
         // A. Élèves avec moyenne inférieure à X (défaut 10)
         if (preg_match('/\b(inferieur|inferieure|dessous|moins de|sous|difficulte|echec)\b/', $q) && preg_match('/\b(moyenne|eleve|eleves|note|notes|10|\d+)\b/', $q)) {
             $seuil = 10.0;
@@ -784,6 +839,47 @@ class ScolaBotService
                 'intention' => 'direction_sans_etab',
                 'contenu' => 'Votre compte n\'est rattaché à aucun établissement.',
                 'donnees' => ['source' => 'Administration Scolaris'],
+            ];
+        }
+
+        // 0. Recherche d'une fiche élève précise (nom, prénom ou matricule dans cet établissement)
+        if ($this->estDemandeFicheEleve($q)) {
+            return $this->rechercherFicheEleve($user, $role, $questionBrute, $q);
+        }
+
+        // 0b. Faits actuels / conduite / incidents / félicitations de l'établissement
+        if (preg_match('/\b(fait|faits|conduite|incident|incidents|sanction|sanctions|felicitation|felicitations|comportement|signale|signales)\b/', $q)) {
+            $faits = FaitEleve::withoutGlobalScopes()
+                ->where('etablissement_id', $etabId)
+                ->with('eleve')
+                ->orderByDesc('date_fait')
+                ->orderByDesc('id')
+                ->limit(12)
+                ->get();
+
+            $lignes = $faits->map(fn (FaitEleve $f) => [
+                $f->date_fait?->format('d/m/Y') ?? '-',
+                trim(($f->eleve?->prenoms ?? '').' '.($f->eleve?->nom ?? '')),
+                ucfirst((string) $f->type),
+                ucfirst((string) $f->gravite),
+                (string) $f->titre,
+            ])->all();
+
+            return [
+                'intention' => 'direction_faits',
+                'contenu' => count($lignes) > 0
+                    ? 'Voici les '.count($lignes).' dernier(s) fait(s) de suivi et discipline enregistrés dans l\'établissement :'
+                    : 'Aucun fait de discipline ou de suivi individuel n\'est encore enregistré.',
+                'donnees' => [
+                    'source' => 'Vie scolaire & Discipline Scolaris',
+                    'kpis' => [
+                        ['label' => 'Faits récents', 'valeur' => (string) count($lignes), 'tonalite' => 'info'],
+                    ],
+                    'tableau' => $lignes !== [] ? [
+                        'colonnes' => ['Date', 'Élève', 'Catégorie', 'Gravité', 'Titre'],
+                        'lignes' => $lignes,
+                    ] : null,
+                ],
             ];
         }
 
@@ -1111,6 +1207,7 @@ class ScolaBotService
         if ($this->permissionService->possedePermission($user, Permission::VIE_SCOLAIRE_GERER)
             || $this->permissionService->possedePermission($user, Permission::DISCIPLINE_GERER)) {
             $suggestions[] = ['label' => 'Taux d\'absence', 'categorie' => 'Assiduite', 'prompt' => 'Donne-moi le taux d\'absence et les élèves au-dessus du seuil.'];
+            $suggestions[] = ['label' => 'Faits & discipline', 'categorie' => 'Assiduite', 'prompt' => 'Quels sont les derniers faits de discipline signalés ?'];
         }
         if ($this->permissionService->possedePermission($user, Permission::PEDAGOGIE_GERER)) {
             $suggestions[] = ['label' => 'Moyennes par classe', 'categorie' => 'Academique', 'prompt' => 'Quelles sont les moyennes générales par classe ?'];
@@ -1122,6 +1219,160 @@ class ScolaBotService
     protected function estDemandePedagogique(string $q): bool
     {
         return (bool) preg_match('/\b(explique|expliquer|fraction|fractions|pythagore|thales|equation|conjugaison|reviser|revision|preparer un exercice|exercice de|cours de|lecon sur)\b/', $q);
+    }
+
+    protected function estDemandeFicheEleve(string $q): bool
+    {
+        return (bool) preg_match('/\b(fiche|dossier|infos? sur|situation de|profil de|matricule)\b/', $q)
+            || (bool) preg_match('/\b20\d{2}-\d{4,6}\b/', $q);
+    }
+
+    /**
+     * Recherche un élève précis dans le périmètre autorisé (établissement ou classes affectées).
+     *
+     * @param  list<int>|null  $classesAutoriseesIds
+     * @return array{contenu: string, intention: string, donnees: array<string, mixed>}
+     */
+    protected function rechercherFicheEleve(
+        User $user,
+        Role $role,
+        string $questionBrute,
+        string $q,
+        ?array $classesAutoriseesIds = null
+    ): array {
+        $etabId = (int) $user->etablissement_id;
+        $annee = AnneeScolaire::withoutGlobalScopes()
+            ->where('etablissement_id', $etabId)
+            ->where('est_courante', true)
+            ->first();
+
+        $query = Eleve::withoutGlobalScopes()
+            ->where('etablissement_id', $etabId)
+            ->with(['inscriptions' => function ($iq) use ($annee): void {
+                if ($annee) {
+                    $iq->where('annee_scolaire_id', $annee->id)
+                        ->where('statut', StatutInscription::ACTIVE->value);
+                }
+            }, 'inscriptions.classe']);
+
+        if ($classesAutoriseesIds !== null) {
+            if ($classesAutoriseesIds === []) {
+                return [
+                    'intention' => 'fiche_eleve_introuvable',
+                    'contenu' => 'Vous n\'avez aucune classe affectée pour rechercher un élève.',
+                    'donnees' => ['source' => 'Recherche élève (périmètre enseignant)'],
+                ];
+            }
+            $query->whereHas('inscriptions', fn ($iq) => $iq
+                ->whereIn('classe_id', $classesAutoriseesIds)
+                ->where('statut', StatutInscription::ACTIVE->value)
+            );
+        }
+
+        // Recherche par matricule explicite si présent
+        $eleve = null;
+        if (preg_match('/\b(20\d{2}-\d{4,6})\b/', $questionBrute, $m)) {
+            $eleve = (clone $query)->where('matricule', $m[1])->first();
+        }
+
+        // Sinon recherche par correspondance de mots significatifs (nom ou prénom)
+        if (! $eleve) {
+            $motsIgnores = ['donne', 'moi', 'fiche', 'dossier', 'info', 'infos', 'eleve', 'apprenant', 'sur', 'de', 'du', 'la', 'le', 'les', 'situation', 'profil', 'matricule', 'conduite', 'voir', 'cherche', 'trouve', 'pour', 'est'];
+            $mots = array_values(array_filter(
+                preg_split('/[^a-z0-9]+/', $q) ?: [],
+                fn ($w) => strlen($w) >= 3 && ! in_array($w, $motsIgnores, true)
+            ));
+
+            if ($mots !== []) {
+                $candidats = $query->limit(250)->get();
+                foreach ($candidats as $cand) {
+                    $identite = $this->normaliser($cand->prenoms.' '.$cand->nom.' '.$cand->matricule);
+                    $score = 0;
+                    foreach ($mots as $mot) {
+                        if (str_contains($identite, $mot)) {
+                            $score++;
+                        }
+                    }
+                    if ($score > 0) {
+                        $eleve = $cand;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (! $eleve) {
+            return [
+                'intention' => 'fiche_eleve_introuvable',
+                'contenu' => $classesAutoriseesIds !== null
+                    ? 'Aucun élève correspondant n\'a été trouvé dans vos classes affectées. Précisez son nom, prénom ou matricule.'
+                    : 'Aucun élève correspondant n\'a été trouvé dans votre établissement. Précisez son nom, prénom ou matricule.',
+                'donnees' => ['source' => 'Recherche élève Scolaris'],
+            ];
+        }
+
+        $nomComplet = trim($eleve->prenoms.' '.$eleve->nom);
+        $classeLibelle = $eleve->inscriptions->first()?->classe?->libelle ?? 'Non inscrit';
+
+        // Dernier bulletin publié
+        $dernierBulletin = Bulletin::withoutGlobalScopes()
+            ->where('eleve_id', $eleve->id)
+            ->where('statut', StatutBulletin::PUBLIE->value)
+            ->orderByDesc('publie_le')
+            ->orderByDesc('id')
+            ->first();
+        $moyStr = isset($dernierBulletin?->snapshot['moyenne_generale'])
+            ? number_format((float) $dernierBulletin->snapshot['moyenne_generale'], 2, ',', ' ').'/20'
+            : 'Non publié';
+
+        // Absences non justifiées
+        $absNj = Absence::withoutGlobalScopes()
+            ->where('eleve_id', $eleve->id)
+            ->where('type', TypeAbsence::ABSENCE->value)
+            ->where('justifiee', false)
+            ->count();
+
+        // Faits récents
+        $faits = FaitEleve::withoutGlobalScopes()
+            ->where('eleve_id', $eleve->id)
+            ->orderByDesc('date_fait')
+            ->limit(5)
+            ->get();
+
+        $kpis = [
+            ['label' => 'Classe', 'valeur' => $classeLibelle, 'tonalite' => 'info'],
+            ['label' => 'Dernière moyenne', 'valeur' => $moyStr, 'tonalite' => 'info'],
+            ['label' => 'Absences NJ', 'valeur' => (string) $absNj, 'tonalite' => $absNj > 0 ? 'alerte' : 'succes'],
+        ];
+
+        // Finances UNIQUEMENT si l'utilisateur a la permission finances.gerer (jamais pour enseignant ni surveillant)
+        $ligneFinance = '';
+        if ($role !== Role::ENSEIGNANT && $this->permissionService->possedePermission($user, Permission::FINANCES_GERER) && $annee) {
+            $sitFin = $this->financeService->situationEleve($eleve, $annee);
+            $solde = (int) ($sitFin['solde'] ?? 0);
+            $kpis[] = ['label' => 'Reste à payer', 'valeur' => $this->formatFCFA($solde), 'tonalite' => $solde > 0 ? 'alerte' : 'succes'];
+            $ligneFinance = "\nSituation financière : reste à payer {$this->formatFCFA($solde)}.";
+        }
+
+        $lignesFaits = $faits->map(fn (FaitEleve $f) => [
+            $f->date_fait?->format('d/m/Y') ?? '-',
+            ucfirst((string) $f->type),
+            ucfirst((string) $f->gravite),
+            (string) $f->titre,
+        ])->all();
+
+        return [
+            'intention' => 'fiche_eleve',
+            'contenu' => "Fiche de {$nomComplet} (Matricule : {$eleve->matricule}, Classe : {$classeLibelle}).\nDernière moyenne publiée : {$moyStr} | Absences non justifiées : {$absNj} | Faits enregistrés : ".count($lignesFaits).'.'.$ligneFinance,
+            'donnees' => [
+                'source' => 'Dossier Élève Scolaris (données autorisées)',
+                'kpis' => $kpis,
+                'tableau' => $lignesFaits !== [] ? [
+                    'colonnes' => ['Date', 'Catégorie', 'Gravité', 'Fait signalé'],
+                    'lignes' => $lignesFaits,
+                ] : null,
+            ],
+        ];
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Models\Classe;
 use App\Models\Eleve;
 use App\Models\Enseignant;
 use App\Models\Etablissement;
+use App\Models\FaitEleve;
 use App\Models\Inscription;
 use App\Models\Niveau;
 use App\Models\ParentEleve;
@@ -238,5 +239,74 @@ class ScolaBotTest extends TestCase
         ])
             ->assertCreated()
             ->assertJsonPath('message_assistant.intention', 'admin_synthese');
+    }
+
+    public function test_fiche_eleve_et_faits_respectent_strictement_permissions_et_visibilite_parent(): void
+    {
+        [$etab, , , $eleve] = $this->creerContexteEtablissement();
+
+        $directeur = User::factory()->create(['etablissement_id' => $etab->id, 'role' => Role::DIRECTEUR]);
+        $surveillant = User::factory()->create(['etablissement_id' => $etab->id, 'role' => Role::SURVEILLANT]);
+        $userParent = User::factory()->create(['etablissement_id' => $etab->id, 'role' => Role::PARENT]);
+        $parent = ParentEleve::create([
+            'etablissement_id' => $etab->id,
+            'user_id' => $userParent->id,
+            'nom' => 'DOSSOU',
+            'prenoms' => 'Jean',
+            'telephone' => '+229 01 97 00 00 02',
+        ]);
+        $parent->eleves()->attach($eleve->id, ['lien' => 'pere']);
+
+        // 1 fait visible parent + 1 fait interne confidentiel
+        FaitEleve::create([
+            'etablissement_id' => $etab->id,
+            'eleve_id' => $eleve->id,
+            'auteur_user_id' => $directeur->id,
+            'date_fait' => '2025-11-10',
+            'type' => 'felicitation',
+            'gravite' => 'info',
+            'titre' => 'Prix excellence mathematiques',
+            'description' => 'Tres bon trimestre',
+            'visible_parent' => true,
+        ]);
+        FaitEleve::create([
+            'etablissement_id' => $etab->id,
+            'eleve_id' => $eleve->id,
+            'auteur_user_id' => $directeur->id,
+            'date_fait' => '2025-11-12',
+            'type' => 'discipline',
+            'gravite' => 'attention',
+            'titre' => 'Note interne equipe pedagogique',
+            'description' => 'Confidentiel interne',
+            'visible_parent' => false,
+        ]);
+
+        // Parent : ne voit QUE le fait visible_parent = true
+        Sanctum::actingAs($userParent);
+        $resParent = $this->postJson('/api/scolabot/messages', [
+            'message' => 'Quels sont les derniers faits signalés sur mon enfant ?',
+        ])->assertCreated()->assertJsonPath('message_assistant.intention', 'parent_faits');
+
+        $contenuJson = json_encode($resParent->json('message_assistant.donnees'));
+        $this->assertStringContainsString('Prix excellence mathematiques', (string) $contenuJson);
+        $this->assertStringNotContainsString('Note interne equipe pedagogique', (string) $contenuJson);
+
+        // Surveillant : voit la fiche de Marc Dossou SANS les finances
+        Sanctum::actingAs($surveillant);
+        $resSurv = $this->postJson('/api/scolabot/messages', [
+            'message' => 'Donne-moi la fiche de Marc Dossou',
+        ])->assertCreated()->assertJsonPath('message_assistant.intention', 'fiche_eleve');
+        $this->assertStringNotContainsString('Reste à payer', (string) $resSurv->json('message_assistant.contenu'));
+
+        // Directeur : voit la fiche de Marc Dossou AVEC les finances + liste des faits de l'établissement
+        Sanctum::actingAs($directeur);
+        $resDir = $this->postJson('/api/scolabot/messages', [
+            'message' => 'Donne-moi la fiche de Marc Dossou',
+        ])->assertCreated()->assertJsonPath('message_assistant.intention', 'fiche_eleve');
+        $this->assertStringContainsString('Situation financière', (string) $resDir->json('message_assistant.contenu'));
+
+        $this->postJson('/api/scolabot/messages', [
+            'message' => 'Quels sont les derniers faits de discipline signalés ?',
+        ])->assertCreated()->assertJsonPath('message_assistant.intention', 'direction_faits');
     }
 }
