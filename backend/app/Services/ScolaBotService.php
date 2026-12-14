@@ -18,6 +18,8 @@ use App\Models\ScolaBotConversation;
 use App\Models\ScolaBotMessage;
 use App\Models\User;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class ScolaBotService
@@ -83,7 +85,56 @@ class ScolaBotService
     {
         $question = trim($question);
 
-        if ($conversationId !== null) {
+        try {
+            $reponse = $this->genererReponse($user, $question);
+        } catch (\Throwable $e) {
+            Log::error('ScolaBot erreur lors de la generation de reponse', [
+                'user_id' => $user->id,
+                'role' => $user->role instanceof Role ? $user->role->value : (string) $user->role,
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+
+            $reponse = [
+                'intention' => 'erreur_interne',
+                'contenu' => 'Je rencontre une difficulté momentanée pour interroger ces données. Essayez une autre question (effectifs, absences, moyennes, finances ou aide aux révisions) ou réessayez dans quelques instants.',
+                'donnees' => [
+                    'source' => 'ScolaBot - Service momentanément indisponible',
+                ],
+            ];
+        }
+
+        // Persistance si les tables sont bien migrées (sinon mode éphémère résilient sans 500)
+        if (! Schema::hasTable('scolabot_conversations') || ! Schema::hasTable('scolabot_messages')) {
+            $nowIso = now()->toIso8601String();
+
+            return [
+                'conversation' => [
+                    'id' => 0,
+                    'titre' => Str::limit($question, 75),
+                    'dernier_message_le' => $nowIso,
+                ],
+                'message_utilisateur' => [
+                    'id' => (int) (microtime(true) * 1000),
+                    'auteur' => 'user',
+                    'contenu' => $question,
+                    'intention' => null,
+                    'donnees' => null,
+                    'created_at' => $nowIso,
+                ],
+                'message_assistant' => [
+                    'id' => (int) (microtime(true) * 1000) + 1,
+                    'auteur' => 'assistant',
+                    'contenu' => $reponse['contenu'],
+                    'intention' => $reponse['intention'],
+                    'donnees' => $reponse['donnees'],
+                    'created_at' => $nowIso,
+                ],
+            ];
+        }
+
+        if ($conversationId !== null && $conversationId > 0) {
             $conversation = ScolaBotConversation::where('id', $conversationId)
                 ->where('user_id', $user->id)
                 ->firstOrFail();
@@ -101,8 +152,6 @@ class ScolaBotService
             'auteur' => 'user',
             'contenu' => $question,
         ]);
-
-        $reponse = $this->genererReponse($user, $question);
 
         $messageBot = ScolaBotMessage::create([
             'conversation_id' => $conversation->id,
@@ -920,7 +969,11 @@ class ScolaBotService
         $nbEleves = Eleve::withoutGlobalScopes()->count();
 
         $etabs = Etablissement::orderBy('nom')->limit(10)->get();
-        $lignes = $etabs->map(fn ($e) => [$e->nom, $e->code, strtoupper((string) $e->type), $e->actif ? 'Actif' : 'Inactif'])->all();
+        $lignes = $etabs->map(function ($e) {
+            $typeStr = $e->type instanceof \BackedEnum ? (string) $e->type->value : (string) ($e->type ?? '-');
+
+            return [(string) $e->nom, (string) $e->code, strtoupper($typeStr), $e->actif ? 'Actif' : 'Inactif'];
+        })->all();
 
         return [
             'intention' => 'admin_synthese',

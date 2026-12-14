@@ -225,4 +225,18 @@ class ScolaBotTest extends TestCase
         $this->getJson("/api/scolabot/conversations/{$convId}")->assertNotFound();
         $this->deleteJson("/api/scolabot/conversations/{$convId}")->assertNotFound();
     }
+
+    public function test_admin_obtient_synthese_globale_sans_erreur_enum(): void
+    {
+        $this->creerContexteEtablissement();
+        $admin = User::factory()->create(['etablissement_id' => null, 'role' => Role::ADMIN]);
+
+        Sanctum::actingAs($admin);
+
+        $this->postJson('/api/scolabot/messages', [
+            'message' => 'Donne-moi un résumé global des établissements et utilisateurs.',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('message_assistant.intention', 'admin_synthese');
+    }
 }

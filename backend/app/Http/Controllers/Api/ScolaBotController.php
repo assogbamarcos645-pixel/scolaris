@@ -7,6 +7,7 @@ use App\Models\ScolaBotConversation;
 use App\Services\ScolaBotService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 class ScolaBotController extends Controller
 {
@@ -29,6 +30,10 @@ class ScolaBotController extends Controller
      */
     public function conversations(Request $request): JsonResponse
     {
+        if (! Schema::hasTable('scolabot_conversations')) {
+            return response()->json(['data' => []]);
+        }
+
         $conversations = ScolaBotConversation::where('user_id', $request->user()->id)
             ->orderByDesc('dernier_message_le')
             ->orderByDesc('id')
