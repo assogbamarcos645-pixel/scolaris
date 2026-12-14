@@ -216,6 +216,12 @@ export const parentService = {
     return [];
   },
 
+  // Faits actuels partagés avec les parents pour cet enfant
+  getFaitsEleve: async (eleveId: number): Promise<any[]> => {
+    const res = await api.get(`/eleves/${eleveId}/faits`);
+    return res.data.data || res.data || [];
+  },
+
   // Situation financière & échéances de l'enfant
   getSituationFinanciereEleve: async (eleveId: number): Promise<SituationFinanciereEleve> => {
     const [sitRes, paiementsRes] = await Promise.all([

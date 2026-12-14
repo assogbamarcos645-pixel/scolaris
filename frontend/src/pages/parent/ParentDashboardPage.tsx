@@ -8,7 +8,7 @@ import { Button } from '../../components/ui/Button';
 import { Spinner } from '../../components/ui/Spinner';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { formatFCFA } from '../../utils/formatters';
+import { formatFCFA, formatDate } from '../../utils/formatters';
 import { downloadBlob } from '../../utils/download';
 import { useToast } from '../../components/ui/Toast';
 import {
@@ -44,6 +44,15 @@ export const ParentDashboardPage: React.FC = () => {
   }, [enfants, selectedEnfantId]);
 
   const currentEnfant = enfants.find((e) => e.eleve_id === selectedEnfantId) || enfants[0];
+
+  const { data: faitsEnfant = [] } = useQuery<any[]>({
+    queryKey: ['parent-faits-enfant', currentEnfant?.eleve_id],
+    queryFn: () =>
+      currentEnfant?.eleve_id
+        ? parentService.getFaitsEleve(currentEnfant.eleve_id).catch(() => [])
+        : Promise.resolve([]),
+    enabled: Boolean(currentEnfant?.eleve_id),
+  });
 
   const handleDownloadBulletin = async (bulletinId: number) => {
     setIsDownloading(true);
@@ -340,6 +349,49 @@ export const ParentDashboardPage: React.FC = () => {
           )}
         </Card>
       </div>
+
+      {/* Faits actuels & Observations partagées par l'établissement */}
+      <Card
+        title="Faits Actuels & Suivi de l'Apprenant"
+        subtitle="Observations pédagogiques, félicitations, incidents ou informations de santé partagés par l'établissement."
+      >
+        {faitsEnfant.length === 0 ? (
+          <div className="py-5 text-center text-xs text-slate-400">
+            Aucun fait ou observation particulière signalé pour {currentEnfant?.prenoms}.
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {faitsEnfant.map((f: any) => (
+              <div key={f.id} className="py-3 flex flex-col sm:flex-row sm:items-start justify-between gap-2 text-xs">
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge
+                      variant={
+                        f.type === 'felicitation'
+                          ? 'success'
+                          : f.type === 'discipline' || f.gravite === 'urgent'
+                          ? 'danger'
+                          : f.gravite === 'attention'
+                          ? 'warning'
+                          : 'info'
+                      }
+                      size="sm"
+                    >
+                      {f.type}
+                    </Badge>
+                    <span className="font-bold text-slate-900">{f.titre}</span>
+                  </div>
+                  <p className="text-slate-600 leading-relaxed">{f.description}</p>
+                </div>
+                <div className="text-[11px] text-slate-400 shrink-0 sm:text-right">
+                  <div>{formatDate(f.date_fait)}</div>
+                  {f.auteur?.name && <div>Par {f.auteur.name}</div>}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
     </div>
   );
 };

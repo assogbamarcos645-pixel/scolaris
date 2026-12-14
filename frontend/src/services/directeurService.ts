@@ -145,6 +145,48 @@ export const directeurService = {
     return res.data;
   },
 
+  // 3b. Faits actuels / Suivi individuel d'un apprenant
+  getFaitsEleve: async (eleveId: number) => {
+    const res = await api.get(`/eleves/${eleveId}/faits`);
+    return res.data.data || res.data || [];
+  },
+
+  createFaitEleve: async (
+    eleveId: number,
+    data: {
+      date_fait: string;
+      type: 'discipline' | 'felicitation' | 'pedagogique' | 'sante' | 'administratif';
+      gravite: 'info' | 'attention' | 'urgent';
+      titre: string;
+      description: string;
+      visible_parent: boolean;
+    }
+  ) => {
+    const res = await api.post(`/eleves/${eleveId}/faits`, data);
+    return res.data.data || res.data;
+  },
+
+  updateFaitEleve: async (
+    eleveId: number,
+    faitId: number,
+    data: Partial<{
+      date_fait: string;
+      type: 'discipline' | 'felicitation' | 'pedagogique' | 'sante' | 'administratif';
+      gravite: 'info' | 'attention' | 'urgent';
+      titre: string;
+      description: string;
+      visible_parent: boolean;
+    }>
+  ) => {
+    const res = await api.put(`/eleves/${eleveId}/faits/${faitId}`, data);
+    return res.data.data || res.data;
+  },
+
+  deleteFaitEleve: async (eleveId: number, faitId: number) => {
+    const res = await api.delete(`/eleves/${eleveId}/faits/${faitId}`);
+    return res.data;
+  },
+
   // 4. Inscriptions
   inscrireEleve: async (data: {
     eleve_id: number;

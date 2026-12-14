@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\EtablissementLogoController;
 use App\Http\Controllers\Api\EtablissementNotificationController;
 use App\Http\Controllers\Api\EvaluationController;
 use App\Http\Controllers\Api\ExamenBlancResultatController;
+use App\Http\Controllers\Api\FaitEleveController;
 use App\Http\Controllers\Api\FinanceController;
 use App\Http\Controllers\Api\FraisController;
 use App\Http\Controllers\Api\InscriptionController;
@@ -267,6 +268,17 @@ Route::middleware('auth:sanctum')->group(function () use ($throttleExports) {
 
     Route::middleware('permission:notes.saisir,eleves.gerer,finances.gerer,documents.gerer,dashboard.parent')->group(function () use ($throttleExports) {
         Route::get('bulletins/{bulletin}/pdf', [BulletinController::class, 'telechargerPdf'])->middleware("throttle:{$throttleExports}");
+    });
+
+    // 16b. Faits actuels / Suivi individuel des apprenants
+    Route::middleware('permission:eleves.gerer,vie_scolaire.gerer,discipline.gerer,pedagogie.gerer,notes.saisir,dashboard.parent')->group(function () {
+        Route::get('eleves/{eleve}/faits', [FaitEleveController::class, 'index']);
+    });
+
+    Route::middleware('permission:eleves.gerer,vie_scolaire.gerer,discipline.gerer,pedagogie.gerer,notes.saisir')->group(function () {
+        Route::post('eleves/{eleve}/faits', [FaitEleveController::class, 'store']);
+        Route::put('eleves/{eleve}/faits/{fait}', [FaitEleveController::class, 'update']);
+        Route::delete('eleves/{eleve}/faits/{fait}', [FaitEleveController::class, 'destroy']);
     });
 
     // 17. Tableau de bord Parent

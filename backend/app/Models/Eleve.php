@@ -115,6 +115,16 @@ class Eleve extends Model
     }
 
     /**
+     * Faits actuels, observations, incidents et félicitations enregistrés sur l'élève.
+     *
+     * @return HasMany<FaitEleve, $this>
+     */
+    public function faits(): HasMany
+    {
+        return $this->hasMany(FaitEleve::class, 'eleve_id');
+    }
+
+    /**
      * Documents administratifs émis pour cet élève.
      *
      * @return HasMany<Document, $this>
