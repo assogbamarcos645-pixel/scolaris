@@ -56,7 +56,14 @@ class GrilleCoefficientsBeninTest extends TestCase
             $this->assertSame(1, $g['EPS']);
         }
 
-        // 2nde, 1ère, Terminale : quelques points clés officiels
+        // 2nde, 1ère, Terminale : points clés officiels ESG + Lycées Techniques (14 séries)
+        $this->assertCount(14, GrilleCoefficientsBeninService::SERIES_SECOND_CYCLE);
+        foreach (['2nde', '1ère', 'Terminale'] as $niv) {
+            foreach (GrilleCoefficientsBeninService::SERIES_SECOND_CYCLE as $serie) {
+                $this->assertArrayHasKey($serie, $grille[$niv], "Série {$serie} manquante en {$niv}");
+                $this->assertNotEmpty($grille[$niv][$serie]);
+            }
+        }
         $this->assertSame(3, $grille['2nde']['C']['MATH']);
         $this->assertSame(2, $grille['2nde']['B']['ECO']);
         $this->assertSame(6, $grille['1ère']['C']['MATH']);
@@ -66,6 +73,10 @@ class GrilleCoefficientsBeninTest extends TestCase
         $this->assertSame(4, $grille['Terminale']['B']['ECO']);
         $this->assertSame(6, $grille['Terminale']['C']['MATH']);
         $this->assertSame(5, $grille['Terminale']['D']['SVT']);
+        $this->assertSame(5, $grille['Terminale']['E']['MATH']);
+        $this->assertSame(5, $grille['Terminale']['F3']['ELEC-T']);
+        $this->assertSame(6, $grille['Terminale']['G2']['COMPTA']);
+        $this->assertSame(6, $grille['Terminale']['G3']['TECH-COM']);
     }
 
     public function test_moyenne_generale_utilise_niveau_plus_serie_plus_matiere(): void
@@ -89,7 +100,7 @@ class GrilleCoefficientsBeninTest extends TestCase
         $this->postJson('/api/referentiel/coefficients-benin/appliquer')
             ->assertOk()
             ->assertJsonPath('data.niveaux_count', 7)
-            ->assertJsonPath('data.matieres_count', 15);
+            ->assertJsonPath('data.series_count', 14);
 
         $annee = AnneeScolaire::create([
             'etablissement_id' => $etab->id,

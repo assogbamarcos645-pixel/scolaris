@@ -85,7 +85,7 @@ export const ClassesPage: React.FC = () => {
   };
 
   const handleAppliquerGrilleBenin = async () => {
-    if (!window.confirm('Appliquer la grille officielle des coefficients du Bénin (Arrêté MESTFP 2024 : 6ème à Terminale, séries A1/A2/B/C/D) à votre établissement ?')) {
+    if (!window.confirm('Appliquer la grille officielle des coefficients du Bénin (6ème à Terminale, 14 séries : A1, A2, B, C, D, E, F1 à F4, EA, G1 à G3) à votre établissement ?')) {
       return;
     }
     setIsApplyingGrille(true);
@@ -93,7 +93,7 @@ export const ClassesPage: React.FC = () => {
       const res = await directeurService.appliquerGrilleBenin2024();
       const stats = res?.data;
       success(
-        `Grille officielle Bénin 2024 appliquée (${stats?.niveaux_count || 7} niveaux, ${stats?.matieres_count || 15} matières, ${stats?.coefficients_count || 0} coefficients).`
+        `Grille officielle Bénin appliquée (${stats?.niveaux_count || 7} niveaux, ${stats?.series_count || 14} séries, ${stats?.matieres_count || 29} matières, ${stats?.coefficients_count || 0} coefficients).`
       );
       queryClient.invalidateQueries({ queryKey: ['matieres'] });
       queryClient.invalidateQueries({ queryKey: ['classes'] });
@@ -110,7 +110,7 @@ export const ClassesPage: React.FC = () => {
         <div>
           <h2 className="text-xl font-bold text-slate-900 tracking-tight">Classes, Enseignants & Affectations</h2>
           <p className="text-xs text-slate-500 mt-1">
-            Gestion des structures pédagogiques, séries (A1, A2, B, C, D) et coefficients officiels MESTFP 2024.
+            Structures pédagogiques, 14 séries (A1, A2, B, C, D, E, F1–F4, EA, G1–G3) et coefficients officiels MESTFP 2024.
           </p>
         </div>
         <Button

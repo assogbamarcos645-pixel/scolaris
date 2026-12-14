@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Classe;
+use App\Services\GrilleCoefficientsBeninService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -43,7 +44,7 @@ class UpdateClasseRequest extends FormRequest
                 Rule::exists('niveaux', 'id')
                     ->where(fn ($query) => $query->where('etablissement_id', $etablissementId)),
             ],
-            'serie' => ['nullable', 'string', Rule::in(['A1', 'A2', 'B', 'C', 'D'])],
+            'serie' => ['nullable', 'string', Rule::in(GrilleCoefficientsBeninService::SERIES_SECOND_CYCLE)],
             'libelle' => [
                 'sometimes',
                 'required',

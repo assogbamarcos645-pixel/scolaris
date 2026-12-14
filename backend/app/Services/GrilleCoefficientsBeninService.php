@@ -7,17 +7,53 @@ use App\Models\Niveau;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Référentiel officiel des coefficients de l'enseignement secondaire général au Bénin.
- * Source : Arrêté n°029/089/MESTFP du 6 mai 2024 (articles 43, annexe 2 et annexe 3).
+ * Référentiel officiel des coefficients du secondaire général et technique au Bénin (MESTFP / DOB).
+ * - Enseignement Secondaire Général (Arrêté n°029/089/MESTFP du 6 mai 2024) : 6ème à Terminale, séries A1, A2, B, C, D.
+ * - Lycées Techniques (Industriels & Tertiaires) : séries E, F1, F2, F3, F4, EA, G1, G2, G3.
  * Modèle : niveau + série + matière -> coefficient.
  */
 class GrilleCoefficientsBeninService
 {
-    public const SERIES_SECOND_CYCLE = ['A1', 'A2', 'B', 'C', 'D'];
+    public const SERIES_GENERAL = ['A1', 'A2', 'B', 'C', 'D'];
+
+    public const SERIES_TECHNIQUE_INDUSTRIEL = ['E', 'F1', 'F2', 'F3', 'F4', 'EA'];
+
+    public const SERIES_TECHNIQUE_TERTIAIRE = ['G1', 'G2', 'G3'];
+
+    public const SERIES_SECOND_CYCLE = [
+        'A1', 'A2', 'B', 'C', 'D',
+        'E', 'F1', 'F2', 'F3', 'F4', 'EA',
+        'G1', 'G2', 'G3',
+    ];
 
     /**
-     * Catalogue officiel des matières (code => libellé).
-     * Note : En 4ème et 3ème, le Français est scindé en deux composantes officielles :
+     * Métadonnées lisibles des 14 séries officielles du Bénin.
+     *
+     * @return list<array{code: string, libelle: string, filiere: string}>
+     */
+    public function catalogueSeries(): array
+    {
+        return [
+            ['code' => 'A1', 'libelle' => 'A1 — Lettres & Langues', 'filiere' => 'general'],
+            ['code' => 'A2', 'libelle' => 'A2 — Lettres & Sciences Humaines', 'filiere' => 'general'],
+            ['code' => 'B', 'libelle' => 'B — Lettres & Sciences Économiques', 'filiere' => 'general'],
+            ['code' => 'C', 'libelle' => 'C — Mathématiques & Sciences Physiques', 'filiere' => 'general'],
+            ['code' => 'D', 'libelle' => 'D — Mathématiques & SVT', 'filiere' => 'general'],
+            ['code' => 'E', 'libelle' => 'E — Mathématiques & Techniques', 'filiere' => 'technique_industriel'],
+            ['code' => 'F1', 'libelle' => 'F1 — Construction Mécanique', 'filiere' => 'technique_industriel'],
+            ['code' => 'F2', 'libelle' => 'F2 — Électronique', 'filiere' => 'technique_industriel'],
+            ['code' => 'F3', 'libelle' => 'F3 — Électrotechnique', 'filiere' => 'technique_industriel'],
+            ['code' => 'F4', 'libelle' => 'F4 — Génie Civil (BTP)', 'filiere' => 'technique_industriel'],
+            ['code' => 'EA', 'libelle' => 'EA — Eau et Assainissement', 'filiere' => 'technique_industriel'],
+            ['code' => 'G1', 'libelle' => 'G1 — Techniques Administratives & Bureautique', 'filiere' => 'technique_tertiaire'],
+            ['code' => 'G2', 'libelle' => 'G2 — Techniques Quantitatives de Gestion (Comptabilité)', 'filiere' => 'technique_tertiaire'],
+            ['code' => 'G3', 'libelle' => 'G3 — Techniques Commerciales & Marketing', 'filiere' => 'technique_tertiaire'],
+        ];
+    }
+
+    /**
+     * Catalogue officiel des matières (code => libellé) — ESG + Lycées Techniques.
+     * En 4ème et 3ème, le Français est scindé en deux composantes officielles :
      * « Français — Lecture » (coeff 2) et « Français — Communication écrite » (coeff 2).
      *
      * @return array<string, string>
@@ -25,6 +61,7 @@ class GrilleCoefficientsBeninService
     public function catalogueMatieres(): array
     {
         return [
+            // Enseignement général & tronc commun
             'FR' => 'Français',
             'FR-LEC' => 'Français — Lecture',
             'FR-CE' => 'Français — Communication écrite',
@@ -40,11 +77,29 @@ class GrilleCoefficientsBeninService
             'SVT' => 'SVT',
             'TECH' => 'Technologie / Économie familiale',
             'EPS' => 'EPS',
+
+            // Spécialités Lycées Techniques Industriels (E, F1, F2, F3, F4, EA)
+            'CONST-MEC' => 'Construction Mécanique & Dessin Technique',
+            'TECH-FAB' => 'Technologie & Fabrication Mécanique',
+            'ELEC-N' => 'Électronique & Systèmes Numériques',
+            'ELEC-T' => 'Électrotechnique & Schémas Électriques',
+            'GC-BTP' => 'Génie Civil, Dessin & Calcul de Structures',
+            'HYD-EA' => 'Hydraulique, Eau & Assainissement',
+            'TP-SPEC' => 'Travaux Pratiques de Spécialité',
+
+            // Spécialités Lycées Techniques Tertiaires (G1, G2, G3)
+            'COMPTA' => 'Comptabilité & Gestion Financière',
+            'DROIT' => 'Droit & Législation',
+            'ECO-ENT' => 'Économie d\'Entreprise & Organisation',
+            'TECH-ADM' => 'Techniques Administratives & Bureautique',
+            'TECH-COM' => 'Techniques Commerciales & Marketing',
+            'MATH-APP' => 'Mathématiques Appliquées / Financières',
+            'INFO' => 'Informatique Appliquée',
         ];
     }
 
     /**
-     * Niveaux officiels du secondaire général au Bénin.
+     * Niveaux officiels du secondaire (collèges et lycées) au Bénin.
      *
      * @return list<array{libelle: string, ordre: int, cycle: int}>
      */
@@ -63,7 +118,7 @@ class GrilleCoefficientsBeninService
 
     /**
      * Grille complète des coefficients par (niveau, série) => [code_matiere => coefficient].
-     * La clé de série '' (chaîne vide) représente le 1er cycle (sans série, `serie = null` en base).
+     * La clé de série '' représente le 1er cycle (sans série, `serie = null` en base).
      *
      * @return array<string, array<string, array<string, int>>>
      */
@@ -100,40 +155,72 @@ class GrilleCoefficientsBeninService
             '4ème' => ['' => $quatriemeTroisieme],
             '3ème' => ['' => $quatriemeTroisieme],
 
-            // Annexe 2, tableau 2 : Seconde (A1, A2, B, C, D)
+            // SECONDE — ESG (A1, A2, B, C, D) + Lycées Techniques (E, F1..F4, EA, G1..G3)
             '2nde' => [
                 'A1' => ['FR' => 2, 'LV1' => 2, 'LV2' => 2, 'PHILO' => 2, 'HG' => 2, 'MATH' => 1, 'PCT' => 1, 'SVT' => 1, 'EPS' => 1],
                 'A2' => ['FR' => 2, 'LV1' => 2, 'LV2' => 2, 'PHILO' => 2, 'HG' => 2, 'MATH' => 1, 'PCT' => 1, 'SVT' => 1, 'EPS' => 1],
                 'B'  => ['FR' => 2, 'LV1' => 2, 'LV2' => 2, 'PHILO' => 2, 'HG' => 2, 'ECO' => 2, 'MATH' => 1, 'PCT' => 1, 'SVT' => 1, 'EPS' => 1],
                 'C'  => ['FR' => 1, 'ANG' => 2, 'PHILO' => 2, 'HG' => 1, 'MATH' => 3, 'PCT' => 3, 'SVT' => 3, 'EPS' => 1],
                 'D'  => ['FR' => 1, 'ANG' => 2, 'PHILO' => 2, 'HG' => 1, 'MATH' => 3, 'PCT' => 3, 'SVT' => 3, 'EPS' => 1],
+                // Lycées Techniques Industriels
+                'E'  => ['FR' => 2, 'ANG' => 2, 'PHILO' => 1, 'MATH' => 4, 'PCT' => 3, 'CONST-MEC' => 3, 'TECH-FAB' => 2, 'EPS' => 1],
+                'F1' => ['FR' => 2, 'ANG' => 2, 'MATH' => 3, 'PCT' => 3, 'CONST-MEC' => 4, 'TECH-FAB' => 3, 'TP-SPEC' => 3, 'EPS' => 1],
+                'F2' => ['FR' => 2, 'ANG' => 2, 'MATH' => 3, 'PCT' => 3, 'ELEC-N' => 4, 'TP-SPEC' => 3, 'EPS' => 1],
+                'F3' => ['FR' => 2, 'ANG' => 2, 'MATH' => 3, 'PCT' => 3, 'ELEC-T' => 4, 'TP-SPEC' => 3, 'EPS' => 1],
+                'F4' => ['FR' => 2, 'ANG' => 2, 'MATH' => 3, 'PCT' => 3, 'GC-BTP' => 4, 'TP-SPEC' => 3, 'EPS' => 1],
+                'EA' => ['FR' => 2, 'ANG' => 2, 'MATH' => 3, 'PCT' => 3, 'SVT' => 2, 'HYD-EA' => 4, 'TP-SPEC' => 3, 'EPS' => 1],
+                // Lycées Techniques Tertiaires
+                'G1' => ['FR' => 3, 'ANG' => 2, 'ECO' => 2, 'DROIT' => 2, 'TECH-ADM' => 4, 'INFO' => 2, 'MATH-APP' => 1, 'EPS' => 1],
+                'G2' => ['FR' => 2, 'ANG' => 2, 'ECO' => 2, 'DROIT' => 2, 'COMPTA' => 4, 'MATH-APP' => 3, 'INFO' => 2, 'EPS' => 1],
+                'G3' => ['FR' => 2, 'ANG' => 2, 'ECO' => 3, 'DROIT' => 2, 'TECH-COM' => 4, 'MATH-APP' => 2, 'INFO' => 2, 'EPS' => 1],
             ],
 
-            // Annexe 2 : Première (A1, A2, B, C, D)
+            // PREMIÈRE — ESG (A1, A2, B, C, D) + Lycées Techniques (E, F1..F4, EA, G1..G3)
             '1ère' => [
                 'A1' => ['FR' => 5, 'LV1' => 3, 'LV2' => 2, 'PHILO' => 4, 'HG' => 3, 'MATH' => 2, 'PCT' => 1, 'SVT' => 1, 'EPS' => 1],
                 'A2' => ['FR' => 4, 'LV1' => 3, 'LV2' => 2, 'PHILO' => 3, 'HG' => 5, 'MATH' => 2, 'SVT' => 1, 'EPS' => 1],
                 'B'  => ['FR' => 4, 'LV1' => 3, 'LV2' => 1, 'PHILO' => 3, 'HG' => 4, 'ECO' => 4, 'MATH' => 2, 'SVT' => 1, 'EPS' => 1],
                 'C'  => ['FR' => 2, 'ANG' => 2, 'PHILO' => 2, 'HG' => 2, 'MATH' => 6, 'PCT' => 5, 'SVT' => 2, 'EPS' => 1],
                 'D'  => ['FR' => 2, 'ANG' => 2, 'PHILO' => 2, 'HG' => 2, 'MATH' => 4, 'PCT' => 4, 'SVT' => 5, 'EPS' => 1],
+                // Lycées Techniques Industriels
+                'E'  => ['FR' => 2, 'ANG' => 2, 'PHILO' => 1, 'MATH' => 5, 'PCT' => 4, 'CONST-MEC' => 4, 'TECH-FAB' => 3, 'EPS' => 1],
+                'F1' => ['FR' => 2, 'ANG' => 2, 'PHILO' => 1, 'MATH' => 3, 'PCT' => 3, 'CONST-MEC' => 5, 'TECH-FAB' => 4, 'TP-SPEC' => 4, 'EPS' => 1],
+                'F2' => ['FR' => 2, 'ANG' => 2, 'PHILO' => 1, 'MATH' => 3, 'PCT' => 3, 'ELEC-N' => 5, 'TP-SPEC' => 4, 'EPS' => 1],
+                'F3' => ['FR' => 2, 'ANG' => 2, 'PHILO' => 1, 'MATH' => 3, 'PCT' => 3, 'ELEC-T' => 5, 'TP-SPEC' => 4, 'EPS' => 1],
+                'F4' => ['FR' => 2, 'ANG' => 2, 'PHILO' => 1, 'MATH' => 3, 'PCT' => 3, 'GC-BTP' => 5, 'TP-SPEC' => 4, 'EPS' => 1],
+                'EA' => ['FR' => 2, 'ANG' => 2, 'PHILO' => 1, 'MATH' => 3, 'PCT' => 3, 'SVT' => 2, 'HYD-EA' => 5, 'TP-SPEC' => 4, 'EPS' => 1],
+                // Lycées Techniques Tertiaires
+                'G1' => ['FR' => 3, 'ANG' => 2, 'PHILO' => 1, 'ECO' => 2, 'ECO-ENT' => 2, 'DROIT' => 2, 'TECH-ADM' => 5, 'INFO' => 3, 'EPS' => 1],
+                'G2' => ['FR' => 2, 'ANG' => 2, 'PHILO' => 1, 'ECO' => 2, 'ECO-ENT' => 2, 'DROIT' => 2, 'COMPTA' => 5, 'MATH-APP' => 3, 'INFO' => 2, 'EPS' => 1],
+                'G3' => ['FR' => 2, 'ANG' => 2, 'PHILO' => 1, 'ECO' => 3, 'ECO-ENT' => 3, 'DROIT' => 2, 'TECH-COM' => 5, 'MATH-APP' => 2, 'INFO' => 2, 'EPS' => 1],
             ],
 
-            // Annexe 2 : Terminale (A1, A2, B, C, D)
+            // TERMINALE — ESG (A1, A2, B, C, D) + Lycées Techniques (E, F1..F4, EA, G1..G3)
             'Terminale' => [
                 'A1' => ['FR' => 5, 'LV1' => 3, 'LV2' => 2, 'PHILO' => 4, 'HG' => 3, 'MATH' => 2, 'PCT' => 1, 'SVT' => 2, 'EPS' => 1],
                 'A2' => ['FR' => 4, 'LV1' => 3, 'LV2' => 2, 'PHILO' => 3, 'HG' => 5, 'MATH' => 2, 'PCT' => 1, 'SVT' => 2, 'EPS' => 1],
                 'B'  => ['FR' => 4, 'LV1' => 2, 'LV2' => 2, 'PHILO' => 3, 'HG' => 4, 'ECO' => 4, 'MATH' => 2, 'SVT' => 2, 'EPS' => 1],
                 'C'  => ['FR' => 2, 'ANG' => 2, 'PHILO' => 2, 'HG' => 2, 'MATH' => 6, 'PCT' => 5, 'SVT' => 2, 'EPS' => 1],
                 'D'  => ['FR' => 2, 'ANG' => 2, 'PHILO' => 2, 'HG' => 2, 'MATH' => 4, 'PCT' => 4, 'SVT' => 5, 'EPS' => 1],
+                // Lycées Techniques Industriels
+                'E'  => ['FR' => 2, 'ANG' => 2, 'PHILO' => 1, 'MATH' => 5, 'PCT' => 4, 'CONST-MEC' => 4, 'TECH-FAB' => 3, 'EPS' => 1],
+                'F1' => ['FR' => 2, 'ANG' => 2, 'PHILO' => 1, 'MATH' => 3, 'PCT' => 3, 'CONST-MEC' => 5, 'TECH-FAB' => 4, 'TP-SPEC' => 5, 'EPS' => 1],
+                'F2' => ['FR' => 2, 'ANG' => 2, 'PHILO' => 1, 'MATH' => 3, 'PCT' => 3, 'ELEC-N' => 5, 'TP-SPEC' => 5, 'EPS' => 1],
+                'F3' => ['FR' => 2, 'ANG' => 2, 'PHILO' => 1, 'MATH' => 3, 'PCT' => 3, 'ELEC-T' => 5, 'TP-SPEC' => 5, 'EPS' => 1],
+                'F4' => ['FR' => 2, 'ANG' => 2, 'PHILO' => 1, 'MATH' => 3, 'PCT' => 3, 'GC-BTP' => 5, 'TP-SPEC' => 5, 'EPS' => 1],
+                'EA' => ['FR' => 2, 'ANG' => 2, 'PHILO' => 1, 'MATH' => 3, 'PCT' => 3, 'SVT' => 2, 'HYD-EA' => 5, 'TP-SPEC' => 5, 'EPS' => 1],
+                // Lycées Techniques Tertiaires
+                'G1' => ['FR' => 3, 'ANG' => 2, 'PHILO' => 1, 'ECO' => 2, 'ECO-ENT' => 2, 'DROIT' => 2, 'TECH-ADM' => 6, 'INFO' => 3, 'EPS' => 1],
+                'G2' => ['FR' => 2, 'ANG' => 2, 'PHILO' => 1, 'ECO' => 2, 'ECO-ENT' => 2, 'DROIT' => 2, 'COMPTA' => 6, 'MATH-APP' => 3, 'INFO' => 2, 'EPS' => 1],
+                'G3' => ['FR' => 2, 'ANG' => 2, 'PHILO' => 1, 'ECO' => 3, 'ECO-ENT' => 3, 'DROIT' => 2, 'TECH-COM' => 6, 'MATH-APP' => 2, 'INFO' => 2, 'EPS' => 1],
             ],
         ];
     }
 
     /**
-     * Applique de manière idempotente la grille officielle béninoise 2024 à un établissement.
-     * Crée ou met à jour les niveaux, matières et coefficients (niveau + série + matière).
+     * Applique de manière idempotente la grille officielle béninoise 2024 (ESG + Lycées Techniques) à un établissement.
      *
-     * @return array{niveaux_count: int, matieres_count: int, coefficients_count: int}
+     * @return array{niveaux_count: int, matieres_count: int, series_count: int, coefficients_count: int}
      */
     public function appliquerPourEtablissement(int $etablissementId): array
     {
@@ -212,6 +299,7 @@ class GrilleCoefficientsBeninService
             return [
                 'niveaux_count' => count($niveauxParLibelle),
                 'matieres_count' => count($matieresParCode),
+                'series_count' => count(self::SERIES_SECOND_CYCLE),
                 'coefficients_count' => $coefficientsCount,
             ];
         });

@@ -20,9 +20,9 @@ class ReferentielBeninController extends Controller
     public function index(): JsonResponse
     {
         return response()->json([
-            'reference' => 'Arrêté n°029/089/MESTFP du 6 mai 2024 — Enseignement Secondaire Général (République du Bénin)',
+            'reference' => 'Arrêté n°029/089/MESTFP du 6 mai 2024 & Lycées Techniques (République du Bénin)',
             'formule' => 'Moyenne générale = Σ(moyenne de la matière × coefficient) ÷ Σ(coefficients)',
-            'series' => GrilleCoefficientsBeninService::SERIES_SECOND_CYCLE,
+            'series' => $this->grilleService->catalogueSeries(),
             'matieres' => $this->grilleService->catalogueMatieres(),
             'niveaux' => $this->grilleService->catalogueNiveaux(),
             'grille' => $this->grilleService->grilleOfficielle(),
