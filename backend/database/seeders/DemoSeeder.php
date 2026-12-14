@@ -45,32 +45,42 @@ class DemoSeeder extends Seeder
      */
     public function run(): void
     {
-        $adminPassword = env('DEMO_ADMIN_PASSWORD');
-        $directeurPassword = env('DEMO_DIRECTEUR_PASSWORD');
-        $enseignantPassword = env('DEMO_ENSEIGNANT_PASSWORD');
-        $parentPassword = env('DEMO_PARENT_PASSWORD');
+        $adminPasswordEnv = env('DEMO_ADMIN_PASSWORD');
+        $directeurPasswordEnv = env('DEMO_DIRECTEUR_PASSWORD');
+        $enseignantPasswordEnv = env('DEMO_ENSEIGNANT_PASSWORD');
+        $parentPasswordEnv = env('DEMO_PARENT_PASSWORD');
 
-        if (! $adminPassword) {
-            $adminPassword = Str::random(16);
+        $adminPassword = $adminPasswordEnv ?: Str::random(16);
+        $directeurPassword = $directeurPasswordEnv ?: Str::random(16);
+        $enseignantPassword = $enseignantPasswordEnv ?: Str::random(16);
+        $parentPassword = $parentPasswordEnv ?: Str::random(16);
+
+        if (! $adminPasswordEnv) {
             $this->command?->info("Mot de passe Admin genere aleatoirement : {$adminPassword}");
         }
 
-        if (! $directeurPassword) {
-            $directeurPassword = Str::random(16);
+        if (! $directeurPasswordEnv) {
             $this->command?->info("Mot de passe Directeur genere aleatoirement : {$directeurPassword}");
         }
 
-        if (! $enseignantPassword) {
-            $enseignantPassword = Str::random(16);
+        if (! $enseignantPasswordEnv) {
             $this->command?->info("Mot de passe Enseignant genere aleatoirement : {$enseignantPassword}");
         }
 
-        if (! $parentPassword) {
-            $parentPassword = Str::random(16);
+        if (! $parentPasswordEnv) {
             $this->command?->info("Mot de passe Parent genere aleatoirement : {$parentPassword}");
         }
 
-        DB::transaction(function () use ($adminPassword, $directeurPassword, $enseignantPassword, $parentPassword) {
+        DB::transaction(function () use (
+            $adminPassword,
+            $directeurPassword,
+            $enseignantPassword,
+            $parentPassword,
+            $adminPasswordEnv,
+            $directeurPasswordEnv,
+            $enseignantPasswordEnv,
+            $parentPasswordEnv
+        ) {
             // 1. Etablissement fictif
             $etablissement = Etablissement::firstOrCreate(
                 ['code' => 'DEMO-LYCEE'],
@@ -88,7 +98,7 @@ class DemoSeeder extends Seeder
             );
 
             // 2. Utilisateur Administrateur Global
-            User::firstOrCreate(
+            $adminUser = User::firstOrCreate(
                 ['email' => 'admin.demo@scolaris.test'],
                 [
                     'name' => 'Super Admin Demo',
@@ -97,6 +107,9 @@ class DemoSeeder extends Seeder
                     'actif' => true,
                 ]
             );
+            if ($adminPasswordEnv) {
+                $adminUser->update(['password' => $adminPassword, 'actif' => true]);
+            }
 
             // 3. Utilisateur Directeur d'etablissement
             $directeurUser = User::firstOrCreate(
@@ -109,6 +122,9 @@ class DemoSeeder extends Seeder
                     'actif' => true,
                 ]
             );
+            if ($directeurPasswordEnv) {
+                $directeurUser->update(['password' => $directeurPassword, 'actif' => true]);
+            }
 
             // 4. Annee Scolaire courante
             $anneeCourante = AnneeScolaire::withoutGlobalScopes()->firstOrCreate(
@@ -198,6 +214,9 @@ class DemoSeeder extends Seeder
                     'actif' => true,
                 ]
             );
+            if ($enseignantPasswordEnv) {
+                $enseignantUser->update(['password' => $enseignantPassword, 'actif' => true]);
+            }
 
             $enseignant = Enseignant::withoutGlobalScopes()->firstOrCreate(
                 ['user_id' => $enseignantUser->id],
@@ -237,6 +256,9 @@ class DemoSeeder extends Seeder
                     'actif' => true,
                 ]
             );
+            if ($parentPasswordEnv) {
+                $parentUser->update(['password' => $parentPassword, 'actif' => true]);
+            }
 
             $parent = ParentEleve::withoutGlobalScopes()->firstOrCreate(
                 ['user_id' => $parentUser->id],
