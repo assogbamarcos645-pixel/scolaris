@@ -5,6 +5,7 @@ import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './components/ui/Toast';
 import { RequireRole, RequirePermission, RoleRedirect } from './components/auth/RequireRole';
 import { AppLayout } from './components/layout/AppLayout';
+import { PublicLayout } from './components/layout/PublicLayout';
 import { Spinner } from './components/ui/Spinner';
 import { ROLES_ENCADREMENT } from './types';
 
@@ -83,6 +84,24 @@ const ParentNotificationsPage = lazy(() =>
 const VerifierDocumentPage = lazy(() =>
   import('./pages/public/VerifierDocumentPage').then((m) => ({ default: m.VerifierDocumentPage }))
 );
+const AccueilPage = lazy(() =>
+  import('./pages/public/AccueilPage').then((m) => ({ default: m.AccueilPage }))
+);
+const AProposPage = lazy(() =>
+  import('./pages/public/AProposPage').then((m) => ({ default: m.AProposPage }))
+);
+const FonctionnalitesPage = lazy(() =>
+  import('./pages/public/FonctionnalitesPage').then((m) => ({ default: m.FonctionnalitesPage }))
+);
+const TarifsPage = lazy(() =>
+  import('./pages/public/TarifsPage').then((m) => ({ default: m.TarifsPage }))
+);
+const ContactPage = lazy(() =>
+  import('./pages/public/ContactPage').then((m) => ({ default: m.ContactPage }))
+);
+const FaqPage = lazy(() =>
+  import('./pages/public/FaqPage').then((m) => ({ default: m.FaqPage }))
+);
 const SecuritePage = lazy(() =>
   import('./pages/SecuritePage').then((m) => ({ default: m.SecuritePage }))
 );
@@ -114,11 +133,21 @@ export const App: React.FC = () => {
           <BrowserRouter>
             <Suspense fallback={<PageLoader />}>
               <Routes>
+                {/* Site public vitrine Scolaris */}
+                <Route element={<PublicLayout />}>
+                  <Route path="/" element={<AccueilPage />} />
+                  <Route path="/a-propos" element={<AProposPage />} />
+                  <Route path="/fonctionnalites" element={<FonctionnalitesPage />} />
+                  <Route path="/tarifs" element={<TarifsPage />} />
+                  <Route path="/contact" element={<ContactPage />} />
+                  <Route path="/faq" element={<FaqPage />} />
+                </Route>
+
                 {/* Route publique de connexion */}
                 <Route path="/connexion" element={<ConnexionPage />} />
 
-                {/* Redirection dynamique par rôle pour la racine */}
-                <Route path="/" element={<RoleRedirect />} />
+                {/* Redirection dynamique par rôle vers l'espace connecté */}
+                <Route path="/espace" element={<RoleRedirect />} />
 
                 {/* Pages d'erreur */}
                 <Route path="/403" element={<Page403 />} />
