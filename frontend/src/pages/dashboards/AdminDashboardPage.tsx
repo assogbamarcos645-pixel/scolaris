@@ -1,43 +1,174 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
+import { HeroBanner, FuturisticKpiTile } from '../../components/dashboard/DashboardWidgets';
 import { useAuth } from '../../context/AuthContext';
-import { ShieldCheck, Server, Database } from 'lucide-react';
+import { adminService } from '../../services/adminService';
+import {
+  ShieldCheck,
+  Server,
+  Database,
+  Building2,
+  Users,
+  ArrowRight,
+  Lock,
+  LayoutDashboard,
+} from 'lucide-react';
 
 export const AdminDashboardPage: React.FC = () => {
   const { user } = useAuth();
+  const [totalEtablissements, setTotalEtablissements] = useState<number | string>('—');
+  const [totalPersonnel, setTotalPersonnel] = useState<number | string>('—');
+
+  useEffect(() => {
+    let mounted = true;
+    adminService
+      .getEtablissements(1)
+      .then((res) => {
+        if (!mounted) return;
+        const count = res?.total ?? res?.meta?.total ?? (Array.isArray(res?.data) ? res.data.length : 0);
+        setTotalEtablissements(count);
+      })
+      .catch(() => {});
+
+    adminService
+      .getPersonnel({ page: 1 })
+      .then((res) => {
+        if (!mounted) return;
+        const count = res?.total ?? res?.meta?.total ?? (Array.isArray(res?.data) ? res.data.length : 0);
+        setTotalPersonnel(count);
+      })
+      .catch(() => {});
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900 tracking-tight">Panneau d'Administration</h2>
-          <p className="text-xs text-slate-500 mt-1">
-            Supervision globale de la plateforme multi-établissements Scolaris.
-          </p>
-        </div>
-        <Badge variant="info">Espace Administrateur Système</Badge>
+      <HeroBanner
+        badge="Espace Administrateur Système"
+        title="Panneau d'Administration"
+        subtitle="Supervision globale de la plateforme multi-établissements Scolaris, sécurité 2FA et gestion des collèges et lycées."
+        meta={user?.email ? `Session active : ${user.email}` : undefined}
+        actions={
+          <>
+            <Link to="/admin/etablissements">
+              <Button
+                variant="primary"
+                size="sm"
+                className="bg-[#FF6624] hover:bg-[#d94e12] text-white border-none"
+              >
+                <Building2 className="w-3.5 h-3.5" />
+                Gérer les établissements
+              </Button>
+            </Link>
+            <Link to="/directeur/personnel">
+              <Button
+                variant="outline"
+                size="sm"
+                className="bg-white/10 text-white border-white/25 hover:bg-white/20"
+              >
+                <Users className="w-3.5 h-3.5" />
+                Personnel & Rôles
+              </Button>
+            </Link>
+          </>
+        }
+      />
+
+      {/* Grille Bento KPI Admin */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <FuturisticKpiTile
+          label="Établissements"
+          value={totalEtablissements}
+          icon={<Building2 className="w-5 h-5" />}
+          accent="blue"
+          subtext="Collèges & Lycées actifs"
+          action={<Badge variant="info" size="sm">Multi-tenant</Badge>}
+        />
+
+        <FuturisticKpiTile
+          label="Équipes & Comptes"
+          value={totalPersonnel}
+          icon={<Users className="w-5 h-5" />}
+          accent="indigo"
+          subtext="Encadrement & personnel"
+          action={<Badge variant="neutral" size="sm">RBAC</Badge>}
+        />
+
+        <FuturisticKpiTile
+          label="État du Système"
+          value="Opérationnel"
+          icon={<Server className="w-5 h-5" />}
+          accent="emerald"
+          progress={100}
+          subtext="Serveur API Nginx + PHP-FPM"
+        />
+
+        <FuturisticKpiTile
+          label="Base de données"
+          value="PostgreSQL"
+          icon={<Database className="w-5 h-5" />}
+          accent="gold"
+          progress={100}
+          subtext="PostgreSQL multi-tenant actif"
+        />
       </div>
 
+      {/* Cartes d'accès rapide */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <Card title="État du Système">
-          <div className="flex items-center gap-3 text-sm text-emerald-700 font-medium">
-            <Server className="w-5 h-5 text-emerald-600" />
-            <span>Serveur API opérationnel</span>
+        <Card
+          title="Établissements & Insignes"
+          subtitle="Créer un collège/lycée, configurer son logo officiel et ses coordonnées."
+        >
+          <div className="flex items-center justify-between pt-2">
+            <Badge variant="info">Multi-établissements</Badge>
+            <Link
+              to="/admin/etablissements"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#355CF5] hover:text-[#2329A8]"
+            >
+              Ouvrir
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
         </Card>
 
-        <Card title="Base de données">
-          <div className="flex items-center gap-3 text-sm text-slate-700">
-            <Database className="w-5 h-5 text-primary-600" />
-            <span>PostgreSQL multi-tenant actif</span>
+        <Card
+          title="Supervision Direction"
+          subtitle="Consulter les KPIs décisionnels, finances FCFA, bulletins et exports."
+        >
+          <div className="flex items-center justify-between pt-2">
+            <Badge variant="warning">Pilotage</Badge>
+            <Link
+              to="/directeur"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#355CF5] hover:text-[#2329A8]"
+            >
+              Tableau Directeur
+              <LayoutDashboard className="w-3.5 h-3.5" />
+            </Link>
           </div>
         </Card>
 
-        <Card title="Session">
-          <div className="flex items-center gap-3 text-sm text-slate-700">
-            <ShieldCheck className="w-5 h-5 text-blue-600" />
-            <span>Connecté en tant que {user?.email}</span>
+        <Card
+          title="Sécurité & Double Facteur"
+          subtitle="Activer la 2FA TOTP, gérer les codes de secours et réinitialiser les accès."
+        >
+          <div className="flex items-center justify-between pt-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2329A8]">
+              <ShieldCheck className="w-4 h-4 text-[#EE9B29]" />
+              Protection 2FA active
+            </span>
+            <Link
+              to="/admin/securite"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#355CF5] hover:text-[#2329A8]"
+            >
+              Configurer
+              <Lock className="w-3.5 h-3.5" />
+            </Link>
           </div>
         </Card>
       </div>

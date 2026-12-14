@@ -8,6 +8,7 @@ import { Button } from '../../components/ui/Button';
 import { Spinner } from '../../components/ui/Spinner';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { HeroBanner, RadialGauge } from '../../components/dashboard/DashboardWidgets';
 import { formatFCFA, formatDate } from '../../utils/formatters';
 import { downloadBlob } from '../../utils/download';
 import { useToast } from '../../components/ui/Toast';
@@ -17,10 +18,9 @@ import {
   CreditCard,
   Bell,
   Download,
-  AlertCircle,
-  TrendingUp,
   Clock,
   ArrowRight,
+  ClipboardList,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -36,7 +36,6 @@ export const ParentDashboardPage: React.FC = () => {
 
   const enfants: EnfantSummary[] = data?.enfants || [];
 
-  // Sélectionner le premier enfant par défaut
   useEffect(() => {
     if (enfants.length > 0 && selectedEnfantId === null) {
       setSelectedEnfantId(enfants[0].eleve_id);
@@ -69,7 +68,7 @@ export const ParentDashboardPage: React.FC = () => {
   if (isLoading) {
     return (
       <div className="flex justify-center items-center py-24">
-        <Spinner size="lg" />
+        <Spinner size="lg" label="Chargement de l'espace famille..." />
       </div>
     );
   }
@@ -78,7 +77,7 @@ export const ParentDashboardPage: React.FC = () => {
     return (
       <ErrorState
         title="Erreur lors du chargement de l'espace parent"
-        message={(error as any)?.message || 'Impossible de récupérer les informations de vos enfants.'}
+        message={(error as any)?.message || 'Impossible de récupérer les informations de suivi scolaire.'}
         onRetry={() => refetch()}
       />
     );
@@ -88,178 +87,217 @@ export const ParentDashboardPage: React.FC = () => {
     return (
       <EmptyState
         title="Aucun enfant rattaché"
-        description="Votre compte parent n'est actuellement rattaché à aucun élève actif. Veuillez contacter la direction de l'établissement scolaire."
+        description="Votre compte parent n'est actuellement associé à aucun élève inscrit dans cet établissement. Veuillez contacter la direction."
       />
     );
   }
 
-  const dernierBulletin = currentEnfant?.dernier_bulletin;
+  const bulletin = currentEnfant?.dernier_bulletin;
   const absences = currentEnfant?.absences;
   const finances = currentEnfant?.finances;
   const notifications = currentEnfant?.notifications || [];
 
+  const totalDu = finances?.total_du || 0;
+  const totalPaye = finances?.total_paye || 0;
+  const pctPaye = totalDu > 0 ? Math.min(100, Math.round((totalPaye / totalDu) * 100)) : 100;
+
   return (
     <div className="space-y-6">
-      {/* En-tête de bienvenue */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900 tracking-tight">
-            Espace Famille — {data?.parent?.prenoms} {data?.parent?.nom}
-          </h2>
-          <p className="text-xs text-slate-500 mt-1">
-            Suivi scolaire et financier de vos enfants inscrits pour l'année scolaire {data?.annee_scolaire?.libelle || 'en cours'}.
-          </p>
-        </div>
-
-        {data?.notifications_non_lues && data.notifications_non_lues > 0 ? (
+      {/* Bannière Espace Famille */}
+      <HeroBanner
+        badge={data?.periode_courante?.libelle || 'Suivi Scolaire'}
+        title={`Espace Famille — ${data?.parent?.prenoms || ''} ${data?.parent?.nom || ''}`.trim()}
+        subtitle={
+          <span>
+            Année scolaire : <strong className="text-white">{data?.annee_scolaire?.libelle || 'En cours'}</strong>
+            {' · '}Suivi scolaire, bulletins officiels, assiduité et scolarité FCFA.
+          </span>
+        }
+        actions={
           <Link to="/parent/notifications">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
-              <Bell className="w-3.5 h-3.5" />
-              {data.notifications_non_lues} notification(s) non lue(s)
-            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              className="bg-white/10 text-white border-white/25 hover:bg-white/20 relative"
+            >
+              <Bell className="w-3.5 h-3.5 text-[#EE9B29]" />
+              Notifications
+              {(data?.notifications_non_lues || 0) > 0 && (
+                <span className="ml-1 px-1.5 py-0.5 text-[10px] font-bold bg-[#FF6624] text-white rounded-full">
+                  {data?.notifications_non_lues}
+                </span>
+              )}
+            </Button>
           </Link>
-        ) : null}
-      </div>
+        }
+      />
 
-      {/* Sélecteur d'enfant */}
+      {/* Sélecteur multi-enfants */}
       <EnfantSelector
         enfants={enfants}
         selectedEnfantId={selectedEnfantId}
         onSelectEnfant={(id) => setSelectedEnfantId(id)}
       />
 
-      {/* Cartes KPIs spécifiques à l'enfant sélectionné */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        {/* KPI 1 : Dernier Bulletin */}
-        <div className="bg-white border border-slate-200/80 rounded-xl p-5 shadow-sm flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                Dernier Bulletin ({dernierBulletin?.periode || 'En attente'})
-              </span>
-              <FileText className="w-5 h-5 text-primary-600" />
-            </div>
+      {/* 3 Cartes Bento Principaux */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        {/* 1. Dernier Bulletin Publié */}
+        <div className="bg-white border border-[#e5d8d0] hover:border-[#355CF5]/50 rounded-2xl overflow-hidden flex flex-col justify-between transition-colors">
+          <div className="h-1 w-full bg-[#355CF5]" />
+          <div className="p-5 flex-1 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-[11px] font-semibold text-[#5a607a] uppercase tracking-wider">
+                  Dernier Bulletin Publié
+                </span>
+                <FileText className="w-4 h-4 text-[#355CF5]" />
+              </div>
 
-            {dernierBulletin ? (
-              <div className="mt-2 space-y-1">
-                <div className="flex items-baseline gap-2">
-                  <span className={`text-2xl font-black ${
-                    (dernierBulletin.moyenne_generale || 0) >= 10 ? 'text-emerald-700' : 'text-rose-600'
-                  }`}>
-                    {dernierBulletin.moyenne_generale !== null ? `${Number(dernierBulletin.moyenne_generale).toFixed(2)} / 20` : '—'}
-                  </span>
-                  {dernierBulletin.rang && (
-                    <span className="text-xs font-semibold text-slate-500">
-                      Rang : {dernierBulletin.rang}e {dernierBulletin.effectif ? `sur ${dernierBulletin.effectif}` : ''}
-                    </span>
-                  )}
+              {bulletin ? (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-semibold text-[#2329A8]">{bulletin.periode}</p>
+                      <p className="font-display text-2xl font-extrabold text-[#181b2e] mt-0.5">
+                        {bulletin.moyenne_generale !== null
+                          ? `${Number(bulletin.moyenne_generale).toFixed(2)} / 20`
+                          : '—'}
+                      </p>
+                      {bulletin.rang && (
+                        <p className="text-xs text-[#5a607a] mt-0.5">
+                          Rang : <strong className="text-[#2329A8]">{bulletin.rang}e</strong>
+                          {bulletin.effectif ? ` sur ${bulletin.effectif}` : ''}
+                        </p>
+                      )}
+                    </div>
+                    {bulletin.moyenne_generale !== null && (
+                      <RadialGauge
+                        percentage={(Number(bulletin.moyenne_generale) / 20) * 100}
+                        size={68}
+                        strokeWidth={6}
+                        color={Number(bulletin.moyenne_generale) >= 10 ? '#355CF5' : '#FF6624'}
+                        valueText={Number(bulletin.moyenne_generale).toFixed(1)}
+                      />
+                    )}
+                  </div>
+
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => handleDownloadBulletin(bulletin.bulletin_id)}
+                    isLoading={isDownloading}
+                    className="w-full"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Télécharger le PDF
+                  </Button>
                 </div>
-                {dernierBulletin.decision && (
-                  <p className="text-xs text-slate-600 italic">
-                    Mention : « {dernierBulletin.decision} »
-                  </p>
-                )}
-              </div>
-            ) : (
-              <p className="text-xs text-slate-400 mt-2">
-                Aucun bulletin officiel n'a encore été publié pour cet élève.
-              </p>
-            )}
-          </div>
+              ) : (
+                <div className="py-5 text-center text-xs text-[#5a607a]">
+                  Aucun bulletin officiel n'a encore été publié pour le moment.
+                </div>
+              )}
+            </div>
 
-          <div className="pt-4 border-t border-slate-100 mt-4 flex items-center justify-between">
-            <Link
-              to="/parent/bulletins"
-              className="text-xs font-semibold text-primary-600 hover:text-primary-700 inline-flex items-center gap-1"
-            >
-              Tous les bulletins
-              <ArrowRight className="w-3 h-3" />
-            </Link>
-            {dernierBulletin && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => handleDownloadBulletin(dernierBulletin.bulletin_id)}
-                isLoading={isDownloading}
-                className="text-xs"
+            <div className="pt-3 border-t border-[#F2E7E1] mt-4">
+              <Link
+                to="/parent/bulletins"
+                className="text-xs font-semibold text-[#355CF5] hover:text-[#2329A8] inline-flex items-center gap-1"
               >
-                <Download className="w-3 h-3" />
-                PDF
-              </Button>
-            )}
+                Tous les bulletins
+                <ArrowRight className="w-3 h-3" />
+              </Link>
+            </div>
           </div>
         </div>
 
-        {/* KPI 2 : Assiduité & Absences */}
-        <div className="bg-white border border-slate-200/80 rounded-xl p-5 shadow-sm flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                Assiduité (Période courante)
-              </span>
-              <CalendarCheck className="w-5 h-5 text-amber-600" />
+        {/* 2. Assiduité & Retards */}
+        <div className="bg-white border border-[#e5d8d0] hover:border-[#EE9B29]/60 rounded-2xl overflow-hidden flex flex-col justify-between transition-colors">
+          <div className="h-1 w-full bg-[#EE9B29]" />
+          <div className="p-5 flex-1 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-[11px] font-semibold text-[#5a607a] uppercase tracking-wider">
+                  Assiduité & Ponctualité
+                </span>
+                <CalendarCheck className="w-4 h-4 text-[#EE9B29]" />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 mt-2">
+                <div className="p-3 rounded-xl bg-[#F2E7E1]/70 border border-[#e5d4cb]">
+                  <p className="text-[11px] text-[#5a607a]">Absences</p>
+                  <p className="font-display text-2xl font-extrabold text-[#2329A8] mt-0.5">
+                    {absences?.nb_absences || 0}
+                  </p>
+                  <p className="text-[11px] text-[#FF6624] font-semibold mt-0.5">
+                    {absences?.nb_absences_non_justifiees || 0} injustifiée(s)
+                  </p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-[#fff6e5] border border-[#EE9B29]/40">
+                  <p className="text-[11px] text-[#5a607a]">Retards</p>
+                  <p className="font-display text-2xl font-extrabold text-[#9c6006] mt-0.5">
+                    {absences?.nb_retards || 0}
+                  </p>
+                  <p className="text-[11px] text-[#5a607a] mt-0.5">
+                    {absences?.total_heures_minutes_retard || '0min'}
+                  </p>
+                </div>
+              </div>
             </div>
 
-            <div className="mt-2 space-y-2 text-xs">
-              <div className="flex justify-between items-center">
-                <span className="text-slate-600">Absences injustifiées :</span>
-                <span className={`font-bold ${
-                  (absences?.nb_absences_non_justifiees || 0) > 0 ? 'text-rose-600' : 'text-emerald-700'
-                }`}>
-                  {absences?.nb_absences_non_justifiees || 0}
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-slate-600">Absences justifiées :</span>
-                <span className="font-semibold text-slate-800">{absences?.nb_absences_justifiees || 0}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-slate-600">Retards cumulés :</span>
-                <span className="font-semibold text-slate-800">
-                  {absences?.nb_retards || 0} ({absences?.total_heures_minutes_retard || '0h'})
-                </span>
-              </div>
+            <div className="pt-3 border-t border-[#F2E7E1] mt-4">
+              <Link
+                to="/parent/assiduite"
+                className="text-xs font-semibold text-[#355CF5] hover:text-[#2329A8] inline-flex items-center gap-1"
+              >
+                Détail de l'assiduité
+                <ArrowRight className="w-3 h-3" />
+              </Link>
             </div>
-          </div>
-
-          <div className="pt-4 border-t border-slate-100 mt-4">
-            <Link
-              to="/parent/assiduite"
-              className="text-xs font-semibold text-primary-600 hover:text-primary-700 inline-flex items-center gap-1"
-            >
-              Historique des absences
-              <ArrowRight className="w-3 h-3" />
-            </Link>
           </div>
         </div>
 
-        {/* KPI 3 : Frais Scolaires & Reste à Payer */}
-        <div className="bg-white border border-slate-200/80 rounded-xl p-5 shadow-sm flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                Situation Financière
-              </span>
-              <CreditCard className="w-5 h-5 text-emerald-600" />
-            </div>
+        {/* 3. Situation Financière */}
+        <div className="bg-white border border-[#e5d8d0] hover:border-[#FF6624]/50 rounded-2xl overflow-hidden flex flex-col justify-between transition-colors">
+          <div className="h-1 w-full bg-[#FF6624]" />
+          <div className="p-5 flex-1 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-[11px] font-semibold text-[#5a607a] uppercase tracking-wider">
+                  Situation Financière
+                </span>
+                <CreditCard className="w-4 h-4 text-[#FF6624]" />
+              </div>
 
-            <div className="mt-2">
-              <p className="text-xs text-slate-500">Reste à payer</p>
-              <p className={`text-2xl font-black mt-0.5 ${
-                (finances?.total_solde || 0) > 0 ? 'text-rose-600' : 'text-emerald-700'
-              }`}>
+              <p className="text-xs text-[#5a607a]">Reste à payer</p>
+              <p
+                className={`font-display text-2xl font-extrabold mt-0.5 ${
+                  (finances?.total_solde || 0) > 0 ? 'text-[#FF6624]' : 'text-[#0f8a5f]'
+                }`}
+              >
                 {formatFCFA(finances?.total_solde || 0)}
               </p>
-              <div className="flex items-center justify-between text-xs text-slate-500 mt-2">
-                <span>Déjà réglé : <strong>{formatFCFA(finances?.total_paye || 0)}</strong></span>
-                <Badge variant={finances?.statut === 'a_jour' ? 'success' : 'warning'}>
+
+              <div className="w-full h-1.5 rounded-full bg-[#F2E7E1] overflow-hidden mt-3">
+                <div
+                  className="h-full rounded-full bg-[#355CF5] transition-all duration-500"
+                  style={{ width: `${pctPaye}%` }}
+                />
+              </div>
+
+              <div className="flex items-center justify-between text-xs text-[#5a607a] mt-2">
+                <span>
+                  Déjà réglé : <strong className="text-[#181b2e]">{formatFCFA(totalPaye)}</strong>
+                </span>
+                <Badge variant={finances?.statut === 'a_jour' ? 'success' : 'warning'} size="sm">
                   {finances?.statut === 'a_jour' ? 'À jour' : 'En attente'}
                 </Badge>
               </div>
 
               {finances?.prochaine_echeance && (
-                <div className="mt-3 bg-amber-50 rounded-lg p-2 text-[11px] text-amber-800 border border-amber-200 flex items-center gap-2">
-                  <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                <div className="mt-3 bg-[#fff6e5] rounded-xl p-2.5 text-[11px] text-[#9c6006] border border-[#EE9B29]/45 flex items-center gap-2">
+                  <Clock className="w-3.5 h-3.5 text-[#EE9B29] shrink-0" />
                   <span>
                     Prochaine échéance :{' '}
                     <strong>
@@ -270,48 +308,51 @@ export const ParentDashboardPage: React.FC = () => {
                           0
                       )}
                     </strong>{' '}
-                    le {(finances.prochaine_echeance as any).date_limite || finances.prochaine_echeance.date || '—'}
+                    le{' '}
+                    {(finances.prochaine_echeance as any).date_limite ||
+                      finances.prochaine_echeance.date ||
+                      '—'}
                   </span>
                 </div>
               )}
             </div>
-          </div>
 
-          <div className="pt-4 border-t border-slate-100 mt-4">
-            <Link
-              to="/parent/finances"
-              className="text-xs font-semibold text-primary-600 hover:text-primary-700 inline-flex items-center gap-1"
-            >
-              Échéancier & reçus
-              <ArrowRight className="w-3 h-3" />
-            </Link>
+            <div className="pt-3 border-t border-[#F2E7E1] mt-4">
+              <Link
+                to="/parent/finances"
+                className="text-xs font-semibold text-[#355CF5] hover:text-[#2329A8] inline-flex items-center gap-1"
+              >
+                Échéancier & reçus
+                <ArrowRight className="w-3 h-3" />
+              </Link>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Alertes & Notifications Récentes */}
+      {/* Notifications + Évolution des moyennes */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card
           title="Notifications & Communications"
           subtitle="Dernières alertes envoyées par l'école pour cet enfant."
         >
           {notifications.length === 0 ? (
-            <div className="py-6 text-center text-xs text-slate-400">
+            <div className="py-6 text-center text-xs text-[#5a607a]">
               Aucune notification récente pour {currentEnfant?.prenoms}.
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-[#F2E7E1]">
               {notifications.map((notif) => (
                 <div key={notif.id} className="py-3 flex items-start gap-3 text-xs">
-                  <div className="w-8 h-8 rounded-full bg-primary-50 text-primary-600 flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="w-8 h-8 rounded-xl bg-[#eef2ff] text-[#355CF5] flex items-center justify-center shrink-0 mt-0.5">
                     <Bell className="w-4 h-4" />
                   </div>
                   <div className="flex-1">
-                    <p className="font-semibold text-slate-800">{notif.message}</p>
-                    <p className="text-[11px] text-slate-400 mt-0.5">{notif.created_at}</p>
+                    <p className="font-semibold text-[#181b2e]">{notif.message}</p>
+                    <p className="text-[11px] text-[#5a607a] mt-0.5">{notif.created_at}</p>
                   </div>
                   {!notif.lu && (
-                    <span className="w-2 h-2 rounded-full bg-primary-600 shrink-0 mt-2" />
+                    <span className="w-2 h-2 rounded-full bg-[#FF6624] shrink-0 mt-2" />
                   )}
                 </div>
               ))}
@@ -319,50 +360,73 @@ export const ParentDashboardPage: React.FC = () => {
           )}
         </Card>
 
-        {/* Évolution académique */}
         <Card
           title="Évolution Périodique des Moyennes"
           subtitle="Progression générale au fil de l'année scolaire."
         >
-          {(!currentEnfant?.evolution_moyennes || currentEnfant.evolution_moyennes.length === 0) ? (
-            <div className="py-6 text-center text-xs text-slate-400">
+          {!currentEnfant?.evolution_moyennes || currentEnfant.evolution_moyennes.length === 0 ? (
+            <div className="py-6 text-center text-xs text-[#5a607a]">
               Les moyennes d'évolution apparaîtront au fur et à mesure des publications périodiques de bulletins.
             </div>
           ) : (
             <div className="space-y-3">
-              {currentEnfant.evolution_moyennes.map((m, idx) => (
-                <div key={idx} className="p-3 bg-slate-50 border border-slate-200/60 rounded-lg flex items-center justify-between">
-                  <div>
-                    <span className="text-xs font-bold text-slate-800">{m.periode}</span>
-                    {m.rang && (
-                      <p className="text-[11px] text-slate-500">Rang : {m.rang}e de la classe</p>
-                    )}
+              {currentEnfant.evolution_moyennes.map((m, idx) => {
+                const pct = Math.min(100, (Number(m.moyenne) / 20) * 100);
+                return (
+                  <div
+                    key={idx}
+                    className="p-3 bg-[#faf6f3] border border-[#e5d8d0] rounded-xl space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <span className="text-xs font-bold text-[#2329A8]">{m.periode}</span>
+                        {m.rang && (
+                          <span className="text-[11px] text-[#5a607a] ml-2">
+                            Rang : {m.rang}e
+                          </span>
+                        )}
+                      </div>
+                      <span
+                        className={`font-display text-base font-extrabold ${
+                          m.moyenne >= 10 ? 'text-[#355CF5]' : 'text-[#FF6624]'
+                        }`}
+                      >
+                        {Number(m.moyenne).toFixed(2)} / 20
+                      </span>
+                    </div>
+                    <div className="w-full h-1.5 rounded-full bg-[#F2E7E1] overflow-hidden">
+                      <div
+                        className={`h-full rounded-full ${
+                          m.moyenne >= 10 ? 'bg-[#355CF5]' : 'bg-[#FF6624]'
+                        }`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
                   </div>
-                  <span className={`text-base font-black ${
-                    m.moyenne >= 10 ? 'text-emerald-700' : 'text-rose-600'
-                  }`}>
-                    {Number(m.moyenne).toFixed(2)} / 20
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </Card>
       </div>
 
-      {/* Faits actuels & Observations partagées par l'établissement */}
+      {/* Faits actuels partagés par l'établissement */}
       <Card
         title="Faits Actuels & Suivi de l'Apprenant"
         subtitle="Observations pédagogiques, félicitations, incidents ou informations de santé partagés par l'établissement."
+        action={<ClipboardList className="w-4 h-4 text-[#355CF5]" />}
       >
         {faitsEnfant.length === 0 ? (
-          <div className="py-5 text-center text-xs text-slate-400">
+          <div className="py-5 text-center text-xs text-[#5a607a]">
             Aucun fait ou observation particulière signalé pour {currentEnfant?.prenoms}.
           </div>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-[#F2E7E1]">
             {faitsEnfant.map((f: any) => (
-              <div key={f.id} className="py-3 flex flex-col sm:flex-row sm:items-start justify-between gap-2 text-xs">
+              <div
+                key={f.id}
+                className="py-3 flex flex-col sm:flex-row sm:items-start justify-between gap-2 text-xs"
+              >
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge
@@ -379,11 +443,11 @@ export const ParentDashboardPage: React.FC = () => {
                     >
                       {f.type}
                     </Badge>
-                    <span className="font-bold text-slate-900">{f.titre}</span>
+                    <span className="font-bold text-[#181b2e]">{f.titre}</span>
                   </div>
-                  <p className="text-slate-600 leading-relaxed">{f.description}</p>
+                  <p className="text-[#5a607a] leading-relaxed">{f.description}</p>
                 </div>
-                <div className="text-[11px] text-slate-400 shrink-0 sm:text-right">
+                <div className="text-[11px] text-[#5a607a] shrink-0 sm:text-right">
                   <div>{formatDate(f.date_fait)}</div>
                   {f.auteur?.name && <div>Par {f.auteur.name}</div>}
                 </div>

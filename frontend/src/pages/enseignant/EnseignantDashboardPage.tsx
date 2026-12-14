@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { enseignantService } from '../../services/enseignantService';
 import { Card } from '../../components/ui/Card';
@@ -7,31 +7,59 @@ import { Button } from '../../components/ui/Button';
 import { Spinner } from '../../components/ui/Spinner';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { HeroBanner, FuturisticKpiTile, RadialGauge } from '../../components/dashboard/DashboardWidgets';
 import {
   BookOpen,
   Award,
   CalendarCheck,
   AlertTriangle,
   RefreshCw,
-  Clock,
   ArrowRight,
   UserCheck,
   FileText,
+  ClipboardCheck,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export const EnseignantDashboardPage: React.FC = () => {
-  const [selectedPeriodeId, setSelectedPeriodeId] = useState<number | undefined>(undefined);
+  const [selectedPeriodeId] = useState<number | undefined>(undefined);
+  const [classeFilter, setClasseFilter] = useState<string>('all');
 
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
     queryKey: ['dashboard-enseignant', selectedPeriodeId],
     queryFn: () => enseignantService.getDashboard(undefined, selectedPeriodeId),
   });
 
+  const {
+    enseignant,
+    annee_scolaire,
+    periode_courante,
+    mes_classes = [],
+    evaluations,
+    moyennes = [],
+    assiduite,
+    professeur_principal = [],
+  } = data || {};
+
+  const filteredMoyennes = useMemo(() => {
+    if (classeFilter === 'all') return moyennes;
+    return moyennes.filter(
+      (m: any) => String(m.classe_id ?? m.classe?.id ?? m.classe_libelle) === classeFilter
+    );
+  }, [moyennes, classeFilter]);
+
+  const moyenneGlobaleProf = useMemo(() => {
+    const valides = moyennes
+      .map((m: any) => m.moyenne_classe)
+      .filter((v: any) => v !== null && v !== undefined && !Number.isNaN(Number(v)));
+    if (valides.length === 0) return null;
+    return valides.reduce((acc: number, v: any) => acc + Number(v), 0) / valides.length;
+  }, [moyennes]);
+
   if (isLoading) {
     return (
       <div className="flex justify-center items-center py-20">
-        <Spinner size="lg" />
+        <Spinner size="lg" label="Chargement de votre espace enseignant..." />
       </div>
     );
   }
@@ -46,143 +74,120 @@ export const EnseignantDashboardPage: React.FC = () => {
     );
   }
 
-  const {
-    enseignant,
-    annee_scolaire,
-    periode_courante,
-    mes_classes = [],
-    evaluations,
-    moyennes = [],
-    assiduite,
-    professeur_principal = [],
-  } = data || {};
+  const totalEvaluations = evaluations?.total || 0;
+  const evalPubliees = evaluations?.par_statut?.publiee || 0;
+  const pctPubliees = totalEvaluations > 0 ? Math.round((evalPubliees / totalEvaluations) * 100) : 0;
 
   return (
     <div className="space-y-6">
-      {/* En-tête */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900 tracking-tight">
-            Espace Enseignant — {enseignant?.prenoms} {enseignant?.nom}
-          </h2>
-          <p className="text-xs text-slate-500 mt-1">
-            Année scolaire : <span className="font-semibold text-slate-700">{annee_scolaire?.libelle || 'En cours'}</span>
-            {periode_courante && (
-              <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-primary-50 text-primary-700 border border-primary-200">
-                {periode_courante.libelle}
-              </span>
-            )}
-            {enseignant?.specialite && (
-              <span className="ml-2 text-slate-400">· Spécialité : {enseignant.specialite}</span>
-            )}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => refetch()}
-            isLoading={isFetching}
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            Actualiser
-          </Button>
-          <Link to="/enseignant/notes">
-            <Button variant="primary" size="sm">
-              <Award className="w-3.5 h-3.5" />
-              Saisie des Notes
+      {/* Bannière Cockpit Enseignant */}
+      <HeroBanner
+        badge={periode_courante?.libelle || 'Espace Pédagogique'}
+        title={`Espace Enseignant — ${enseignant?.prenoms || ''} ${enseignant?.nom || ''}`.trim()}
+        subtitle={
+          <span>
+            Année scolaire : <strong className="text-white">{annee_scolaire?.libelle || 'En cours'}</strong>
+            {enseignant?.specialite ? ` · Spécialité : ${enseignant.specialite}` : ''}
+          </span>
+        }
+        actions={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => refetch()}
+              isLoading={isFetching}
+              className="bg-white/10 text-white border-white/25 hover:bg-white/20"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              Actualiser
             </Button>
-          </Link>
-        </div>
-      </div>
+            <Link to="/enseignant/appel">
+              <Button
+                variant="outline"
+                size="sm"
+                className="bg-white/10 text-white border-white/25 hover:bg-white/20"
+              >
+                <ClipboardCheck className="w-3.5 h-3.5" />
+                Appel de classe
+              </Button>
+            </Link>
+            <Link to="/enseignant/notes">
+              <Button
+                variant="primary"
+                size="sm"
+                className="bg-[#FF6624] hover:bg-[#d94e12] text-white border-none"
+              >
+                <Award className="w-3.5 h-3.5" />
+                Saisie des Notes
+              </Button>
+            </Link>
+          </>
+        }
+      />
 
-      {/* Cartes KPIs rapides */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* KPI 1 : Mes Classes */}
-        <div className="p-4 bg-white border border-slate-200/80 rounded-xl shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-            <BookOpen className="w-6 h-6" />
-          </div>
-          <div>
-            <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Mes Classes / Matières</p>
-            <p className="text-xl font-bold text-slate-900 mt-0.5">{mes_classes.length}</p>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              Affectations actives
-            </p>
-          </div>
-        </div>
-
-        {/* KPI 2 : Évaluations */}
-        <div className="p-4 bg-white border border-slate-200/80 rounded-xl shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-            <FileText className="w-6 h-6" />
-          </div>
-          <div>
-            <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Évaluations</p>
-            <p className="text-xl font-bold text-slate-900 mt-0.5">{evaluations?.total || 0}</p>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              {evaluations?.par_statut?.publiee || 0} publiée(s) · {evaluations?.par_statut?.brouillon || 0} brouillon(s)
-            </p>
-          </div>
-        </div>
-
-        {/* KPI 3 : Saisies incomplètes */}
-        <div className="p-4 bg-white border border-slate-200/80 rounded-xl shadow-sm flex items-center gap-4">
-          <div className={`w-12 h-12 rounded-lg flex items-center justify-center shrink-0 ${
-            (evaluations?.saisie_incomplete?.length || 0) > 0 ? 'bg-amber-50 text-amber-600' : 'bg-slate-50 text-slate-400'
-          }`}>
-            <AlertTriangle className="w-6 h-6" />
-          </div>
-          <div>
-            <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Notes en attente</p>
-            <p className="text-xl font-bold text-slate-900 mt-0.5">
-              {evaluations?.saisie_incomplete?.length || 0}
-            </p>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              Évaluation(s) incomplète(s)
-            </p>
-          </div>
-        </div>
-
-        {/* KPI 4 : Absences récentes (7j) */}
-        <div className="p-4 bg-white border border-slate-200/80 rounded-xl shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-            <CalendarCheck className="w-6 h-6" />
-          </div>
-          <div>
-            <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Absences injustifiées (7j)</p>
-            <p className="text-xl font-bold text-slate-900 mt-0.5">
-              {assiduite?.total_non_justifiees_7j || 0}
-            </p>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              Dans vos classes
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Rôle Professeur Principal (si applicable) */}
+      {/* Bandeau Professeur Principal */}
       {professeur_principal && professeur_principal.length > 0 && (
-        <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-4">
-          <div className="flex items-center gap-2 mb-2">
-            <UserCheck className="w-5 h-5 text-amber-700" />
-            <h3 className="text-sm font-bold text-amber-900">
-              Professeur Principal — {professeur_principal.map((p: any) => p.classe_libelle || p.classe?.libelle).join(', ')}
-            </h3>
+        <div className="bg-[#fff6e5] border border-[#EE9B29]/50 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#EE9B29]/20 text-[#9c6006] flex items-center justify-center shrink-0">
+              <UserCheck className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-[#2329A8]">
+                Professeur Principal —{' '}
+                {professeur_principal.map((p: any) => p.classe_libelle || p.classe?.libelle).join(', ')}
+              </h3>
+              <p className="text-xs text-[#5a607a] mt-0.5">
+                Coordination pédagogique, suivi de l'assiduité globale et validation des bulletins de votre classe.
+              </p>
+            </div>
           </div>
-          <p className="text-xs text-amber-800 leading-relaxed">
-            Vous êtes désigné professeur principal pour cette année. Vous assurez la coordination pédagogique, le suivi de l'assiduité globale et le contrôle des bulletins de notes.
-          </p>
+          <Badge variant="warning">Titulaire de classe</Badge>
         </div>
       )}
 
-      {/* Mes classes & Moyennes */}
+      {/* Grille Bento KPI */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <FuturisticKpiTile
+          label="Mes Classes / Matières"
+          value={mes_classes.length}
+          icon={<BookOpen className="w-5 h-5" />}
+          accent="blue"
+          subtext="Affectations actives cette année"
+        />
+
+        <FuturisticKpiTile
+          label="Évaluations"
+          value={totalEvaluations}
+          icon={<FileText className="w-5 h-5" />}
+          accent="indigo"
+          progress={pctPubliees}
+          subtext={`${evalPubliees} publiée(s) · ${evaluations?.par_statut?.brouillon || 0} brouillon(s)`}
+        />
+
+        <FuturisticKpiTile
+          label="Notes en attente"
+          value={evaluations?.saisie_incomplete?.length || 0}
+          icon={<AlertTriangle className="w-5 h-5" />}
+          accent="gold"
+          subtext="Évaluation(s) incomplète(s)"
+        />
+
+        <FuturisticKpiTile
+          label="Absences injustifiées (7j)"
+          value={assiduite?.total_non_justifiees_7j || 0}
+          icon={<CalendarCheck className="w-5 h-5" />}
+          accent="orange"
+          subtext="Signalées dans vos classes"
+        />
+      </div>
+
+      {/* Mes Classes + Performance par classe */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Mes Classes */}
         <Card
           title="Mes Classes et Matières Affectées"
-          subtitle="Liste des cours dispensés pour l'année en cours."
+          subtitle="Accès rapide à l'appel et au suivi de vos classes."
         >
           {mes_classes.length === 0 ? (
             <EmptyState
@@ -190,39 +195,40 @@ export const EnseignantDashboardPage: React.FC = () => {
               description="Vous n'avez pas encore d'affectation de classe ou matière pour l'année courante."
             />
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-[#F2E7E1]">
               {mes_classes.map((item: any, idx: number) => {
                 const classeId = item.classe_id ?? item.classe?.id;
                 const classeLibelle = item.classe_libelle ?? item.classe?.libelle;
-                const matieresStr = Array.isArray(item.matieres) && item.matieres.length > 0
-                  ? item.matieres.map((m: any) => `${m.libelle} (${m.code})`).join(', ')
-                  : item.matiere
+                const matieresStr =
+                  Array.isArray(item.matieres) && item.matieres.length > 0
+                    ? item.matieres.map((m: any) => `${m.libelle} (${m.code})`).join(', ')
+                    : item.matiere
                     ? `${item.matiere.libelle} (${item.matiere.code})`
                     : '—';
                 return (
-                  <div key={classeId ?? idx} className="py-3 flex items-center justify-between">
-                    <div>
+                  <div key={classeId ?? idx} className="py-3.5 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-semibold text-slate-800">
+                        <span className="font-display text-sm font-bold text-[#2329A8]">
                           {classeLibelle}
                         </span>
                         {item.est_professeur_principal && (
-                          <Badge variant="warning">Professeur Principal</Badge>
+                          <Badge variant="warning" size="sm">PP</Badge>
                         )}
                       </div>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        Matière(s) : <span className="font-medium text-slate-700">{matieresStr}</span>
+                      <p className="text-xs text-[#5a607a] mt-0.5 truncate">
+                        Matière(s) : <span className="font-medium text-[#181b2e]">{matieresStr}</span>
                       </p>
                     </div>
-                    <div className="flex items-center gap-3">
-                      <span className="text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-md">
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      <span className="text-xs font-semibold text-[#2329A8] bg-[#F2E7E1] px-2.5 py-1 rounded-lg">
                         {item.effectif || 0} élève(s)
                       </span>
                       <Link
                         to={`/enseignant/appel?classe_id=${classeId ?? ''}`}
-                        className="text-xs text-primary-600 hover:text-primary-700 font-medium inline-flex items-center gap-1"
+                        className="text-xs text-[#355CF5] hover:text-[#2329A8] font-semibold inline-flex items-center gap-1"
                       >
-                        Faire l'appel
+                        Appel
                         <ArrowRight className="w-3 h-3" />
                       </Link>
                     </div>
@@ -233,76 +239,135 @@ export const EnseignantDashboardPage: React.FC = () => {
           )}
         </Card>
 
-        {/* Moyennes de classe */}
         <Card
           title="Moyennes & Taux de Réussite"
           subtitle="Performance académique sur la période courante."
+          action={
+            mes_classes.length > 1 ? (
+              <select
+                value={classeFilter}
+                onChange={(e) => setClasseFilter(e.target.value)}
+                className="text-xs px-2.5 py-1.5 rounded-lg border border-[#dccbc2] bg-white text-[#181b2e]"
+              >
+                <option value="all">Toutes mes classes</option>
+                {mes_classes.map((c: any, i: number) => {
+                  const id = String(c.classe_id ?? c.classe?.id ?? c.classe_libelle ?? i);
+                  return (
+                    <option key={id} value={id}>
+                      {c.classe_libelle ?? c.classe?.libelle}
+                    </option>
+                  );
+                })}
+              </select>
+            ) : undefined
+          }
         >
-          {moyennes.length === 0 ? (
+          {filteredMoyennes.length === 0 ? (
             <EmptyState
               title="Aucune note calculée"
               description="Les moyennes apparaîtront dès que les évaluations seront renseignées."
             />
           ) : (
-            <div className="space-y-3">
-              {moyennes.map((m: any, idx: number) => (
-                <div key={idx} className="p-3 bg-slate-50 border border-slate-200/60 rounded-lg">
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-sm font-semibold text-slate-800">
-                      {m.classe_libelle || m.classe?.libelle} — {m.matiere_libelle || m.matiere?.libelle}
-                    </span>
-                    <span className={`text-sm font-bold ${
-                      (m.moyenne_classe || 0) >= 10 ? 'text-emerald-700' : 'text-rose-600'
-                    }`}>
-                      {m.moyenne_classe !== null ? `${Number(m.moyenne_classe).toFixed(2)} / 20` : '—'}
-                    </span>
+            <div className="space-y-4">
+              {moyenneGlobaleProf !== null && (
+                <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#F2E7E1]/70 border border-[#e5d4cb]">
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#5a607a]">
+                      Moyenne globale de vos cours
+                    </p>
+                    <p className="font-display text-xl font-extrabold text-[#2329A8] mt-0.5">
+                      {moyenneGlobaleProf.toFixed(2)} / 20
+                    </p>
                   </div>
-                  <div className="flex items-center justify-between text-xs text-slate-500">
-                    <span>Taux de réussite : <strong className="text-slate-700">{m.taux_reussite || 0}%</strong></span>
-                    <span>Effectif évalué : {m.effectif_evalue || 0}</span>
-                  </div>
+                  <RadialGauge
+                    percentage={(moyenneGlobaleProf / 20) * 100}
+                    size={64}
+                    strokeWidth={6}
+                    color={moyenneGlobaleProf >= 10 ? '#355CF5' : '#FF6624'}
+                    valueText={moyenneGlobaleProf.toFixed(1)}
+                  />
                 </div>
-              ))}
+              )}
+
+              <div className="space-y-2.5">
+                {filteredMoyennes.map((m: any, idx: number) => {
+                  const moy = m.moyenne_classe !== null ? Number(m.moyenne_classe) : null;
+                  const pct = moy !== null ? Math.min(100, (moy / 20) * 100) : 0;
+                  return (
+                    <div
+                      key={idx}
+                      className="p-3 bg-white border border-[#e5d8d0] rounded-xl space-y-2"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-[#181b2e]">
+                          {m.classe_libelle || m.classe?.libelle} — {m.matiere_libelle || m.matiere?.libelle}
+                        </span>
+                        <span
+                          className={`font-display text-sm font-extrabold ${
+                            (moy ?? 0) >= 10 ? 'text-[#355CF5]' : 'text-[#FF6624]'
+                          }`}
+                        >
+                          {moy !== null ? `${moy.toFixed(2)} / 20` : '—'}
+                        </span>
+                      </div>
+                      <div className="w-full h-1.5 rounded-full bg-[#F2E7E1] overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${
+                            (moy ?? 0) >= 10 ? 'bg-[#355CF5]' : 'bg-[#FF6624]'
+                          }`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between text-[11px] text-[#5a607a]">
+                        <span>
+                          Taux de réussite : <strong className="text-[#181b2e]">{m.taux_reussite || 0}%</strong>
+                        </span>
+                        <span>Effectif évalué : {m.effectif_evalue || 0}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
         </Card>
       </div>
 
-      {/* Alertes saisies incomplètes & Assiduité */}
+      {/* Saisies incomplètes + Absences récentes */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Évaluations avec saisie incomplète */}
         <Card
           title="Évaluations en Attente de Saisie"
           subtitle="Évaluations enregistrées pour lesquelles des élèves n'ont pas encore de note."
         >
-          {(!evaluations?.saisie_incomplete || evaluations.saisie_incomplete.length === 0) ? (
-            <div className="py-6 text-center text-xs text-slate-500">
+          {!evaluations?.saisie_incomplete || evaluations.saisie_incomplete.length === 0 ? (
+            <div className="py-6 text-center text-xs text-[#5a607a]">
               Toutes vos évaluations sont intégralement renseignées.
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-[#F2E7E1]">
               {evaluations.saisie_incomplete.map((ev: any, idx: number) => {
                 const evalId = ev.evaluation_id ?? ev.id;
                 const classeLibelle = ev.classe_libelle ?? ev.classe?.libelle;
                 const matiereLibelle = ev.matiere_libelle ?? ev.matiere?.libelle;
                 const titre = ev.libelle || ev.titre || `${ev.type} - ${classeLibelle}`;
                 return (
-                  <div key={evalId ?? idx} className="py-3 flex items-center justify-between">
+                  <div key={evalId ?? idx} className="py-3 flex items-center justify-between gap-2">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-semibold text-slate-800">{titre}</span>
-                        <Badge variant="warning">{ev.type}</Badge>
+                        <span className="text-sm font-semibold text-[#181b2e]">{titre}</span>
+                        <Badge variant="warning" size="sm">{ev.type}</Badge>
                       </div>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        {classeLibelle} · {matiereLibelle} {ev.date_evaluation ? `· Date : ${ev.date_evaluation}` : ''}
+                      <p className="text-xs text-[#5a607a] mt-0.5">
+                        {classeLibelle} · {matiereLibelle}{' '}
+                        {ev.date_evaluation ? `· Date : ${ev.date_evaluation}` : ''}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                        {ev.notes_manquantes || 0} note(s) manquante(s)
-                      </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Badge variant="danger" size="sm">
+                        {ev.notes_manquantes || 0} manquante(s)
+                      </Badge>
                       <Link to={`/enseignant/notes?evaluation_id=${evalId ?? ''}`}>
-                        <Button variant="outline" size="sm">
+                        <Button variant="primary" size="sm">
                           Saisir
                         </Button>
                       </Link>
@@ -314,29 +379,30 @@ export const EnseignantDashboardPage: React.FC = () => {
           )}
         </Card>
 
-        {/* Assiduité récente */}
         <Card
           title="Absences Récentes Injustifiées (7 derniers jours)"
           subtitle="Suivi de la présence de vos élèves dans vos classes."
         >
-          {(!assiduite?.absences_recentes || assiduite.absences_recentes.length === 0) ? (
-            <div className="py-6 text-center text-xs text-slate-500">
+          {!assiduite?.absences_recentes || assiduite.absences_recentes.length === 0 ? (
+            <div className="py-6 text-center text-xs text-[#5a607a]">
               Aucune absence injustifiée signalée sur les 7 derniers jours.
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-[#F2E7E1]">
               {assiduite.absences_recentes.map((abs: any, idx: number) => (
                 <div key={idx} className="py-2.5 flex items-center justify-between text-xs">
                   <div>
-                    <span className="font-semibold text-slate-800">
+                    <span className="font-semibold text-[#181b2e]">
                       {abs.eleve_nom || abs.eleve?.nom} {abs.eleve_prenoms || abs.eleve?.prenoms}
                     </span>
-                    <span className="text-slate-500 ml-2">({abs.classe_libelle || abs.classe?.libelle})</span>
-                    <p className="text-[11px] text-slate-400 mt-0.5">
+                    <span className="text-[#5a607a] ml-2">
+                      ({abs.classe_libelle || abs.classe?.libelle})
+                    </span>
+                    <p className="text-[11px] text-[#5a607a] mt-0.5">
                       Date : {abs.date} {abs.matiere ? `· Cours : ${abs.matiere.libelle}` : ''}
                     </p>
                   </div>
-                  <Badge variant="danger">
+                  <Badge variant="danger" size="sm">
                     {abs.type === 'retard' ? `Retard (${abs.duree_minutes || 0} min)` : 'Absent'}
                   </Badge>
                 </div>
