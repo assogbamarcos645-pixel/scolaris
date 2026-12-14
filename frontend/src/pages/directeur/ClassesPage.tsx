@@ -53,6 +53,7 @@ export const ClassesPage: React.FC = () => {
     }
     try {
       await directeurService.createAffectation({
+        annee_scolaire_id: selectedClasse.annee_scolaire_id,
         classe_id: selectedClasse.id,
         enseignant_id: Number(enseignantId),
         matiere_id: Number(matiereId),

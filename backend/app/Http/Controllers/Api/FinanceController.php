@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\Permission;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ImpayesFilterRequest;
@@ -174,7 +175,7 @@ class FinanceController extends Controller
             abort(401, 'Non authentifié.');
         }
 
-        if ($user->hasRole(Role::ADMIN) || $user->hasRole(Role::DIRECTEUR)) {
+        if ($user->hasPermission(Permission::FINANCES_GERER)) {
             return;
         }
 

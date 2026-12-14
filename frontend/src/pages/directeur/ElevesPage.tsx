@@ -48,8 +48,8 @@ export const ElevesPage: React.FC = () => {
       prenoms: '',
       sexe: 'M',
       date_naissance: '2014-01-01',
-      lieu_naissance: 'Abidjan',
-      nationalite: 'Ivoirienne',
+      lieu_naissance: 'Cotonou',
+      nationalite: 'Béninoise',
     },
   });
 

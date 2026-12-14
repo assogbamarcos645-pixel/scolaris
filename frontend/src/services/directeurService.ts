@@ -107,7 +107,11 @@ export const directeurService = {
 
   // 3. Élèves
   getEleves: async (params?: { page?: number; recherche?: string; classe_id?: number }) => {
-    const res = await api.get('/eleves', { params });
+    const apiParams: Record<string, any> = {};
+    if (params?.page) apiParams.page = params.page;
+    if (params?.recherche) apiParams.q = params.recherche;
+    if (params?.classe_id) apiParams.classe_id = params.classe_id;
+    const res = await api.get('/eleves', { params: apiParams });
     return res.data;
   },
 
@@ -196,13 +200,29 @@ export const directeurService = {
   },
 
   createAffectation: async (data: {
+    annee_scolaire_id: number;
     enseignant_id: number;
     classe_id: number;
     matiere_id: number;
     est_professeur_principal?: boolean;
   }) => {
-    const res = await api.post('/affectations', data);
+    const res = await api.post('/affectations', {
+      annee_scolaire_id: data.annee_scolaire_id,
+      enseignant_id: data.enseignant_id,
+      classe_id: data.classe_id,
+      matiere_id: data.matiere_id,
+    });
+    if (data.est_professeur_principal) {
+      await api.put(`/classes/${data.classe_id}/professeur-principal`, {
+        professeur_principal_id: data.enseignant_id,
+      });
+    }
     return res.data;
+  },
+
+  getFrais: async () => {
+    const res = await api.get('/frais');
+    return res.data.data || res.data || [];
   },
 
   deleteAffectation: async (affectationId: number) => {

@@ -28,7 +28,7 @@ export const FinancesPage: React.FC = () => {
 
   // Formulaire de paiement
   const [eleveId, setEleveId] = useState<number | ''>('');
-  const [fraisId, setFraisId] = useState<number | ''>(1);
+  const [fraisId, setFraisId] = useState<number | ''>('');
   const [montant, setMontant] = useState<number | ''>(25000);
   const [mode, setMode] = useState<string>('especes');
   const [reference, setReference] = useState<string>('');
@@ -39,6 +39,11 @@ export const FinancesPage: React.FC = () => {
   const { data: classesData } = useQuery({
     queryKey: ['classes'],
     queryFn: () => directeurService.getClasses(),
+  });
+
+  const { data: fraisData } = useQuery({
+    queryKey: ['frais-liste'],
+    queryFn: () => directeurService.getFrais(),
   });
 
   const { data: elevesData } = useQuery({
@@ -63,20 +68,22 @@ export const FinancesPage: React.FC = () => {
   });
 
   const classes = classesData || [];
+  const fraisList = fraisData || [];
+  const activeFraisId = fraisId || (fraisList[0]?.id ?? '');
   const eleves = elevesData?.data || [];
   const situationClasse = situationClasseData || null;
   const impayes = impayesData?.eleves || [];
   const journalCaisse = journalCaisseData || null;
 
   const handleEnregistrerPaiement = async () => {
-    if (!eleveId || !montant) {
-      toastError('Veuillez sélectionner un élève et indiquer un montant.');
+    if (!eleveId || !activeFraisId || !montant) {
+      toastError('Veuillez sélectionner un élève, un frais et indiquer un montant.');
       return;
     }
     try {
       const paiement = await directeurService.enregistrerPaiement({
         eleve_id: Number(eleveId),
-        frais_id: Number(fraisId),
+        frais_id: Number(activeFraisId),
         montant: Number(montant),
         mode,
         reference: reference || undefined,
@@ -261,6 +268,22 @@ export const FinancesPage: React.FC = () => {
             </select>
           </div>
 
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Frais concerné</label>
+            <select
+              value={activeFraisId}
+              onChange={(e) => setFraisId(Number(e.target.value) || '')}
+              className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+            >
+              {fraisList.length === 0 && <option value="">Aucun frais configuré</option>}
+              {fraisList.map((f: any) => (
+                <option key={f.id} value={f.id}>
+                  {f.libelle} ({formatFCFA(f.montant)})
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">Montant (FCFA)</label>
@@ -280,7 +303,7 @@ export const FinancesPage: React.FC = () => {
                 className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
               >
                 <option value="especes">Espèces</option>
-                <option value="mobile_money">Mobile Money (Wave/Orange/MTN)</option>
+                <option value="mobile_money">Mobile Money (MTN MoMo / Moov Money / Celtiis)</option>
                 <option value="virement">Virement bancaire</option>
                 <option value="cheque">Chèque</option>
               </select>
