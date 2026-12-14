@@ -80,15 +80,20 @@ class GrilleCoefficientsBeninService
             'ECM' => 'Éducation Civique et Morale',
             'COND' => 'Conduite',
 
-            // 2. Sciences, Mathématiques, Numérique, Arts & Sport
+            // 2. Sciences, Mathématiques, Numérique, Arts, Culture & Sport
             'MATH' => 'Mathématiques',
             'PCT' => 'Physique, Chimie et Technologie (PCT)',
             'SVT' => 'Sciences de la Vie et de la Terre (SVT)',
             'INFO' => 'Informatique / TIC',
             'TECH' => 'Technologie / Économie Familiale et Sociale (EFS)',
             'EPS' => 'Éducation Physique et Sportive (EPS)',
-            'MUS' => 'Éducation Musicale',
-            'ART' => 'Arts Plastiques & Dessin',
+            'MUS' => 'Musique / Éducation Musicale',
+            'ART' => 'Dessin / Arts Plastiques',
+            'THEATRE' => 'Arts Dramatiques & Théâtre',
+            'DANSE' => 'Danse & Expressions Culturelles',
+            'ENTREPR' => 'Entrepreneuriat & Éducation Financière',
+            'HYG-ENV' => 'Éducation à la Santé, Hygiène & Environnement',
+            'ED-REL' => 'Éducation Religieuse & Morale (Établissements confessionnels)',
 
             // 3. Économie, Gestion, Droit & Séries Tertiaires (B, G1, G2, G3)
             'ECO' => 'Économie',
