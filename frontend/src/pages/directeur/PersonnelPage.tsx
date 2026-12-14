@@ -45,12 +45,17 @@ export const PersonnelPage: React.FC = () => {
     enabled: isAdmin,
   });
 
+  const [page, setPage] = useState(1);
+
   const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['personnel-encadrement', filterRole],
-    queryFn: () => adminService.getPersonnel({ role: filterRole || undefined }),
+    queryKey: ['personnel-encadrement', filterRole, page],
+    queryFn: () => adminService.getPersonnel({ role: filterRole || undefined, page }),
   });
 
   const membres: PersonnelMembre[] = data?.data || [];
+  const currentPage = data?.current_page ?? data?.meta?.current_page ?? page;
+  const lastPage = data?.last_page ?? data?.meta?.last_page ?? 1;
+  const totalItems = data?.total ?? data?.meta?.total ?? membres.length;
   const etablissements: Etablissement[] = etabsData?.data || [];
   const rolesEncadrement = (matrixData?.roles || []).filter(
     (r) => r.encadrement && (isAdmin || r.code !== 'directeur')
@@ -275,6 +280,32 @@ export const PersonnelPage: React.FC = () => {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {lastPage > 1 && (
+        <div className="flex items-center justify-between pt-2 text-xs text-slate-600">
+          <span>
+            Page {currentPage} sur {lastPage} ({totalItems} comptes)
+          </span>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={currentPage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              Précédent
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={currentPage >= lastPage}
+              onClick={() => setPage((p) => Math.min(lastPage, p + 1))}
+            >
+              Suivant
+            </Button>
+          </div>
         </div>
       )}
 

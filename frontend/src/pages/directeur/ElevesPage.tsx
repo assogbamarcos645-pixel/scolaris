@@ -17,8 +17,9 @@ import {
   Edit3,
   ClipboardList,
   User,
-  CheckCircle2,
-  AlertTriangle,
+  FileText,
+  Download,
+  Ban,
 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -58,7 +59,8 @@ export const ElevesPage: React.FC = () => {
   const [page, setPage] = useState(1);
 
   const [selectedEleve, setSelectedEleve] = useState<any | null>(null);
-  const [ficheTab, setFicheTab] = useState<'infos' | 'faits'>('infos');
+  const [ficheTab, setFicheTab] = useState<'infos' | 'faits' | 'documents'>('infos');
+  const [emittingDocType, setEmittingDocType] = useState<string | null>(null);
 
   // Création / Édition élève
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -100,6 +102,44 @@ export const ElevesPage: React.FC = () => {
     queryFn: () => directeurService.getFaitsEleve(selectedEleve.id),
     enabled: Boolean(selectedEleve?.id),
   });
+
+  const {
+    data: documentsList = [],
+    isLoading: loadingDocuments,
+    refetch: refetchDocuments,
+  } = useQuery<any[]>({
+    queryKey: ['eleve-documents', selectedEleve?.id],
+    queryFn: () => directeurService.getDocumentsEleve(selectedEleve.id).catch(() => []),
+    enabled: Boolean(selectedEleve?.id),
+  });
+
+  const handleEmettreDocument = async (type: 'certificat_scolarite' | 'attestation_inscription' | 'carte_scolaire') => {
+    if (!selectedEleve) return;
+    setEmittingDocType(type);
+    try {
+      const doc = await directeurService.emettreDocument(selectedEleve.id, type);
+      success(`Document émis (N° ${doc.numero || doc.id}).`);
+      refetchDocuments();
+      if (doc?.id) {
+        await directeurService.telechargerDocumentPdf(doc.id, `${doc.numero || type}.pdf`);
+      }
+    } catch (err: any) {
+      toastError(err?.message || 'Impossible d\'émettre ce document.');
+    } finally {
+      setEmittingDocType(null);
+    }
+  };
+
+  const handleRevoquerDocument = async (documentId: number) => {
+    if (!window.confirm('Révoquer définitivement ce document officiel ?')) return;
+    try {
+      await directeurService.revoquerDocument(documentId);
+      success('Document révoqué avec succès.');
+      refetchDocuments();
+    } catch (err: any) {
+      toastError(err?.message || 'Erreur lors de la révocation.');
+    }
+  };
 
   const {
     register,
@@ -501,6 +541,18 @@ export const ElevesPage: React.FC = () => {
                 <ClipboardList className="w-3.5 h-3.5" />
                 Faits actuels ({faitsList.length})
               </button>
+              <button
+                type="button"
+                onClick={() => setFicheTab('documents')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                  ficheTab === 'documents'
+                    ? 'bg-primary-50 text-primary-700'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                <FileText className="w-3.5 h-3.5" />
+                Documents officiels ({documentsList.length})
+              </button>
             </div>
 
             {ficheTab === 'infos' ? (
@@ -600,7 +652,7 @@ export const ElevesPage: React.FC = () => {
                   )}
                 </div>
               </div>
-            ) : (
+            ) : ficheTab === 'faits' ? (
               <div className="space-y-5">
                 {/* Formulaire ajout / modification d'un fait actuel */}
                 <form
@@ -759,6 +811,92 @@ export const ElevesPage: React.FC = () => {
                         <div className="text-[11px] text-slate-400 flex items-center justify-between pt-1 border-t border-slate-100">
                           <span>Le {formatDate(f.date_fait)}</span>
                           {f.auteur?.name && <span>Consigné par {f.auteur.name}</span>}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                  <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                    Émettre un document officiel (avec Logo & QR Code)
+                  </h4>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      isLoading={emittingDocType === 'certificat_scolarite'}
+                      onClick={() => handleEmettreDocument('certificat_scolarite')}
+                    >
+                      <FileText className="w-3.5 h-3.5" />
+                      Certificat de scolarité
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      isLoading={emittingDocType === 'attestation_inscription'}
+                      onClick={() => handleEmettreDocument('attestation_inscription')}
+                    >
+                      <FileText className="w-3.5 h-3.5" />
+                      Attestation d&apos;inscription
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      isLoading={emittingDocType === 'carte_scolaire'}
+                      onClick={() => handleEmettreDocument('carte_scolaire')}
+                    >
+                      <FileText className="w-3.5 h-3.5" />
+                      Carte scolaire
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                  {loadingDocuments ? (
+                    <p className="text-xs text-slate-400 text-center py-6">Chargement des documents...</p>
+                  ) : documentsList.length === 0 ? (
+                    <p className="text-xs text-slate-400 italic text-center py-6">
+                      Aucun document officiel émis pour cet apprenant.
+                    </p>
+                  ) : (
+                    documentsList.map((doc: any) => (
+                      <div
+                        key={doc.id}
+                        className="p-3 rounded-xl border border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                      >
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-bold text-slate-900">{doc.numero}</span>
+                            <Badge variant={doc.statut === 'valide' ? 'success' : 'danger'} size="sm">
+                              {doc.statut}
+                            </Badge>
+                          </div>
+                          <p className="text-[11px] text-slate-500 mt-0.5 capitalize">
+                            {String(doc.type || '').replace(/_/g, ' ')} · Émis le {formatDate(doc.emis_le)}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => directeurService.telechargerDocumentPdf(doc.id, `${doc.numero}.pdf`)}
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                            PDF
+                          </Button>
+                          {doc.statut === 'valide' && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleRevoquerDocument(doc.id)}
+                            >
+                              <Ban className="w-3.5 h-3.5 text-red-600" />
+                              Révoquer
+                            </Button>
+                          )}
                         </div>
                       </div>
                     ))

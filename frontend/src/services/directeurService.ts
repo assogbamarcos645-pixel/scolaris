@@ -222,8 +222,44 @@ export const directeurService = {
   },
 
   // 5. Classes & Enseignants & Affectations
+  getAnneesScolaires: async () => {
+    const res = await api.get('/annees-scolaires');
+    return res.data.data || res.data || [];
+  },
+
+  getNiveaux: async () => {
+    const res = await api.get('/niveaux', { params: { per_page: 50 } });
+    return res.data.data || res.data || [];
+  },
+
   getClasses: async (params?: { annee_scolaire_id?: number }) => {
     const res = await api.get('/classes', { params });
+    return res.data.data || res.data;
+  },
+
+  createClasse: async (data: {
+    annee_scolaire_id: number;
+    niveau_id: number;
+    serie?: string | null;
+    libelle: string;
+    effectif_max?: number | null;
+    est_classe_examen?: boolean;
+  }) => {
+    const res = await api.post('/classes', data);
+    return res.data.data || res.data;
+  },
+
+  updateClasse: async (
+    id: number,
+    data: Partial<{
+      niveau_id: number;
+      serie: string | null;
+      libelle: string;
+      effectif_max: number | null;
+      est_classe_examen: boolean;
+    }>
+  ) => {
+    const res = await api.put(`/classes/${id}`, data);
     return res.data.data || res.data;
   },
 
@@ -266,6 +302,39 @@ export const directeurService = {
   getFrais: async () => {
     const res = await api.get('/frais');
     return res.data.data || res.data || [];
+  },
+
+  createFrais: async (data: {
+    annee_scolaire_id: number;
+    niveau_id?: number | null;
+    libelle: string;
+    type: string;
+    montant: number;
+    obligatoire?: boolean;
+  }) => {
+    const res = await api.post('/frais', data);
+    return res.data.data || res.data;
+  },
+
+  // 5b. Documents officiels d'un élève
+  getDocumentsEleve: async (eleveId: number) => {
+    const res = await api.get(`/eleves/${eleveId}/documents`);
+    return res.data.data || res.data || [];
+  },
+
+  emettreDocument: async (eleveId: number, type: 'certificat_scolarite' | 'attestation_inscription' | 'carte_scolaire') => {
+    const res = await api.post(`/eleves/${eleveId}/documents`, { type });
+    return res.data.data || res.data;
+  },
+
+  telechargerDocumentPdf: async (documentId: number, filename?: string) => {
+    const res = await api.get(`/documents/${documentId}/pdf`, { responseType: 'blob' });
+    downloadBlob(res, filename || `document-${documentId}.pdf`);
+  },
+
+  revoquerDocument: async (documentId: number) => {
+    const res = await api.post(`/documents/${documentId}/revoquer`);
+    return res.data.data || res.data;
   },
 
   deleteAffectation: async (affectationId: number) => {

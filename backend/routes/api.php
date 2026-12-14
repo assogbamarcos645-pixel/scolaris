@@ -49,6 +49,7 @@ Route::get('/verification/{token}', [VerificationController::class, 'verifier'])
 Route::middleware('auth:sanctum')->group(function () use ($throttleExports) {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
+    Route::post('/password/change', [AuthController::class, 'changePassword']);
     Route::get('/roles-permissions', [PersonnelController::class, 'rolesPermissions']);
 
     // Double authentification (2FA TOTP) pour tout utilisateur connecté
@@ -186,6 +187,7 @@ Route::middleware('auth:sanctum')->group(function () use ($throttleExports) {
 
     // 11. Documents officiels (émission & révocation)
     Route::middleware('permission:documents.gerer')->group(function () {
+        Route::get('eleves/{eleve}/documents', [DocumentController::class, 'parEleve']);
         Route::post('eleves/{eleve}/documents', [DocumentController::class, 'store']);
         Route::post('documents/{document}/revoquer', [DocumentController::class, 'revoquer']);
     });

@@ -24,7 +24,15 @@ import {
 export const FinancesPage: React.FC = () => {
   const [selectedClasseId, setSelectedClasseId] = useState<number | ''>('');
   const [isPaiementModalOpen, setIsPaiementModalOpen] = useState(false);
+  const [isFraisModalOpen, setIsFraisModalOpen] = useState(false);
   const [isRelanceLoading, setIsRelanceLoading] = useState(false);
+
+  // Formulaire de création de frais scolaire
+  const [fraisLibelle, setFraisLibelle] = useState('');
+  const [fraisType, setFraisType] = useState<'scolarite' | 'inscription' | 'autre'>('scolarite');
+  const [fraisMontant, setFraisMontant] = useState<number | ''>(75000);
+  const [fraisNiveauId, setFraisNiveauId] = useState<number | ''>('');
+  const [isSavingFrais, setIsSavingFrais] = useState(false);
 
   // Formulaire de paiement
   const [eleveId, setEleveId] = useState<number | ''>('');
@@ -45,6 +53,20 @@ export const FinancesPage: React.FC = () => {
     queryKey: ['frais-liste'],
     queryFn: () => directeurService.getFrais(),
   });
+
+  const { data: niveauxData } = useQuery({
+    queryKey: ['niveaux'],
+    queryFn: () => directeurService.getNiveaux(),
+  });
+
+  const { data: anneesData } = useQuery({
+    queryKey: ['annees-scolaires'],
+    queryFn: () => directeurService.getAnneesScolaires(),
+  });
+
+  const niveaux = Array.isArray(niveauxData) ? niveauxData : [];
+  const annees = Array.isArray(anneesData) ? anneesData : [];
+  const anneeCourante = annees.find((a: any) => a.est_courante) || annees[0];
 
   const { data: elevesData } = useQuery({
     queryKey: ['eleves-all'],
@@ -124,16 +146,49 @@ export const FinancesPage: React.FC = () => {
     }
   };
 
+  const handleCreateFrais = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!fraisLibelle.trim() || !fraisMontant) {
+      toastError('Veuillez renseigner le libellé et le montant en FCFA.');
+      return;
+    }
+    setIsSavingFrais(true);
+    try {
+      await directeurService.createFrais({
+        annee_scolaire_id: Number(anneeCourante?.id || 1),
+        niveau_id: fraisNiveauId ? Number(fraisNiveauId) : null,
+        libelle: fraisLibelle.trim(),
+        type: fraisType,
+        montant: Number(fraisMontant),
+        obligatoire: true,
+      });
+      success('Frais scolaire configuré avec succès.');
+      setIsFraisModalOpen(false);
+      setFraisLibelle('');
+      setFraisMontant(75000);
+      setFraisNiveauId('');
+      queryClient.invalidateQueries({ queryKey: ['frais-liste'] });
+    } catch (err: any) {
+      toastError(err?.message || 'Erreur lors de la création du frais.');
+    } finally {
+      setIsSavingFrais(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold text-slate-900 tracking-tight">Finances & Recouvrement</h2>
           <p className="text-xs text-slate-500 mt-1">
-            Suivi des encaissements en FCFA, reçus numérotés, relances et journal de caisse.
+            Suivi des encaissements en FCFA, reçus numérotés, frais scolaires, relances et journal de caisse.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="secondary" size="sm" onClick={() => setIsFraisModalOpen(true)}>
+            <Plus className="w-3.5 h-3.5" />
+            Nouveau Frais
+          </Button>
           <Button variant="outline" size="sm" onClick={handleTelechargerJournalPdf}>
             <Download className="w-3.5 h-3.5" />
             Journal de Caisse PDF
@@ -342,6 +397,65 @@ export const FinancesPage: React.FC = () => {
             </Button>
           </div>
         </div>
+      </Modal>
+      {/* Modal Nouveau Frais Scolaire */}
+      <Modal
+        isOpen={isFraisModalOpen}
+        onClose={() => setIsFraisModalOpen(false)}
+        title="Configurer un Frais Scolaire"
+        description="Créez un frais de scolarité, d'inscription ou autre en FCFA entiers."
+      >
+        <form onSubmit={handleCreateFrais} className="space-y-4">
+          <Input
+            label="Libellé du frais"
+            required
+            placeholder="Ex : Scolarité annuelle 2nd cycle, Frais d'inscription..."
+            value={fraisLibelle}
+            onChange={(e) => setFraisLibelle(e.target.value)}
+          />
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Type</label>
+              <select
+                value={fraisType}
+                onChange={(e) => setFraisType(e.target.value as 'scolarite' | 'inscription' | 'autre')}
+                className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+              >
+                <option value="scolarite">Scolarité</option>
+                <option value="inscription">Inscription</option>
+                <option value="autre">Autre frais</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Montant (FCFA)</label>
+              <input
+                type="number"
+                required
+                min={1}
+                value={fraisMontant}
+                onChange={(e) => setFraisMontant(Number(e.target.value) || '')}
+                className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Niveau concerné (Optionnel)</label>
+            <select
+              value={fraisNiveauId}
+              onChange={(e) => setFraisNiveauId(Number(e.target.value) || '')}
+              className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+            >
+              <option value="">Tous les niveaux de l&apos;établissement</option>
+              {niveaux.map((n: any) => (
+                <option key={n.id} value={n.id}>{n.libelle}</option>
+              ))}
+            </select>
+          </div>
+          <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+            <Button type="button" variant="outline" onClick={() => setIsFraisModalOpen(false)}>Annuler</Button>
+            <Button type="submit" variant="primary" isLoading={isSavingFrais}>Enregistrer le frais</Button>
+          </div>
+        </form>
       </Modal>
     </div>
   );

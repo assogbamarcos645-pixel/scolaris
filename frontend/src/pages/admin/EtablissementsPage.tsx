@@ -25,6 +25,7 @@ export const EtablissementsPage: React.FC = () => {
   const queryClient = useQueryClient();
   const { success, error: toastError } = useToast();
 
+  const [page, setPage] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editing, setEditing] = useState<Etablissement | null>(null);
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
@@ -38,11 +39,14 @@ export const EtablissementsPage: React.FC = () => {
   });
 
   const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['admin-etablissements'],
-    queryFn: () => adminService.getEtablissements(1),
+    queryKey: ['admin-etablissements', page],
+    queryFn: () => adminService.getEtablissements(page),
   });
 
   const etablissements: Etablissement[] = data?.data || (Array.isArray(data) ? data : []);
+  const currentPage = data?.current_page ?? data?.meta?.current_page ?? page;
+  const lastPage = data?.last_page ?? data?.meta?.last_page ?? 1;
+  const totalItems = data?.total ?? data?.meta?.total ?? etablissements.length;
 
   const saveMutation = useMutation({
     mutationFn: () =>
@@ -209,6 +213,32 @@ export const EtablissementsPage: React.FC = () => {
               </div>
             </Card>
           ))}
+        </div>
+      )}
+
+      {lastPage > 1 && (
+        <div className="flex items-center justify-between pt-2 text-xs text-slate-600">
+          <span>
+            Page {currentPage} sur {lastPage} ({totalItems} établissements)
+          </span>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={currentPage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              Précédent
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={currentPage >= lastPage}
+              onClick={() => setPage((p) => Math.min(lastPage, p + 1))}
+            >
+              Suivant
+            </Button>
+          </div>
         </div>
       )}
 

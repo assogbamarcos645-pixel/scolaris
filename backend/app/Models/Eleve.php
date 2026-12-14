@@ -33,7 +33,29 @@ class Eleve extends Model
         'lieu_naissance',
         'adresse',
         'photo_path',
+        'photo_data',
+        'photo_mime',
     ];
+
+    /**
+     * @var list<string>
+     */
+    protected $hidden = [
+        'photo_data',
+        'photo_mime',
+    ];
+
+    /**
+     * Retourne la photo de l'élève sous forme de Data URI persistante (compatible Render gratuit & DomPDF).
+     */
+    public function photoDataUri(): ?string
+    {
+        if (! empty($this->photo_data) && ! empty($this->photo_mime)) {
+            return "data:{$this->photo_mime};base64,{$this->photo_data}";
+        }
+
+        return null;
+    }
 
     /**
      * Get the attributes that should be cast.

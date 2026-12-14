@@ -25,6 +25,25 @@ class DocumentController extends Controller
     ) {}
 
     /**
+     * GET /api/eleves/{eleve}/documents
+     * Liste les documents officiels émis pour un élève.
+     */
+    public function parEleve(Eleve $eleve): JsonResponse
+    {
+        $documents = Document::withoutGlobalScopes()
+            ->where('etablissement_id', $eleve->etablissement_id)
+            ->where('eleve_id', $eleve->id)
+            ->with(['eleve', 'anneeScolaire', 'emisPar'])
+            ->orderByDesc('emis_le')
+            ->orderByDesc('id')
+            ->get();
+
+        return response()->json([
+            'data' => DocumentResource::collection($documents),
+        ]);
+    }
+
+    /**
      * POST /api/eleves/{eleve}/documents
      * Émet un document administratif pour un élève.
      * Rôles : admin, directeur.

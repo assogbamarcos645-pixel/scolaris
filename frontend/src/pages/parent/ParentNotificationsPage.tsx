@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { parentService } from '../../services/parentService';
 import { Card } from '../../components/ui/Card';
@@ -12,6 +12,7 @@ import { Bell, CheckCheck, Clock, Check } from 'lucide-react';
 
 export const ParentNotificationsPage: React.FC = () => {
   const queryClient = useQueryClient();
+  const [page, setPage] = useState(1);
   const { success, error: toastError } = useToast();
 
   const {
@@ -21,11 +22,14 @@ export const ParentNotificationsPage: React.FC = () => {
     error,
     refetch,
   } = useQuery({
-    queryKey: ['notifications-parent'],
-    queryFn: () => parentService.getNotifications(1),
+    queryKey: ['notifications-parent', page],
+    queryFn: () => parentService.getNotifications(page),
   });
 
   const notifications = notifData?.data || [];
+  const currentPage = notifData?.current_page ?? notifData?.meta?.current_page ?? page;
+  const lastPage = notifData?.last_page ?? notifData?.meta?.last_page ?? 1;
+  const totalItems = notifData?.total ?? notifData?.meta?.total ?? notifications.length;
 
   const handleMarquerLue = async (id: string) => {
     try {
@@ -164,6 +168,32 @@ export const ParentNotificationsPage: React.FC = () => {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {lastPage > 1 && (
+        <div className="flex items-center justify-between pt-2 text-xs text-slate-600">
+          <span>
+            Page {currentPage} sur {lastPage} ({totalItems} notifications)
+          </span>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={currentPage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              Précédent
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={currentPage >= lastPage}
+              onClick={() => setPage((p) => Math.min(lastPage, p + 1))}
+            >
+              Suivant
+            </Button>
+          </div>
         </div>
       )}
     </div>

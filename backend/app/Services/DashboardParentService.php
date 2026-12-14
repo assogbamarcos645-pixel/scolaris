@@ -154,7 +154,8 @@ class DashboardParentService
                 'prenoms' => $eleve->prenoms,
                 'sexe' => $eleve->sexe?->value ?? $eleve->sexe,
                 'date_naissance' => $eleve->date_naissance?->format('Y-m-d'),
-                'photo_url' => $eleve->photo_path ? Storage::disk(config('filesystems.default', 'public'))->url($eleve->photo_path) : null,
+                'photo_url' => $eleve->photoDataUri()
+                    ?? ($eleve->photo_path ? Storage::disk(config('filesystems.default', 'public'))->url($eleve->photo_path) : null),
                 'classe' => $classe ? [
                     'classe_id' => $classe->id,
                     'libelle' => $classe->libelle,
@@ -348,7 +349,8 @@ class DashboardParentService
                 'prenoms' => $eleve->prenoms,
                 'sexe' => $eleve->sexe?->value ?? $eleve->sexe,
                 'date_naissance' => $eleve->date_naissance?->format('Y-m-d'),
-                'photo_url' => $eleve->photo_path ? Storage::disk(config('filesystems.default', 'public'))->url($eleve->photo_path) : null,
+                'photo_url' => $eleve->photoDataUri()
+                    ?? ($eleve->photo_path ? Storage::disk(config('filesystems.default', 'public'))->url($eleve->photo_path) : null),
                 'classe' => $classe ? [
                     'classe_id' => $classe->id,
                     'libelle' => $classe->libelle,

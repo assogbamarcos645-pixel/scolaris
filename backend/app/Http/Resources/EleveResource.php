@@ -31,7 +31,8 @@ class EleveResource extends JsonResource
             'lieu_naissance' => $this->lieu_naissance,
             'adresse' => $this->adresse,
             'photo_path' => $this->photo_path,
-            'photo_url' => $this->photo_path ? Storage::disk(config('filesystems.default', 'public'))->url($this->photo_path) : null,
+            'photo_url' => $this->photoDataUri()
+                ?? ($this->photo_path ? Storage::disk(config('filesystems.default', 'public'))->url($this->photo_path) : null),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

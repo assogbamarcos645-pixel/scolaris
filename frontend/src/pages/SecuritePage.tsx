@@ -21,6 +21,29 @@ export const SecuritePage: React.FC = () => {
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
   const [password, setPassword] = useState('');
 
+  // Changement de mot de passe personnel
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+
+  const changePasswordMutation = useMutation({
+    mutationFn: async () => {
+      const res = await api.post('/password/change', {
+        current_password: currentPassword,
+        password: newPassword,
+        password_confirmation: confirmNewPassword,
+      });
+      return res.data;
+    },
+    onSuccess: () => {
+      success('Mot de passe mis à jour avec succès.');
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmNewPassword('');
+    },
+    onError: (err: any) => toastError(err?.message || 'Erreur lors du changement de mot de passe.'),
+  });
+
   const { data: status, isLoading } = useQuery({
     queryKey: ['2fa-status'],
     queryFn: async () => {
@@ -253,6 +276,56 @@ export const SecuritePage: React.FC = () => {
             </div>
           </div>
         )}
+      </Card>
+
+      {/* Changement de mot de passe personnel */}
+      <Card
+        title="Changer mon mot de passe"
+        subtitle="Utilisez un mot de passe unique d'au moins 8 caractères pour sécuriser votre compte."
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            changePasswordMutation.mutate();
+          }}
+          className="space-y-4 max-w-md"
+        >
+          <Input
+            label="Mot de passe actuel"
+            type="password"
+            required
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+          />
+          <Input
+            label="Nouveau mot de passe (min. 8 caractères)"
+            type="password"
+            required
+            minLength={8}
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+          />
+          <Input
+            label="Confirmer le nouveau mot de passe"
+            type="password"
+            required
+            minLength={8}
+            value={confirmNewPassword}
+            onChange={(e) => setConfirmNewPassword(e.target.value)}
+          />
+          <div className="pt-1">
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              isLoading={changePasswordMutation.isPending}
+              disabled={!currentPassword || newPassword.length < 8 || newPassword !== confirmNewPassword}
+            >
+              <KeyRound className="w-3.5 h-3.5" />
+              Mettre à jour le mot de passe
+            </Button>
+          </div>
+        </form>
       </Card>
     </div>
   );

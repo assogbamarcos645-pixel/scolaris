@@ -159,13 +159,15 @@ class DocumentService
         $classe = $inscription?->classe;
         $qrCodeDataUri = $this->qrCodeService->genererDataUriPourToken($document->token_verification);
 
-        // Préparation photo élève en base64 si existante
-        $photoDataUri = null;
-        $disk = config('filesystems.default', 'public');
-        if ($document->eleve->photo_path && Storage::disk($disk)->exists($document->eleve->photo_path)) {
-            $content = Storage::disk($disk)->get($document->eleve->photo_path);
-            $mime = str_ends_with($document->eleve->photo_path, '.png') ? 'image/png' : 'image/jpeg';
-            $photoDataUri = 'data:' . $mime . ';base64,' . base64_encode($content);
+        // Préparation photo élève en base64 si existante (priorité base de données persistante)
+        $photoDataUri = $document->eleve->photoDataUri();
+        if (! $photoDataUri) {
+            $disk = config('filesystems.default', 'public');
+            if ($document->eleve->photo_path && Storage::disk($disk)->exists($document->eleve->photo_path)) {
+                $content = Storage::disk($disk)->get($document->eleve->photo_path);
+                $mime = str_ends_with($document->eleve->photo_path, '.png') ? 'image/png' : 'image/jpeg';
+                $photoDataUri = 'data:' . $mime . ';base64,' . base64_encode($content);
+            }
         }
 
         $donnees = [

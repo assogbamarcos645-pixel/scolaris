@@ -77,7 +77,11 @@ class ElevePhotoService
         }
 
         Storage::disk($disk)->put($fileName, $imageData);
-        $eleve->update(['photo_path' => $fileName]);
+        $eleve->update([
+            'photo_path' => $fileName,
+            'photo_data' => is_string($imageData) ? base64_encode($imageData) : null,
+            'photo_mime' => $isPng ? 'image/png' : 'image/jpeg',
+        ]);
 
         return $fileName;
     }
@@ -93,6 +97,10 @@ class ElevePhotoService
             Storage::disk($disk)->delete($eleve->photo_path);
         }
 
-        $eleve->update(['photo_path' => null]);
+        $eleve->update([
+            'photo_path' => null,
+            'photo_data' => null,
+            'photo_mime' => null,
+        ]);
     }
 }
