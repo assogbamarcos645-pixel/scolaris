@@ -1,0 +1,1142 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\Permission;
+use App\Enums\Role;
+use App\Enums\StatutInscription;
+use App\Enums\TypeEvaluation;
+use App\Models\Affectation;
+use App\Models\AnneeScolaire;
+use App\Models\Eleve;
+use App\Models\Enseignant;
+use App\Models\Etablissement;
+use App\Models\Inscription;
+use App\Models\Note;
+use App\Models\ParentEleve;
+use App\Models\ScolaBotConversation;
+use App\Models\ScolaBotMessage;
+use App\Models\User;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+
+class ScolaBotService
+{
+    public function __construct(
+        protected DashboardService $dashboardService,
+        protected DashboardEnseignantService $dashboardEnseignantService,
+        protected DashboardParentService $dashboardParentService,
+        protected MoyenneService $moyenneService,
+        protected PermissionService $permissionService
+    ) {}
+
+    /**
+     * Retourne la configuration d'accueil et les suggestions adaptées au rôle de l'utilisateur.
+     *
+     * @return array<string, mixed>
+     */
+    public function suggestionsPourUtilisateur(User $user): array
+    {
+        $role = $this->resoudreRole($user);
+        $prenom = $this->extrairePrenom($user);
+        $iaExterneActive = ! empty(config('services.gemini.key'));
+
+        $suggestions = match (true) {
+            $role === Role::PARENT => [
+                ['label' => 'Moyenne générale', 'categorie' => 'Resultats', 'prompt' => 'Quelle est la moyenne générale de mon enfant ?'],
+                ['label' => 'Absences récentes', 'categorie' => 'Assiduite', 'prompt' => 'Mon enfant a-t-il des absences ?'],
+                ['label' => 'Reste à payer', 'categorie' => 'Finances', 'prompt' => 'Combien dois-je encore payer pour la scolarité ?'],
+                ['label' => 'Objectif de note', 'categorie' => 'Simulation', 'prompt' => 'Combien lui faut-il au prochain devoir pour avoir 12 de moyenne ?'],
+                ['label' => 'Aide aux révisions', 'categorie' => 'Pedagogie', 'prompt' => 'Explique-moi les fractions simplement.'],
+            ],
+            $role === Role::ENSEIGNANT => [
+                ['label' => 'Élèves sous 10/20', 'categorie' => 'Academique', 'prompt' => 'Quels élèves ont une moyenne inférieure à 10 ?'],
+                ['label' => 'Absents de la semaine', 'categorie' => 'Assiduite', 'prompt' => 'Donne-moi les élèves absents cette semaine.'],
+                ['label' => 'Notes incomplètes', 'categorie' => 'Evaluations', 'prompt' => 'Quelles évaluations ont des notes manquantes ?'],
+                ['label' => 'Préparer un exercice', 'categorie' => 'Pedagogie', 'prompt' => 'Aide-moi à préparer un exercice de mathématiques niveau 5ème.'],
+            ],
+            $role === Role::ADMIN => [
+                ['label' => 'Vue plateforme', 'categorie' => 'Plateforme', 'prompt' => 'Donne-moi un résumé global des établissements et utilisateurs.'],
+                ['label' => 'Effectifs', 'categorie' => 'Effectifs', 'prompt' => 'Combien d\'élèves sont inscrits ?'],
+                ['label' => 'Impayés', 'categorie' => 'Finances', 'prompt' => 'Quels paiements sont encore impayés ?'],
+            ],
+            default => $this->suggestionsEncadrement($user),
+        };
+
+        return [
+            'nom_assistant' => 'ScolaBot',
+            'salutation' => "Bonjour, {$prenom}",
+            'sous_titre' => 'Je suis votre assistant scolaire connecté aux données autorisées de votre espace Scolaris.',
+            'role' => $role->value,
+            'role_label' => $role->label(),
+            'mode_ia' => $iaExterneActive ? 'hybride_gemini' : 'autonome_scolaris',
+            'suggestions' => $suggestions,
+        ];
+    }
+
+    /**
+     * Traite une question de l'utilisateur, persiste l'échange et retourne la réponse structurée.
+     *
+     * @return array<string, mixed>
+     */
+    public function traiterQuestion(User $user, string $question, ?int $conversationId = null): array
+    {
+        $question = trim($question);
+
+        if ($conversationId !== null) {
+            $conversation = ScolaBotConversation::where('id', $conversationId)
+                ->where('user_id', $user->id)
+                ->firstOrFail();
+        } else {
+            $conversation = ScolaBotConversation::create([
+                'user_id' => $user->id,
+                'etablissement_id' => $user->etablissement_id,
+                'titre' => Str::limit($question, 75),
+                'dernier_message_le' => now(),
+            ]);
+        }
+
+        $messageUser = ScolaBotMessage::create([
+            'conversation_id' => $conversation->id,
+            'auteur' => 'user',
+            'contenu' => $question,
+        ]);
+
+        $reponse = $this->genererReponse($user, $question);
+
+        $messageBot = ScolaBotMessage::create([
+            'conversation_id' => $conversation->id,
+            'auteur' => 'assistant',
+            'contenu' => $reponse['contenu'],
+            'intention' => $reponse['intention'],
+            'donnees' => $reponse['donnees'],
+        ]);
+
+        $conversation->update(['dernier_message_le' => now()]);
+
+        return [
+            'conversation' => [
+                'id' => $conversation->id,
+                'titre' => $conversation->titre,
+                'dernier_message_le' => $conversation->dernier_message_le?->toIso8601String(),
+            ],
+            'message_utilisateur' => $this->formaterMessage($messageUser),
+            'message_assistant' => $this->formaterMessage($messageBot),
+        ];
+    }
+
+    /**
+     * Génère la réponse en appliquant strictement les permissions puis en interrogeant les services métier.
+     *
+     * @return array{contenu: string, intention: string, donnees: array<string, mixed>}
+     */
+    protected function genererReponse(User $user, string $question): array
+    {
+        $role = $this->resoudreRole($user);
+        $q = $this->normaliser($question);
+
+        // 1. Garde-fou de sécurité et contrôle d'accès strict
+        $refus = $this->verifierGardeFou($user, $role, $q);
+        if ($refus !== null) {
+            return $refus;
+        }
+
+        // 2. Salutations / Aide
+        if (preg_match('/^(bonjour|bonsoir|salut|hello|coucou|aide|help|merci)\b/', $q)) {
+            $prenom = $this->extrairePrenom($user);
+
+            return [
+                'intention' => 'salutation',
+                'contenu' => "Bonjour {$prenom}. Je suis ScolaBot, votre assistant scolaire connecté aux données autorisées de votre espace ({$role->label()}). Posez-moi une question sur vos résultats, absences, paiements, effectifs ou demandez-moi une aide pédagogique.",
+                'donnees' => [
+                    'source' => 'ScolaBot - Accueil',
+                    'suggestions_suivi' => array_column($this->suggestionsPourUtilisateur($user)['suggestions'], 'prompt'),
+                ],
+            ];
+        }
+
+        // 3. Questions pédagogiques libres (explication de cours, préparation d'exercice, révisions)
+        if ($this->estDemandePedagogique($q)) {
+            return $this->repondrePedagogie($user, $role, $question, $q);
+        }
+
+        // 4. Routage strict par rôle (chaque rôle n'a accès qu'à son propre périmètre)
+        return match (true) {
+            $role === Role::PARENT => $this->repondreParent($user, $question, $q),
+            $role === Role::ENSEIGNANT => $this->repondreEnseignant($user, $question, $q),
+            $role === Role::ADMIN => $this->repondreAdmin($user, $question, $q),
+            default => $this->repondreEncadrement($user, $role, $question, $q),
+        };
+    }
+
+    /**
+     * Bloque immédiatement toute demande sortant du périmètre de permissions de l'utilisateur.
+     *
+     * @return array{contenu: string, intention: string, donnees: array<string, mixed>}|null
+     */
+    protected function verifierGardeFou(User $user, Role $role, string $q): ?array
+    {
+        // Données strictement confidentielles / hors périmètre pour tous
+        if (preg_match('/\b(salaire|salaires|remuneration|paie des enseignants|mot de passe|passwords?|token|cle api|sql|drop table)\b/', $q)) {
+            return $this->reponseAccesRefuse(
+                'Accès refusé : ces informations confidentielles ne sont pas accessibles via ScolaBot. Je ne peux consulter que les données scolaires autorisées pour votre rôle.'
+            );
+        }
+
+        // Un parent ne peut jamais accéder aux données globales de l'établissement ou d'un autre élève
+        if ($role === Role::PARENT) {
+            if (preg_match('/\b(tous les eleves|autre eleve|autres eleves|classement complet|recettes de l etablissement|impayes de l ecole|effectif total de l ecole|statistiques globales)\b/', $q)) {
+                return $this->reponseAccesRefuse(
+                    'Accès refusé : en tant que parent, vous ne pouvez consulter que les informations de vos propres enfants (bulletins publiés, absences, paiements et suivi).'
+                );
+            }
+        }
+
+        // Un enseignant ne peut jamais consulter les finances ou les impayés
+        if ($role === Role::ENSEIGNANT) {
+            if (preg_match('/\b(impaye|impayes|paiement|paiements|scolarite|recette|recettes|caisse|recouvrement|frais scolaires|combien dois)\b/', $q)) {
+                return $this->reponseAccesRefuse(
+                    'Accès refusé : votre rôle Enseignant ne dispose pas de l\'autorisation de consulter les données financières ou les impayés des élèves.'
+                );
+            }
+        }
+
+        // Pour l'encadrement, vérifier finement la permission finances.gerer
+        if (in_array($role, Role::rolesEncadrement(), true)) {
+            if (preg_match('/\b(impaye|impayes|paiement|paiements|recette|recettes|caisse|recouvrement|finances|frais)\b/', $q)
+                && ! $this->permissionService->possedePermission($user, Permission::FINANCES_GERER)
+            ) {
+                return $this->reponseAccesRefuse(
+                    "Accès refusé : votre rôle ({$role->label()}) ne dispose pas de la permission de gestion financière (finances.gerer)."
+                );
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array{contenu: string, intention: string, donnees: array<string, mixed>}
+     */
+    protected function repondreParent(User $user, string $questionBrute, string $q): array
+    {
+        $parent = ParentEleve::withoutGlobalScopes()
+            ->where('user_id', $user->id)
+            ->first();
+
+        if (! $parent) {
+            return [
+                'intention' => 'parent_profil_incomplet',
+                'contenu' => 'Aucun profil parent n\'est encore rattaché à votre compte. Contactez l\'administration de l\'établissement pour associer vos enfants.',
+                'donnees' => ['source' => 'Profil parent'],
+            ];
+        }
+
+        $data = $this->dashboardParentService->tableauDeBord($parent);
+        $enfants = $data['enfants'] ?? [];
+
+        if ($enfants === []) {
+            return [
+                'intention' => 'parent_aucun_enfant',
+                'contenu' => 'Aucun élève n\'est actuellement rattaché à votre compte parent.',
+                'donnees' => ['source' => 'Dossier parent'],
+            ];
+        }
+
+        // Cibler un enfant précis si son prénom/nom est mentionné dans la question
+        $enfantCible = $this->detecterEnfantDansQuestion($enfants, $q);
+        $enfantsFiltres = $enfantCible !== null ? [$enfantCible] : $enfants;
+
+        // A. Simulation : "Combien faut-il au prochain devoir pour avoir 12 de moyenne ?"
+        if (preg_match('/\b(combien.*(faut|falloir|devoir|avoir)|simuler|objectif.*moyenne|pour avoir \d+)\b/', $q)) {
+            return $this->simulerNoteObjectifParent($enfantCible ?? $enfants[0], $q);
+        }
+
+        // B. Absences / retards / assiduité
+        if (preg_match('/\b(absence|absences|absent|retard|retards|assiduite|discipline)\b/', $q)) {
+            $kpis = [];
+            $lignes = [];
+            $phrases = [];
+
+            foreach ($enfantsFiltres as $e) {
+                $nom = trim(($e['prenoms'] ?? '').' '.($e['nom'] ?? ''));
+                $abs = $e['absences'] ?? [];
+                $total = (int) ($abs['total'] ?? 0);
+                $nj = (int) ($abs['non_justifiees'] ?? 0);
+                $j = (int) ($abs['justifiees'] ?? 0);
+                $retards = (int) ($abs['retards'] ?? 0);
+
+                $kpis[] = ['label' => "Absences NJ ({$e['prenoms']})", 'valeur' => (string) $nj, 'tonalite' => $nj > 0 ? 'alerte' : 'succes'];
+                $lignes[] = [$nom, $this->libelleClasse($e['classe'] ?? null), (string) $total, (string) $nj, (string) $j, (string) $retards];
+                $phrases[] = "{$nom} : {$total} absence(s) au total ({$nj} non justifiée(s), {$j} justifiée(s)) et {$retards} retard(s).";
+            }
+
+            return [
+                'intention' => 'parent_absences',
+                'contenu' => "Voici le bilan d'assiduité sur la période en cours :\n".implode("\n", $phrases),
+                'donnees' => [
+                    'source' => 'Assiduité Scolaris (données vérifiées)',
+                    'kpis' => $kpis,
+                    'tableau' => [
+                        'colonnes' => ['Élève', 'Classe', 'Total abs.', 'Non just.', 'Justifiées', 'Retards'],
+                        'lignes' => $lignes,
+                    ],
+                    'suggestions_suivi' => [
+                        'Quelle est la moyenne générale de mon enfant ?',
+                        'Combien dois-je encore payer pour la scolarité ?',
+                    ],
+                ],
+            ];
+        }
+
+        // C. Finances / paiements / reste à payer / scolarité
+        if (preg_match('/\b(payer|paiement|paiements|scolarite|solde|reste|frais|impaye|echeance|combien dois|facture|fcfa)\b/', $q)) {
+            $totalSoldeGlobal = 0;
+            $kpis = [];
+            $lignes = [];
+            $phrases = [];
+
+            foreach ($enfantsFiltres as $e) {
+                $nom = trim(($e['prenoms'] ?? '').' '.($e['nom'] ?? ''));
+                $fin = $e['finances'] ?? [];
+                $du = (int) ($fin['total_du'] ?? 0);
+                $paye = (int) ($fin['total_paye'] ?? 0);
+                $solde = (int) ($fin['solde'] ?? 0);
+                $totalSoldeGlobal += $solde;
+
+                $kpis[] = ['label' => "Reste ({$e['prenoms']})", 'valeur' => $this->formatFCFA($solde), 'tonalite' => $solde > 0 ? 'alerte' : 'succes'];
+                $lignes[] = [$nom, $this->formatFCFA($du), $this->formatFCFA($paye), $this->formatFCFA($solde)];
+                $phrases[] = "{$nom} : total dû {$this->formatFCFA($du)}, déjà payé {$this->formatFCFA($paye)}, reste à payer {$this->formatFCFA($solde)}.";
+            }
+
+            return [
+                'intention' => 'parent_finances',
+                'contenu' => "Voici la situation financière de la scolarité :\n".implode("\n", $phrases)."\nTotal restant à régler : {$this->formatFCFA($totalSoldeGlobal)}.",
+                'donnees' => [
+                    'source' => 'Comptabilité Scolaris (FCFA)',
+                    'kpis' => $kpis,
+                    'tableau' => [
+                        'colonnes' => ['Élève', 'Total dû', 'Payé', 'Reste à payer'],
+                        'lignes' => $lignes,
+                    ],
+                    'suggestions_suivi' => [
+                        'Quelle est la moyenne générale de mon enfant ?',
+                        'Mon enfant a-t-il des absences ?',
+                    ],
+                ],
+            ];
+        }
+
+        // D. Moyennes / notes / bulletin / résultats
+        if (preg_match('/\b(moyenne|moyennes|note|notes|bulletin|bulletins|resultat|resultats|rang|trimestre|semestre)\b/', $q)) {
+            $kpis = [];
+            $lignes = [];
+            $phrases = [];
+
+            foreach ($enfantsFiltres as $e) {
+                $nom = trim(($e['prenoms'] ?? '').' '.($e['nom'] ?? ''));
+                $b = $e['dernier_bulletin'] ?? null;
+                if ($b && $b['moyenne_generale'] !== null) {
+                    $moy = number_format((float) $b['moyenne_generale'], 2, ',', ' ');
+                    $rang = $b['rang'] ? "{$b['rang']}e" : '-';
+                    $periode = $b['periode'] ?? 'Période';
+                    $classeNom = $this->libelleClasse($e['classe'] ?? null);
+                    $kpis[] = ['label' => "Moyenne ({$e['prenoms']})", 'valeur' => "{$moy}/20", 'tonalite' => (float) $b['moyenne_generale'] >= 10 ? 'succes' : 'alerte'];
+                    $lignes[] = [$nom, $classeNom, (string) $periode, "{$moy}/20", $rang];
+                    $phrases[] = "{$nom} ({$classeNom}) : moyenne générale de {$moy}/20 ({$periode}, rang : {$rang}).";
+                } else {
+                    $lignes[] = [$nom, $this->libelleClasse($e['classe'] ?? null), 'Aucun bulletin publié', '-', '-'];
+                    $phrases[] = "{$nom} : aucun bulletin n'a encore été publié pour cette année scolaire.";
+                }
+            }
+
+            return [
+                'intention' => 'parent_moyennes',
+                'contenu' => "Voici les derniers résultats publiés :\n".implode("\n", $phrases),
+                'donnees' => [
+                    'source' => 'Bulletins publiés Scolaris',
+                    'kpis' => $kpis,
+                    'tableau' => [
+                        'colonnes' => ['Élève', 'Classe', 'Période', 'Moyenne', 'Rang'],
+                        'lignes' => $lignes,
+                    ],
+                    'suggestions_suivi' => [
+                        'Combien lui faut-il au prochain devoir pour avoir 12 de moyenne ?',
+                        'Mon enfant a-t-il des absences ?',
+                    ],
+                ],
+            ];
+        }
+
+        // E. Synthèse générale des enfants par défaut
+        $lignes = [];
+        foreach ($enfantsFiltres as $e) {
+            $nom = trim(($e['prenoms'] ?? '').' '.($e['nom'] ?? ''));
+            $moy = isset($e['dernier_bulletin']['moyenne_generale'])
+                ? number_format((float) $e['dernier_bulletin']['moyenne_generale'], 2, ',', ' ').'/20'
+                : 'Non publié';
+            $absNj = (int) ($e['absences']['non_justifiees'] ?? 0);
+            $solde = $this->formatFCFA((int) ($e['finances']['solde'] ?? 0));
+            $lignes[] = [$nom, $this->libelleClasse($e['classe'] ?? null), $moy, (string) $absNj, $solde];
+        }
+
+        return [
+            'intention' => 'parent_synthese',
+            'contenu' => 'Voici la synthèse actuelle pour votre/vos enfant(s). Vous pouvez me demander des détails sur les moyennes, les absences, le reste à payer ou une aide aux révisions.',
+            'donnees' => [
+                'source' => 'Tableau de bord Parent Scolaris',
+                'tableau' => [
+                    'colonnes' => ['Élève', 'Classe', 'Dernière moyenne', 'Absences NJ', 'Reste à payer'],
+                    'lignes' => $lignes,
+                ],
+                'suggestions_suivi' => [
+                    'Combien lui faut-il au prochain devoir pour avoir 12 de moyenne ?',
+                    'Explique-moi les fractions simplement.',
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * Simule la note nécessaire au prochain devoir selon la formule officielle (moy. interros + D1 + D2) / 3.
+     *
+     * @param  array<string, mixed>  $enfant
+     * @return array{contenu: string, intention: string, donnees: array<string, mixed>}
+     */
+    protected function simulerNoteObjectifParent(array $enfant, string $q): array
+    {
+        $objectif = 12.0;
+        if (preg_match('/\b(\d{1,2}(?:[.,]\d)?)\b/', $q, $m)) {
+            $val = (float) str_replace(',', '.', $m[1]);
+            if ($val >= 5 && $val <= 20) {
+                $objectif = $val;
+            }
+        }
+
+        $eleveId = (int) ($enfant['eleve_id'] ?? $enfant['id'] ?? 0);
+        $nomEnfant = trim(($enfant['prenoms'] ?? '').' '.($enfant['nom'] ?? ''));
+
+        $notes = Note::withoutGlobalScopes()
+            ->where('eleve_id', $eleveId)
+            ->where('absent', false)
+            ->whereNotNull('valeur')
+            ->whereHas('evaluation', fn ($query) => $query
+                ->where('statut', 'publiee')
+                ->whereIn('type', [TypeEvaluation::INTERROGATION->value, TypeEvaluation::DEVOIR->value])
+            )
+            ->with(['evaluation.matiere'])
+            ->get();
+
+        if ($notes->isEmpty()) {
+            // Exemple pédagogique basé sur la formule officielle MESTFP
+            $noteIndicative = number_format($objectif, 2, ',', ' ');
+
+            return [
+                'intention' => 'simulation_note',
+                'contenu' => "Aucune note d'évaluation publiée n'est encore enregistrée pour {$nomEnfant} sur cette période. Selon la formule officielle Scolaris (Moyenne = (Moyenne des interrogations + Devoir 1 + Devoir 2) / 3), il faudra viser au moins {$noteIndicative}/20 sur les prochaines évaluations.",
+                'donnees' => [
+                    'source' => 'Simulateur de moyenne Scolaris',
+                    'kpis' => [
+                        ['label' => 'Objectif visé', 'valeur' => "{$noteIndicative}/20", 'tonalite' => 'info'],
+                    ],
+                ],
+            ];
+        }
+
+        // Regrouper par matière et filtrer si une matière est mentionnée dans la question
+        $parMatiere = $notes->groupBy(fn ($n) => $n->evaluation->matiere->libelle ?? 'Matière');
+        $lignes = [];
+        $kpis = [];
+
+        foreach ($parMatiere as $libelleMatiere => $notesMatiere) {
+            if (str_contains($q, 'math') && ! str_contains($this->normaliser($libelleMatiere), 'math')) {
+                continue;
+            }
+            if (str_contains($q, 'francais') && ! str_contains($this->normaliser($libelleMatiere), 'francais')) {
+                continue;
+            }
+
+            $interros = $notesMatiere->filter(fn ($n) => $n->evaluation->type === TypeEvaluation::INTERROGATION)->pluck('valeur')->map(fn ($v) => (float) $v);
+            $devoirs = $notesMatiere->filter(fn ($n) => $n->evaluation->type === TypeEvaluation::DEVOIR)->pluck('valeur')->map(fn ($v) => (float) $v)->values();
+
+            $moyInterro = $interros->isNotEmpty() ? round($interros->avg(), 2) : null;
+            $d1 = $devoirs->get(0);
+
+            if ($moyInterro !== null && $d1 !== null) {
+                $noteRequise = round((3 * $objectif) - $moyInterro - $d1, 2);
+            } elseif ($moyInterro !== null) {
+                $noteRequise = round(((3 * $objectif) - $moyInterro) / 2, 2);
+            } else {
+                $noteRequise = $objectif;
+            }
+
+            $verdict = $noteRequise <= 0
+                ? 'Objectif déjà atteint'
+                : ($noteRequise > 20 ? 'Difficile (> 20/20)' : number_format($noteRequise, 2, ',', ' ').'/20 requis');
+
+            $lignes[] = [
+                $libelleMatiere,
+                $moyInterro !== null ? number_format($moyInterro, 2, ',', ' ') : '-',
+                $d1 !== null ? number_format($d1, 2, ',', ' ') : '-',
+                $verdict,
+            ];
+            if (count($kpis) < 3) {
+                $kpis[] = [
+                    'label' => $libelleMatiere,
+                    'valeur' => $verdict,
+                    'tonalite' => $noteRequise <= 14 ? 'succes' : ($noteRequise <= 20 ? 'info' : 'alerte'),
+                ];
+            }
+        }
+
+        if ($lignes === []) {
+            return [
+                'intention' => 'simulation_note',
+                'contenu' => "Aucune note publiée n'a été trouvée pour cette matière précise chez {$nomEnfant}.",
+                'donnees' => ['source' => 'Simulateur de moyenne Scolaris'],
+            ];
+        }
+
+        $objStr = number_format($objectif, 2, ',', ' ');
+
+        return [
+            'intention' => 'simulation_note',
+            'contenu' => "Simulation pour {$nomEnfant} afin d'atteindre {$objStr}/20 (formule officielle : (Moy. interros + Devoir 1 + Devoir 2) / 3) :",
+            'donnees' => [
+                'source' => 'Simulateur officiel MESTFP / Scolaris',
+                'kpis' => $kpis,
+                'tableau' => [
+                    'colonnes' => ['Matière', 'Moy. Interros', 'Devoir 1', 'Note requise au prochain devoir'],
+                    'lignes' => $lignes,
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @return array{contenu: string, intention: string, donnees: array<string, mixed>}
+     */
+    protected function repondreEnseignant(User $user, string $questionBrute, string $q): array
+    {
+        $enseignant = Enseignant::withoutGlobalScopes()
+            ->where('user_id', $user->id)
+            ->first();
+
+        if (! $enseignant) {
+            return [
+                'intention' => 'enseignant_profil_incomplet',
+                'contenu' => 'Votre compte enseignant n\'est pas encore relié à une fiche enseignant. Contactez la direction.',
+                'donnees' => ['source' => 'Profil enseignant'],
+            ];
+        }
+
+        $data = $this->dashboardEnseignantService->tableauDeBord($enseignant);
+
+        // A. Élèves avec moyenne inférieure à X (défaut 10)
+        if (preg_match('/\b(inferieur|inferieure|dessous|moins de|sous|difficulte|echec)\b/', $q) && preg_match('/\b(moyenne|eleve|eleves|note|notes|10|\d+)\b/', $q)) {
+            $seuil = 10.0;
+            if (preg_match('/\b(\d{1,2}(?:[.,]\d)?)\b/', $q, $m)) {
+                $val = (float) str_replace(',', '.', $m[1]);
+                if ($val >= 1 && $val <= 20) {
+                    $seuil = $val;
+                }
+            }
+
+            return $this->elevesEnDifficulteEnseignant($enseignant, $seuil);
+        }
+
+        // B. Absences récentes dans ses classes
+        if (preg_match('/\b(absence|absences|absent|absents|retard|retards|appel|semaine)\b/', $q)) {
+            $absences = $data['assiduite']['absences_recentes'] ?? [];
+            $totalNj = (int) ($data['assiduite']['total_non_justifiees_7j'] ?? 0);
+
+            $lignes = [];
+            foreach (array_slice($absences, 0, 12) as $a) {
+                $lignes[] = [
+                    (string) ($a['eleve_nom'] ?? $a['eleve'] ?? '-'),
+                    (string) ($a['classe'] ?? '-'),
+                    (string) ($a['date'] ?? '-'),
+                    (string) ($a['motif'] ?? 'Non précisé'),
+                ];
+            }
+
+            return [
+                'intention' => 'enseignant_absences',
+                'contenu' => $totalNj > 0
+                    ? "Il y a {$totalNj} absence(s) non justifiée(s) sur les 7 derniers jours dans vos classes affectées."
+                    : 'Aucune absence non justifiée n\'a été enregistrée dans vos classes au cours des 7 derniers jours.',
+                'donnees' => [
+                    'source' => 'Assiduité de vos classes (7 derniers jours)',
+                    'kpis' => [
+                        ['label' => 'Absences NJ (7j)', 'valeur' => (string) $totalNj, 'tonalite' => $totalNj > 0 ? 'alerte' : 'succes'],
+                    ],
+                    'tableau' => $lignes !== [] ? [
+                        'colonnes' => ['Élève', 'Classe', 'Date', 'Motif'],
+                        'lignes' => $lignes,
+                    ] : null,
+                ],
+            ];
+        }
+
+        // C. Évaluations / saisies incomplètes
+        if (preg_match('/\b(evaluation|evaluations|incomplet|incomplete|manquant|manquante|manquantes|saisie|devoir|devoirs)\b/', $q)) {
+            $evals = $data['evaluations'] ?? [];
+            $incompletes = $evals['saisie_incomplete'] ?? [];
+            $parStatut = $evals['par_statut'] ?? ['brouillon' => 0, 'validee' => 0, 'publiee' => 0];
+
+            $lignes = [];
+            foreach (array_slice($incompletes, 0, 10) as $ev) {
+                $lignes[] = [
+                    (string) ($ev['titre'] ?? 'Évaluation'),
+                    (string) ($ev['classe'] ?? '-'),
+                    (string) ($ev['matiere'] ?? '-'),
+                    (string) ($ev['notes_manquantes'] ?? 0),
+                ];
+            }
+
+            return [
+                'intention' => 'enseignant_evaluations',
+                'contenu' => count($incompletes) > 0
+                    ? 'Vous avez '.count($incompletes).' évaluation(s) avec des notes manquantes à compléter.'
+                    : 'Toutes vos évaluations ont leurs notes complètes.',
+                'donnees' => [
+                    'source' => 'Suivi des évaluations Enseignant',
+                    'kpis' => [
+                        ['label' => 'Brouillons', 'valeur' => (string) ($parStatut['brouillon'] ?? 0), 'tonalite' => 'info'],
+                        ['label' => 'Validées', 'valeur' => (string) ($parStatut['validee'] ?? 0), 'tonalite' => 'info'],
+                        ['label' => 'Publiées', 'valeur' => (string) ($parStatut['publiee'] ?? 0), 'tonalite' => 'succes'],
+                    ],
+                    'tableau' => $lignes !== [] ? [
+                        'colonnes' => ['Évaluation', 'Classe', 'Matière', 'Notes manquantes'],
+                        'lignes' => $lignes,
+                    ] : null,
+                ],
+            ];
+        }
+
+        // D. Synthèse des classes et moyennes de l'enseignant
+        $classes = $data['mes_classes'] ?? [];
+        $moyennes = $data['moyennes'] ?? [];
+        $lignes = [];
+
+        foreach ($classes as $c) {
+            $lignes[] = [
+                (string) ($c['classe_libelle'] ?? $c['classe'] ?? '-'),
+                (string) ($c['matiere_libelle'] ?? $c['matiere'] ?? '-'),
+                (string) ($c['effectif'] ?? 0),
+                ! empty($c['est_professeur_principal']) ? 'Oui' : 'Non',
+            ];
+        }
+
+        return [
+            'intention' => 'enseignant_synthese',
+            'contenu' => 'Vous intervenez actuellement sur '.count($classes).' affectation(s) pour l\'année en cours. Vous pouvez me demander la liste des élèves sous 10/20, les absents de la semaine, ou la préparation d\'un exercice.',
+            'donnees' => [
+                'source' => 'Mes affectations Enseignant',
+                'kpis' => [
+                    ['label' => 'Affectations', 'valeur' => (string) count($classes), 'tonalite' => 'info'],
+                    ['label' => 'Moyennes calculées', 'valeur' => (string) count($moyennes), 'tonalite' => 'succes'],
+                ],
+                'tableau' => $lignes !== [] ? [
+                    'colonnes' => ['Classe', 'Matière', 'Effectif', 'Prof. Principal'],
+                    'lignes' => $lignes,
+                ] : null,
+                'suggestions_suivi' => [
+                    'Quels élèves ont une moyenne inférieure à 10 ?',
+                    'Donne-moi les élèves absents cette semaine.',
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * Liste les élèves dont la moyenne est inférieure au seuil dans les classes affectées à l'enseignant.
+     *
+     * @return array{contenu: string, intention: string, donnees: array<string, mixed>}
+     */
+    protected function elevesEnDifficulteEnseignant(Enseignant $enseignant, float $seuil): array
+    {
+        $etabId = (int) $enseignant->etablissement_id;
+        $annee = AnneeScolaire::withoutGlobalScopes()
+            ->where('etablissement_id', $etabId)
+            ->where('est_courante', true)
+            ->first();
+
+        $periode = $annee?->periodes()->orderBy('numero')->first();
+        if (! $annee || ! $periode) {
+            return [
+                'intention' => 'enseignant_eleves_difficulte',
+                'contenu' => 'Aucune année scolaire ou période active n\'est configurée pour calculer les moyennes.',
+                'donnees' => ['source' => 'MoyenneService Scolaris'],
+            ];
+        }
+
+        $affectations = Affectation::withoutGlobalScopes()
+            ->where('etablissement_id', $etabId)
+            ->where('enseignant_id', $enseignant->id)
+            ->where('annee_scolaire_id', $annee->id)
+            ->with(['classe', 'matiere'])
+            ->get();
+
+        $lignes = [];
+        foreach ($affectations as $aff) {
+            $inscriptions = Inscription::withoutGlobalScopes()
+                ->where('classe_id', $aff->classe_id)
+                ->where('annee_scolaire_id', $annee->id)
+                ->where('statut', StatutInscription::ACTIVE->value)
+                ->with('eleve')
+                ->get();
+
+            foreach ($inscriptions as $insc) {
+                if (! $insc->eleve) {
+                    continue;
+                }
+                $res = $this->moyenneService->calculerMoyenneMatiere($insc->eleve, $aff->matiere, $periode);
+                $moy = $res['moyenne'] ?? null;
+                if ($moy !== null && (float) $moy < $seuil) {
+                    $lignes[] = [
+                        trim($insc->eleve->prenoms.' '.$insc->eleve->nom),
+                        (string) ($aff->classe?->libelle ?? '-'),
+                        (string) ($aff->matiere?->libelle ?? '-'),
+                        number_format((float) $moy, 2, ',', ' ').'/20',
+                    ];
+                }
+            }
+        }
+
+        $seuilStr = number_format($seuil, 2, ',', ' ');
+
+        return [
+            'intention' => 'enseignant_eleves_difficulte',
+            'contenu' => count($lignes) > 0
+                ? count($lignes)." élève(s) ont une moyenne inférieure à {$seuilStr}/20 dans vos classes et matières ({$periode->libelle})."
+                : "Aucun élève n'a de moyenne inférieure à {$seuilStr}/20 dans vos classes pour {$periode->libelle} (ou les notes ne sont pas encore saisies).",
+            'donnees' => [
+                'source' => "MoyenneService ({$periode->libelle})",
+                'kpis' => [
+                    ['label' => "Sous {$seuilStr}/20", 'valeur' => (string) count($lignes), 'tonalite' => count($lignes) > 0 ? 'alerte' : 'succes'],
+                ],
+                'tableau' => $lignes !== [] ? [
+                    'colonnes' => ['Élève', 'Classe', 'Matière', 'Moyenne'],
+                    'lignes' => array_slice($lignes, 0, 20),
+                ] : null,
+            ],
+        ];
+    }
+
+    /**
+     * @return array{contenu: string, intention: string, donnees: array<string, mixed>}
+     */
+    protected function repondreEncadrement(User $user, Role $role, string $questionBrute, string $q): array
+    {
+        $etabId = (int) $user->etablissement_id;
+        if (! $etabId) {
+            return [
+                'intention' => 'direction_sans_etab',
+                'contenu' => 'Votre compte n\'est rattaché à aucun établissement.',
+                'donnees' => ['source' => 'Administration Scolaris'],
+            ];
+        }
+
+        // A. Finances & impayés (permission déjà vérifiée par verifierGardeFou)
+        if (preg_match('/\b(impaye|impayes|paiement|paiements|recette|recettes|caisse|recouvrement|finances|frais|fcfa|solde)\b/', $q)) {
+            $fin = $this->dashboardService->finances($etabId);
+            $attendu = (int) ($fin['total_attendu'] ?? 0);
+            $encaisse = (int) ($fin['total_encaisse'] ?? 0);
+            $reste = (int) ($fin['reste_a_recouvrer'] ?? 0);
+            $taux = $fin['taux_recouvrement'] !== null ? number_format((float) $fin['taux_recouvrement'], 2, ',', ' ').' %' : '-';
+            $nbImpayes = (int) ($fin['nombre_eleves_impayes'] ?? 0);
+
+            $lignes = [];
+            foreach (array_slice($fin['par_classe'] ?? [], 0, 10) as $c) {
+                $lignes[] = [
+                    (string) ($c['classe'] ?? $c['classe_libelle'] ?? '-'),
+                    $this->formatFCFA((int) ($c['total_attendu'] ?? 0)),
+                    $this->formatFCFA((int) ($c['total_encaisse'] ?? 0)),
+                    $this->formatFCFA((int) ($c['reste_a_recouvrer'] ?? 0)),
+                ];
+            }
+
+            return [
+                'intention' => 'direction_finances',
+                'contenu' => "Bilan financier de l'établissement : {$this->formatFCFA($encaisse)} encaissés sur {$this->formatFCFA($attendu)} attendus (taux de recouvrement : {$taux}). Il reste {$this->formatFCFA($reste)} à recouvrer auprès de {$nbImpayes} élève(s) en situation d'impayé.",
+                'donnees' => [
+                    'source' => 'DashboardService - Finances (FCFA)',
+                    'kpis' => [
+                        ['label' => 'Encaissé', 'valeur' => $this->formatFCFA($encaisse), 'tonalite' => 'succes'],
+                        ['label' => 'Reste à recouvrer', 'valeur' => $this->formatFCFA($reste), 'tonalite' => $reste > 0 ? 'alerte' : 'succes'],
+                        ['label' => 'Élèves en impayé', 'valeur' => (string) $nbImpayes, 'tonalite' => $nbImpayes > 0 ? 'alerte' : 'succes'],
+                    ],
+                    'tableau' => $lignes !== [] ? [
+                        'colonnes' => ['Classe', 'Attendu', 'Encaissé', 'Reste'],
+                        'lignes' => $lignes,
+                    ] : null,
+                ],
+            ];
+        }
+
+        // B. Assiduité / absences
+        if (preg_match('/\b(absence|absences|absent|absenteisme|assiduite|seuil|discipline|retard)\b/', $q)) {
+            $ass = $this->dashboardService->assiduite($etabId);
+            $taux = $ass['taux_absenteisme'] !== null ? number_format((float) $ass['taux_absenteisme'], 2, ',', ' ').' %' : '0 %';
+            $total = (int) ($ass['total_absences'] ?? 0);
+            $nj = (int) ($ass['absences_non_justifiees'] ?? 0);
+            $seuilCount = (int) ($ass['eleves_au_dessus_seuil'] ?? 0);
+
+            $lignes = [];
+            foreach (array_slice($ass['top_absents'] ?? [], 0, 8) as $el) {
+                $lignes[] = [
+                    (string) ($el['eleve'] ?? trim(($el['prenoms'] ?? '').' '.($el['nom'] ?? ''))),
+                    (string) ($el['classe'] ?? '-'),
+                    (string) ($el['absences_non_justifiees'] ?? $el['total'] ?? 0),
+                ];
+            }
+
+            return [
+                'intention' => 'direction_assiduite',
+                'contenu' => "Assiduité de l'établissement : {$total} absence(s) enregistrées dont {$nj} non justifiée(s) (taux d'absentéisme non justifié : {$taux}). {$seuilCount} élève(s) dépassent le seuil d'alerte.",
+                'donnees' => [
+                    'source' => 'DashboardService - Assiduité',
+                    'kpis' => [
+                        ['label' => 'Taux absentéisme', 'valeur' => $taux, 'tonalite' => 'info'],
+                        ['label' => 'Non justifiées', 'valeur' => (string) $nj, 'tonalite' => $nj > 0 ? 'alerte' : 'succes'],
+                        ['label' => 'Au-dessus du seuil', 'valeur' => (string) $seuilCount, 'tonalite' => $seuilCount > 0 ? 'alerte' : 'succes'],
+                    ],
+                    'tableau' => $lignes !== [] ? [
+                        'colonnes' => ['Élève', 'Classe', 'Absences NJ'],
+                        'lignes' => $lignes,
+                    ] : null,
+                ],
+            ];
+        }
+
+        // C. Académique / moyennes / réussite / bulletins
+        if (preg_match('/\b(moyenne|moyennes|reussite|academique|bulletin|bulletins|classement|note)\b/', $q)) {
+            $acad = $this->dashboardService->academique($etabId);
+            $parClasse = $acad['par_classe'] ?? [];
+            $lignes = [];
+            foreach (array_slice($parClasse, 0, 10) as $c) {
+                $moy = $c['moyenne'] !== null ? number_format((float) $c['moyenne'], 2, ',', ' ').'/20' : '-';
+                $taux = $c['taux_reussite'] !== null ? number_format((float) $c['taux_reussite'], 1, ',', ' ').' %' : '-';
+                $lignes[] = [(string) ($c['classe'] ?? '-'), $moy, $taux];
+            }
+
+            return [
+                'intention' => 'direction_academique',
+                'contenu' => 'Voici les performances académiques par classe (calculées hors examens blancs selon les coefficients officiels MESTFP 2024) :',
+                'donnees' => [
+                    'source' => 'DashboardService - Académique',
+                    'tableau' => $lignes !== [] ? [
+                        'colonnes' => ['Classe', 'Moyenne générale', 'Taux de réussite'],
+                        'lignes' => $lignes,
+                    ] : null,
+                ],
+            ];
+        }
+
+        // D. Effectifs (y compris filtrage par niveau : "Combien d'élèves sont inscrits en 3ème ?")
+        $eff = $this->dashboardService->effectifs($etabId);
+        $totalInscrits = (int) ($eff['total_inscrits'] ?? 0);
+        $parNiveau = $eff['par_niveau'] ?? [];
+
+        // Vérifier si un niveau précis est mentionné (6eme, 5eme, 4eme, 3eme, 2nde, 1ere, terminale)
+        foreach ($parNiveau as $niv) {
+            $libelleNiv = (string) ($niv['niveau'] ?? $niv['libelle'] ?? '');
+            if ($libelleNiv !== '' && str_contains($q, $this->normaliser($libelleNiv))) {
+                $nb = (int) ($niv['total'] ?? $niv['effectif'] ?? 0);
+
+                return [
+                    'intention' => 'direction_effectifs_niveau',
+                    'contenu' => "Il y a actuellement {$nb} élève(s) inscrit(s) actif(s) en {$libelleNiv} sur un total de {$totalInscrits} élèves dans l'établissement.",
+                    'donnees' => [
+                        'source' => 'DashboardService - Effectifs',
+                        'kpis' => [
+                            ['label' => "Effectif {$libelleNiv}", 'valeur' => (string) $nb, 'tonalite' => 'info'],
+                            ['label' => 'Total établissement', 'valeur' => (string) $totalInscrits, 'tonalite' => 'succes'],
+                        ],
+                    ],
+                ];
+            }
+        }
+
+        $lignes = [];
+        foreach ($parNiveau as $niv) {
+            $lignes[] = [
+                (string) ($niv['niveau'] ?? $niv['libelle'] ?? '-'),
+                (string) ($niv['total'] ?? $niv['effectif'] ?? 0),
+            ];
+        }
+
+        return [
+            'intention' => 'direction_effectifs',
+            'contenu' => "L'établissement compte actuellement {$totalInscrits} élève(s) inscrit(s) actif(s) pour l'année scolaire en cours.",
+            'donnees' => [
+                'source' => 'DashboardService - Effectifs',
+                'kpis' => [
+                    ['label' => 'Total inscrits', 'valeur' => (string) $totalInscrits, 'tonalite' => 'info'],
+                    ['label' => 'Niveaux actifs', 'valeur' => (string) count($parNiveau), 'tonalite' => 'succes'],
+                ],
+                'tableau' => $lignes !== [] ? [
+                    'colonnes' => ['Niveau', 'Élèves inscrits'],
+                    'lignes' => $lignes,
+                ] : null,
+                'suggestions_suivi' => array_column($this->suggestionsEncadrement($user), 'prompt'),
+            ],
+        ];
+    }
+
+    /**
+     * @return array{contenu: string, intention: string, donnees: array<string, mixed>}
+     */
+    protected function repondreAdmin(User $user, string $questionBrute, string $q): array
+    {
+        if ($user->etablissement_id && preg_match('/\b(impaye|absence|moyenne|3eme|6eme|5eme|4eme|2nde|1ere|terminale)\b/', $q)) {
+            return $this->repondreEncadrement($user, Role::ADMIN, $questionBrute, $q);
+        }
+
+        $nbEtabs = Etablissement::count();
+        $nbActifs = Etablissement::where('actif', true)->count();
+        $nbUsers = User::count();
+        $nbEleves = Eleve::withoutGlobalScopes()->count();
+
+        $etabs = Etablissement::orderBy('nom')->limit(10)->get();
+        $lignes = $etabs->map(fn ($e) => [$e->nom, $e->code, strtoupper((string) $e->type), $e->actif ? 'Actif' : 'Inactif'])->all();
+
+        return [
+            'intention' => 'admin_synthese',
+            'contenu' => "Synthèse plateforme Scolaris : {$nbEtabs} établissement(s) enregistré(s) ({$nbActifs} actif(s)), {$nbUsers} compte(s) utilisateurs et {$nbEleves} élève(s) recensés.",
+            'donnees' => [
+                'source' => 'Administration globale Scolaris',
+                'kpis' => [
+                    ['label' => 'Établissements', 'valeur' => (string) $nbEtabs, 'tonalite' => 'info'],
+                    ['label' => 'Utilisateurs', 'valeur' => (string) $nbUsers, 'tonalite' => 'info'],
+                    ['label' => 'Élèves total', 'valeur' => (string) $nbEleves, 'tonalite' => 'succes'],
+                ],
+                'tableau' => $lignes !== [] ? [
+                    'colonnes' => ['Établissement', 'Code', 'Type', 'Statut'],
+                    'lignes' => $lignes,
+                ] : null,
+            ],
+        ];
+    }
+
+    /**
+     * Répond aux demandes pédagogiques (explication de cours, préparation d'exercice).
+     * Utilise Gemini si GEMINI_API_KEY est configurée, sinon un moteur pédagogique local structuré.
+     *
+     * @return array{contenu: string, intention: string, donnees: array<string, mixed>}
+     */
+    protected function repondrePedagogie(User $user, Role $role, string $questionBrute, string $q): array
+    {
+        $reponseGemini = $this->appelerGeminiSiConfigure($role, $questionBrute);
+        if ($reponseGemini !== null) {
+            return [
+                'intention' => 'pedagogie_ia',
+                'contenu' => $reponseGemini,
+                'donnees' => [
+                    'source' => 'ScolaBot Pédagogie (IA Gemini - Programme Bénin)',
+                ],
+            ];
+        }
+
+        // Moteur pédagogique autonome intégré (fonctionne sans clé API externe)
+        if (str_contains($q, 'fraction')) {
+            return [
+                'intention' => 'pedagogie_notion',
+                'contenu' => "Comprendre les fractions simplement :\n\n1. Définition : une fraction a/b représente une part d'un tout divisé en b parts égales. Le nombre du haut (a) est le numérateur, celui du bas (b) est le dénominateur (jamais égal à 0).\n2. Exemple concret : si un gâteau est coupé en 4 parts égales et que tu en manges 3, tu as mangé 3/4 du gâteau.\n3. Additionner deux fractions :\n   - Même dénominateur : 2/5 + 1/5 = 3/5.\n   - Dénominateurs différents : on met d'abord au même dénominateur (ex. 1/2 + 1/4 = 2/4 + 1/4 = 3/4).\n4. Multiplier : on multiplie les numérateurs entre eux et les dénominateurs entre eux (ex. 2/3 × 4/5 = 8/15).",
+                'donnees' => [
+                    'source' => 'ScolaBot Pédagogie (Fiche de révision)',
+                    'suggestions_suivi' => [
+                        'Aide-moi à préparer un exercice de mathématiques niveau 5ème.',
+                    ],
+                ],
+            ];
+        }
+
+        if (preg_match('/\b(exercice|exercices|sujet|devoir|interrogation|preparer)\b/', $q)) {
+            $niveau = '5ème';
+            foreach (['6eme' => '6ème', '5eme' => '5ème', '4eme' => '4ème', '3eme' => '3ème', '2nde' => '2nde', '1ere' => '1ère', 'terminale' => 'Terminale'] as $k => $v) {
+                if (str_contains($q, $k)) {
+                    $niveau = $v;
+                    break;
+                }
+            }
+
+            return [
+                'intention' => 'pedagogie_exercice',
+                'contenu' => "Proposition d'exercice de Mathématiques (niveau {$niveau}, programme officiel béninois) :\n\nÉnoncé (sur 10 points) :\nUn commerçant de Cotonou achète un lot de cahiers à 12 000 FCFA. Il vend 2/5 du lot le matin et 1/3 du lot l'après-midi.\n1. Quelle fraction totale du lot a-t-il vendue dans la journée ? (3 pts)\n2. Quelle fraction du lot lui reste-t-il le soir ? (3 pts)\n3. Sachant que le lot contenait 60 cahiers, combien de cahiers lui reste-t-il ? (4 pts)\n\nCorrigé rapide :\n1. 2/5 + 1/3 = 6/15 + 5/15 = 11/15.\n2. 1 - 11/15 = 4/15.\n3. (4/15) × 60 = 16 cahiers restants.",
+                'donnees' => [
+                    'source' => "ScolaBot Pédagogie (Générateur d'exercices - {$niveau})",
+                ],
+            ];
+        }
+
+        return [
+            'intention' => 'pedagogie_conseil',
+            'contenu' => "Voici une méthode de révision efficace :\n1. Relis la leçon en identifiant les définitions et formules clés.\n2. Refais 2 à 3 exercices corrigés sans regarder la solution.\n3. Note les points bloquants pour en discuter avec l'enseignant.\n\nAstuce : vous pouvez me demander une explication précise (ex. « Explique-moi les fractions ») ou la préparation d'un exercice par niveau (6ème à Terminale).",
+            'donnees' => [
+                'source' => 'ScolaBot Pédagogie',
+            ],
+        ];
+    }
+
+    protected function appelerGeminiSiConfigure(Role $role, string $questionBrute): ?string
+    {
+        $apiKey = config('services.gemini.key');
+        if (empty($apiKey)) {
+            return null;
+        }
+
+        try {
+            $model = config('services.gemini.model', 'gemini-2.0-flash');
+            $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
+
+            $systemPrompt = "Tu es ScolaBot, l'assistant pédagogique de la plateforme Scolaris au Bénin (programme MESTFP). "
+                ."Réponds en français clair, concis, structuré, sans émojis. Utilise le FCFA pour les exemples monétaires. "
+                ."Tu t'adresses à un utilisateur ayant le rôle : {$role->label()}. Ne divulgue jamais de données privées.";
+
+            $response = Http::timeout(12)->post($url, [
+                'contents' => [
+                    [
+                        'role' => 'user',
+                        'parts' => [
+                            ['text' => $systemPrompt."\n\nQuestion : ".$questionBrute],
+                        ],
+                    ],
+                ],
+                'generationConfig' => [
+                    'temperature' => 0.4,
+                    'maxOutputTokens' => 700,
+                ],
+            ]);
+
+            if ($response->successful()) {
+                $text = data_get($response->json(), 'candidates.0.content.parts.0.text');
+                if (is_string($text) && trim($text) !== '') {
+                    return trim($text);
+                }
+            }
+        } catch (\Throwable) {
+            // Repli silencieux sur le moteur pédagogique local
+        }
+
+        return null;
+    }
+
+    /**
+     * @return list<array{label: string, categorie: string, prompt: string}>
+     */
+    protected function suggestionsEncadrement(User $user): array
+    {
+        $suggestions = [
+            ['label' => 'Effectifs par niveau', 'categorie' => 'Effectifs', 'prompt' => 'Combien d\'élèves sont inscrits par niveau ?'],
+        ];
+
+        if ($this->permissionService->possedePermission($user, Permission::FINANCES_GERER)) {
+            $suggestions[] = ['label' => 'Impayés & recouvrement', 'categorie' => 'Finances', 'prompt' => 'Quels paiements sont encore impayés ?'];
+        }
+        if ($this->permissionService->possedePermission($user, Permission::VIE_SCOLAIRE_GERER)
+            || $this->permissionService->possedePermission($user, Permission::DISCIPLINE_GERER)) {
+            $suggestions[] = ['label' => 'Taux d\'absence', 'categorie' => 'Assiduite', 'prompt' => 'Donne-moi le taux d\'absence et les élèves au-dessus du seuil.'];
+        }
+        if ($this->permissionService->possedePermission($user, Permission::PEDAGOGIE_GERER)) {
+            $suggestions[] = ['label' => 'Moyennes par classe', 'categorie' => 'Academique', 'prompt' => 'Quelles sont les moyennes générales par classe ?'];
+        }
+
+        return $suggestions;
+    }
+
+    protected function estDemandePedagogique(string $q): bool
+    {
+        return (bool) preg_match('/\b(explique|expliquer|fraction|fractions|pythagore|thales|equation|conjugaison|reviser|revision|preparer un exercice|exercice de|cours de|lecon sur)\b/', $q);
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $enfants
+     * @return array<string, mixed>|null
+     */
+    protected function detecterEnfantDansQuestion(array $enfants, string $q): ?array
+    {
+        foreach ($enfants as $e) {
+            $prenom = $this->normaliser((string) ($e['prenoms'] ?? ''));
+            $nom = $this->normaliser((string) ($e['nom'] ?? ''));
+            if ($prenom !== '' && str_contains($q, $prenom)) {
+                return $e;
+            }
+            if ($nom !== '' && str_contains($q, $nom)) {
+                return $e;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array{contenu: string, intention: string, donnees: array<string, mixed>}
+     */
+    protected function reponseAccesRefuse(string $message): array
+    {
+        return [
+            'intention' => 'acces_refuse',
+            'contenu' => $message,
+            'donnees' => [
+                'source' => 'Contrôle d\'accès Scolaris',
+                'acces_refuse' => true,
+            ],
+        ];
+    }
+
+    protected function resoudreRole(User $user): Role
+    {
+        return $user->role instanceof Role
+            ? $user->role
+            : (Role::tryFrom((string) $user->role) ?? Role::PARENT);
+    }
+
+    protected function extrairePrenom(User $user): string
+    {
+        $nomComplet = trim((string) ($user->name ?? ''));
+        if ($nomComplet === '') {
+            return 'Utilisateur';
+        }
+
+        return explode(' ', $nomComplet)[0];
+    }
+
+    protected function normaliser(string $texte): string
+    {
+        return Str::lower(Str::ascii($texte));
+    }
+
+    protected function formatFCFA(int $montant): string
+    {
+        return number_format($montant, 0, ',', ' ').' FCFA';
+    }
+
+    protected function libelleClasse(mixed $classe): string
+    {
+        if (is_array($classe)) {
+            return (string) ($classe['libelle'] ?? $classe['nom'] ?? 'Non affecté');
+        }
+        if (is_string($classe) && $classe !== '') {
+            return $classe;
+        }
+
+        return 'Non affecté';
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function formaterMessage(ScolaBotMessage $msg): array
+    {
+        return [
+            'id' => $msg->id,
+            'auteur' => $msg->auteur,
+            'contenu' => $msg->contenu,
+            'intention' => $msg->intention,
+            'donnees' => $msg->donnees,
+            'created_at' => $msg->created_at?->toIso8601String(),
+        ];
+    }
+}

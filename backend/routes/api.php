@@ -33,6 +33,7 @@ use App\Http\Controllers\Api\PersonnelController;
 use App\Http\Controllers\Api\ReferentielBeninController;
 use App\Http\Controllers\Api\RelanceController;
 use App\Http\Controllers\Api\RemiseController;
+use App\Http\Controllers\Api\ScolaBotController;
 use App\Http\Controllers\Api\SessionExamenBlancController;
 use App\Http\Controllers\Api\TwoFactorController;
 use App\Http\Controllers\Api\VerificationController;
@@ -299,4 +300,13 @@ Route::middleware('auth:sanctum')->group(function () use ($throttleExports) {
     Route::post('notifications/{id}/lue', [NotificationController::class, 'marquerLue']);
     Route::post('notifications/tout-lire', [NotificationController::class, 'toutLire']);
     Route::get('notifications/non-lues/count', [NotificationController::class, 'countNonLues']);
+
+    // 19. ScolaBot - Assistant scolaire intelligent connecté aux données autorisées
+    Route::prefix('scolabot')->group(function () {
+        Route::get('suggestions', [ScolaBotController::class, 'suggestions']);
+        Route::get('conversations', [ScolaBotController::class, 'conversations']);
+        Route::get('conversations/{conversation}', [ScolaBotController::class, 'show']);
+        Route::post('messages', [ScolaBotController::class, 'envoyer'])->middleware('throttle:60,1');
+        Route::delete('conversations/{conversation}', [ScolaBotController::class, 'destroy']);
+    });
 });

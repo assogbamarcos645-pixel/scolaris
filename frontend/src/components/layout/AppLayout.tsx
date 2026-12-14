@@ -21,7 +21,9 @@ import {
   Award,
   WifiOff,
   ClipboardList,
+  Bot,
 } from 'lucide-react';
+import { ScolaBotDrawer } from '../scolabot/ScolaBotDrawer';
 import { cn } from '../../utils/cn';
 
 interface MenuItem {
@@ -54,6 +56,7 @@ export const AppLayout: React.FC = () => {
     if (user.role === 'admin') {
       return [
         { label: 'Tableau de bord', path: '/admin', icon: <LayoutDashboard className="w-4 h-4" /> },
+        { label: 'ScolaBot', path: '/admin/scolabot', icon: <Bot className="w-4 h-4" /> },
         { label: 'Établissements', path: '/admin/etablissements', icon: <School className="w-4 h-4" /> },
         { label: 'Directeurs & Équipes', path: '/admin/utilisateurs', icon: <Shield className="w-4 h-4" /> },
       ];
@@ -62,6 +65,7 @@ export const AppLayout: React.FC = () => {
     if (ROLES_ENCADREMENT.includes(user.role)) {
       const items: MenuItem[] = [
         { label: 'Vue d\'ensemble', path: '/directeur', icon: <LayoutDashboard className="w-4 h-4" /> },
+        { label: 'ScolaBot', path: '/directeur/scolabot', icon: <Bot className="w-4 h-4" /> },
       ];
       if (hasPermission('eleves.gerer')) {
         items.push({ label: 'Élèves', path: '/directeur/eleves', icon: <Users className="w-4 h-4" /> });
@@ -93,6 +97,7 @@ export const AppLayout: React.FC = () => {
     if (user.role === 'enseignant') {
       return [
         { label: 'Tableau de bord', path: '/enseignant', icon: <LayoutDashboard className="w-4 h-4" /> },
+        { label: 'ScolaBot', path: '/enseignant/scolabot', icon: <Bot className="w-4 h-4" /> },
         { label: 'Mes Classes', path: '/enseignant/classes', icon: <School className="w-4 h-4" /> },
         { label: 'Évaluations', path: '/enseignant/evaluations', icon: <Award className="w-4 h-4" /> },
         { label: 'Saisie des Notes', path: '/enseignant/notes', icon: <GraduationCap className="w-4 h-4" /> },
@@ -104,6 +109,7 @@ export const AppLayout: React.FC = () => {
     if (user.role === 'parent') {
       return [
         { label: 'Mes Enfants', path: '/parent', icon: <LayoutDashboard className="w-4 h-4" /> },
+        { label: 'ScolaBot', path: '/parent/scolabot', icon: <Bot className="w-4 h-4" /> },
         { label: 'Bulletins', path: '/parent/bulletins', icon: <FileText className="w-4 h-4" /> },
         { label: 'Absences & Retards', path: '/parent/assiduite', icon: <CalendarCheck className="w-4 h-4" /> },
         { label: 'Finances & Frais', path: '/parent/finances', icon: <CreditCard className="w-4 h-4" /> },
@@ -126,6 +132,14 @@ export const AppLayout: React.FC = () => {
       : user?.role === 'parent'
       ? '/parent/securite'
       : '/directeur/securite';
+  const scolabotPath =
+    user?.role === 'admin'
+      ? '/admin/scolabot'
+      : user?.role === 'enseignant'
+      ? '/enseignant/scolabot'
+      : user?.role === 'parent'
+      ? '/parent/scolabot'
+      : '/directeur/scolabot';
 
   return (
     <div className="min-h-screen bg-[#faf6f3] flex">
@@ -291,6 +305,9 @@ export const AppLayout: React.FC = () => {
           <Outlet />
         </main>
       </div>
+
+      {/* Bouton flottant et tiroir rapide ScolaBot */}
+      <ScolaBotDrawer fullPagePath={scolabotPath} />
     </div>
   );
 };
