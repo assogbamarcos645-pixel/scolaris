@@ -6,19 +6,27 @@ export default {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+      },
       colors: {
         primary: {
-          50: '#f0fdf4',
-          100: '#dcfce7',
-          200: '#bbf7d0',
-          300: '#86efac',
-          400: '#4ade80',
-          500: '#15803d', // Vert forêt sobre et institutionnel
-          600: '#166534',
-          700: '#14532d',
-          800: '#166534',
-          900: '#14532d',
-          950: '#052e16',
+          50: '#eef2f6',
+          100: '#dce5ef',
+          200: '#b9cbe0',
+          300: '#a3b5c9',
+          400: '#5c7da3',
+          500: '#1e4470',
+          600: '#1b3a5c', // Bleu marine institutionnel
+          700: '#173351',
+          800: '#143050',
+          900: '#12283f',
+          950: '#0c1b2b',
+        },
+        accent: {
+          light: '#fdf6e3',
+          DEFAULT: '#c4a265', // Or institutionnel doux
+          dark: '#7f6232',
         },
       },
     },

@@ -17,20 +17,21 @@ export const Button: React.FC<ButtonProps> = ({
   disabled,
   ...props
 }) => {
-  const baseStyles = 'inline-flex items-center justify-center font-medium rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed select-none';
+  const baseStyles =
+    'inline-flex items-center justify-center rounded-[10px] transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-[#a3b5c9] focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed select-none';
 
   const variantStyles = {
-    primary: 'bg-primary-600 text-white hover:bg-primary-700 focus:ring-primary-500 shadow-sm',
-    secondary: 'bg-slate-100 text-slate-800 hover:bg-slate-200 focus:ring-slate-400',
-    outline: 'border border-slate-300 bg-transparent text-slate-700 hover:bg-slate-50 focus:ring-primary-500',
-    danger: 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500 shadow-sm',
-    ghost: 'bg-transparent text-slate-600 hover:bg-slate-100 focus:ring-slate-400',
+    primary: 'bg-[#1b3a5c] text-white font-semibold hover:bg-[#173351]',
+    secondary: 'bg-[#eef2f6] text-[#1b3a5c] font-medium hover:bg-[#dce5ef]',
+    outline: 'border border-[#cbd5e1] bg-white text-[#1f2937] font-medium hover:border-[#94a3b8] hover:bg-[#f8fafc]',
+    danger: 'bg-[#c22a20] text-white font-semibold hover:bg-[#a6221a]',
+    ghost: 'bg-transparent text-[#4b5563] font-medium hover:bg-[#eef2f6] hover:text-[#1b3a5c]',
   };
 
   const sizeStyles = {
-    sm: 'text-xs px-2.5 py-1.5 gap-1.5',
-    md: 'text-sm px-4 py-2 gap-2',
-    lg: 'text-base px-6 py-2.5 gap-2.5',
+    sm: 'text-xs px-3 py-1.5 min-h-[34px] gap-1.5',
+    md: 'text-sm px-4 py-2 min-h-[40px] gap-2',
+    lg: 'text-sm px-5 py-2.5 min-h-[44px] gap-2',
   };
 
   return (

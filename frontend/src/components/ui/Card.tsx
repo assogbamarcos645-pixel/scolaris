@@ -18,16 +18,16 @@ export const Card: React.FC<CardProps> = ({
   return (
     <div
       className={cn(
-        'bg-white border border-slate-200/80 rounded-xl shadow-sm overflow-hidden',
+        'bg-white border border-[#e4e8ee] rounded-lg overflow-hidden',
         className
       )}
       {...props}
     >
       {(title || action) && (
-        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-4">
+        <div className="px-5 py-4 border-b border-[#eef1f5] flex items-center justify-between gap-4">
           <div>
-            {title && <h3 className="text-base font-semibold text-slate-800">{title}</h3>}
-            {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
+            {title && <h3 className="text-[15px] font-semibold text-[#1b3a5c]">{title}</h3>}
+            {subtitle && <p className="text-xs text-[#5f6673] mt-0.5">{subtitle}</p>}
           </div>
           {action && <div className="flex-shrink-0">{action}</div>}
         </div>

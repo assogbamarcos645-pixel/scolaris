@@ -2,11 +2,81 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  background-color: #f8fafc;
-  color: #0f172a;
+:root {
+  --primary-darkest: #12283f;
+  --primary-dark: #143050;
+  --primary-hover: #173351;
+  --primary: #1b3a5c;
+  --primary-light: #1e4470;
+  --primary-lightest: #eef2f6;
+  --accent: #c4a265;
+  --accent-dark: #7f6232;
+  --white: #ffffff;
+  --background: #f0f2f5;
+  --background-soft: #f8fafc;
+  --border: #e4e8ee;
+  --border-light: #eef1f5;
+  --text-title: #1b3a5c;
+  --text-dark: #1f2937;
+  --text-secondary: #4b5563;
+  --text-muted: #5f6673;
+}
+
+@layer base {
+  body {
+    margin: 0;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-color: var(--background);
+    color: var(--text-dark);
+  }
+
+  /* Esthetique strictement plate (reference institutionnelle) */
+  *,
+  *::before,
+  *::after {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+}
+
+.auth-brand {
+  position: relative;
+  background: linear-gradient(155deg, #1b3a5c 0%, #12283f 100%);
+  overflow: hidden;
+}
+
+.auth-brand::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(#c4a26538 1.5px, transparent 0);
+  background-size: 26px 26px;
+  -webkit-mask-image: linear-gradient(155deg, rgba(0, 0, 0, 0.9), transparent 65%);
+  mask-image: linear-gradient(155deg, rgba(0, 0, 0, 0.9), transparent 65%);
+  pointer-events: none;
+}
+
+.benin-accent-bar {
+  height: 4px;
+  width: 100%;
+  display: flex;
+}
+
+.benin-accent-bar > span:nth-child(1) {
+  flex: 1;
+  background-color: #008850;
+}
+
+.benin-accent-bar > span:nth-child(2) {
+  flex: 1;
+  background-color: #fcd20f;
+}
+
+.benin-accent-bar > span:nth-child(3) {
+  flex: 1;
+  background-color: #e90929;
 }
