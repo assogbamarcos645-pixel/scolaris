@@ -83,6 +83,9 @@ const ParentNotificationsPage = lazy(() =>
 const VerifierDocumentPage = lazy(() =>
   import('./pages/public/VerifierDocumentPage').then((m) => ({ default: m.VerifierDocumentPage }))
 );
+const SecuritePage = lazy(() =>
+  import('./pages/SecuritePage').then((m) => ({ default: m.SecuritePage }))
+);
 
 const PageLoader: React.FC = () => (
   <div className="min-h-[40vh] flex items-center justify-center">
@@ -130,6 +133,7 @@ export const App: React.FC = () => {
                   <Route index element={<AdminDashboardPage />} />
                   <Route path="etablissements" element={<EtablissementsPage />} />
                   <Route path="utilisateurs" element={<PersonnelPage />} />
+                  <Route path="securite" element={<SecuritePage />} />
                   <Route path="*" element={<Page404 />} />
                 </Route>
 
@@ -207,6 +211,7 @@ export const App: React.FC = () => {
                       </RequirePermission>
                     }
                   />
+                  <Route path="securite" element={<SecuritePage />} />
                   <Route path="*" element={<Page404 />} />
                 </Route>
 
@@ -225,6 +230,7 @@ export const App: React.FC = () => {
                   <Route path="notes" element={<SaisieNotesPage />} />
                   <Route path="appel" element={<AppelClassePage />} />
                   <Route path="examens-blancs" element={<ExamensBlancsPage />} />
+                  <Route path="securite" element={<SecuritePage />} />
                   <Route path="*" element={<Page404 />} />
                 </Route>
 
@@ -245,6 +251,7 @@ export const App: React.FC = () => {
                   <Route path="assiduite" element={<ParentAssiduitePage />} />
                   <Route path="finances" element={<ParentFinancesPage />} />
                   <Route path="notifications" element={<ParentNotificationsPage />} />
+                  <Route path="securite" element={<SecuritePage />} />
                   <Route path="*" element={<Page404 />} />
                 </Route>
 

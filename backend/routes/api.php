@@ -31,11 +31,14 @@ use App\Http\Controllers\Api\PersonnelController;
 use App\Http\Controllers\Api\RelanceController;
 use App\Http\Controllers\Api\RemiseController;
 use App\Http\Controllers\Api\SessionExamenBlancController;
+use App\Http\Controllers\Api\TwoFactorController;
 use App\Http\Controllers\Api\VerificationController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', fn () => response()->json(['status' => 'ok']));
+Route::get('/auth/config', [AuthController::class, 'config']);
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+Route::post('/2fa/verify', [TwoFactorController::class, 'verify'])->middleware('throttle:5,1');
 $throttleVerification = app()->environment('testing') ? '30,1' : env('THROTTLE_VERIFICATION', '120,1');
 $throttleExports = app()->environment('testing') ? '120,1' : env('THROTTLE_EXPORTS', '20,1');
 Route::get('/verification/{token}', [VerificationController::class, 'verifier'])->middleware("throttle:{$throttleVerification}");
@@ -44,6 +47,13 @@ Route::middleware('auth:sanctum')->group(function () use ($throttleExports) {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/roles-permissions', [PersonnelController::class, 'rolesPermissions']);
+
+    // Double authentification (2FA TOTP) pour tout utilisateur connecté
+    Route::get('/2fa/status', [TwoFactorController::class, 'status']);
+    Route::post('/2fa/setup', [TwoFactorController::class, 'setup']);
+    Route::post('/2fa/confirm', [TwoFactorController::class, 'confirm']);
+    Route::post('/2fa/disable', [TwoFactorController::class, 'disable']);
+    Route::post('/2fa/recovery-codes', [TwoFactorController::class, 'regenerateRecoveryCodes']);
 
     // 1. Administration plateforme (Admin uniquement)
     Route::middleware('permission:etablissements.gerer')->group(function () {
@@ -55,6 +65,7 @@ Route::middleware('auth:sanctum')->group(function () use ($throttleExports) {
         Route::apiResource('personnel', PersonnelController::class)
             ->parameters(['personnel' => 'personnel'])
             ->only(['index', 'store', 'update', 'destroy']);
+        Route::post('personnel/{personnel}/reset-2fa', [TwoFactorController::class, 'resetForUser']);
     });
 
     // 3. Paramètres de l'établissement

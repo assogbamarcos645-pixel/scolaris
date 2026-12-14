@@ -207,6 +207,23 @@ export const AppLayout: React.FC = () => {
             </div>
           </div>
 
+          <NavLink
+            to={
+              user?.role === 'admin'
+                ? '/admin/securite'
+                : user?.role === 'enseignant'
+                ? '/enseignant/securite'
+                : user?.role === 'parent'
+                ? '/parent/securite'
+                : '/directeur/securite'
+            }
+            onClick={() => setSidebarOpen(false)}
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 mb-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
+          >
+            <Shield className="w-3.5 h-3.5 text-primary-600" />
+            Sécurité (2FA)
+          </NavLink>
+
           <button
             onClick={() => logout()}
             className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50 hover:text-red-700 rounded-lg transition-colors border border-transparent hover:border-red-100"

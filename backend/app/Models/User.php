@@ -43,6 +43,8 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
     ];
 
     /**
@@ -60,6 +62,7 @@ class User extends Authenticatable
             'actif' => 'boolean',
             'notif_email' => 'boolean',
             'notif_sms' => 'boolean',
+            'two_factor_confirmed_at' => 'datetime',
         ];
     }
 
@@ -125,5 +128,13 @@ class User extends Authenticatable
     public function hasPermission(Permission|string ...$permissions): bool
     {
         return app(PermissionService::class)->possedePermission($this, ...$permissions);
+    }
+
+    /**
+     * Indique si la double authentification TOTP est activée et confirmée sur ce compte.
+     */
+    public function aDoubleAuthentificationActive(): bool
+    {
+        return ! empty($this->two_factor_secret) && $this->two_factor_confirmed_at !== null;
     }
 }
