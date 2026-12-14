@@ -15,10 +15,10 @@ export const Badge: React.FC<BadgeProps> = ({
 }) => {
   const variantStyles = {
     success: 'bg-[#e8f6ef] text-[#0f5e44] border-[#bfe3d2]',
-    warning: 'bg-[#fef6e4] text-[#9a5b04] border-[#f6dfa8]',
-    danger: 'bg-[#fdecea] text-[#c22a20] border-[#f6cbc7]',
-    info: 'bg-[#edf5f2] text-[#0f4c3a] border-[#cbe0d8]',
-    neutral: 'bg-[#f1f4f2] text-[#4b5b54] border-[#dce3df]',
+    warning: 'bg-[#fff6e5] text-[#9c6006] border-[#EE9B29]/45',
+    danger: 'bg-[#fff1eb] text-[#d94e12] border-[#FF6624]/40',
+    info: 'bg-[#eef2ff] text-[#2329A8] border-[#c7d2fe]',
+    neutral: 'bg-[#F2E7E1] text-[#3a3550] border-[#e5d4cb]',
   };
 
   const sizeStyles = {

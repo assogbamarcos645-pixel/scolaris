@@ -149,8 +149,8 @@ export const ConnexionPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-[#f4f6f4]">
-      {/* Panneau gauche Émeraude Académique Scolaris (45%) */}
+    <div className="min-h-screen flex flex-col lg:flex-row bg-[#F2E7E1]">
+      {/* Panneau gauche Cobalt & Bleu Royal Scolaris (45%) */}
       <aside className="scolaris-brand-panel hidden lg:flex lg:w-[45%] flex-col justify-between text-white p-10 xl:p-14">
         <div className="relative z-10 flex items-center gap-3">
           <ScolarisLogo size="md" theme="dark" />
@@ -158,15 +158,15 @@ export const ConnexionPage: React.FC = () => {
             <span className="font-display text-lg font-extrabold tracking-tight text-white block">
               Scolaris
             </span>
-            <span className="text-[11px] uppercase tracking-widest text-[#fbbf24] font-semibold">
+            <span className="text-[11px] uppercase tracking-widest text-[#EE9B29] font-semibold">
               Établissements &amp; Familles
             </span>
           </div>
         </div>
 
         <div className="relative z-10 my-auto py-8 max-w-md">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-medium text-white/90 mb-5">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#fbbf24]" />
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-medium text-white/95 mb-5">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#FF6624]" />
             Gestion scolaire nouvelle génération
           </span>
 
@@ -174,37 +174,37 @@ export const ConnexionPage: React.FC = () => {
             La gestion scolaire, simplement.
           </h1>
 
-          <p className="text-[15px] leading-relaxed text-white/75 mb-8">
+          <p className="text-[15px] leading-relaxed text-white/80 mb-8">
             Un seul espace clair pour la direction, le censeur, la vie scolaire, les enseignants et
             les parents d&apos;élèves.
           </p>
 
           <div className="space-y-3">
-            <div className="flex items-start gap-3 p-3.5 rounded-xl bg-white/[0.06] border border-white/10">
-              <FileCheck2 className="w-5 h-5 text-[#fbbf24] flex-shrink-0 mt-0.5" />
+            <div className="flex items-start gap-3 p-3.5 rounded-xl bg-white/[0.08] border border-white/15">
+              <FileCheck2 className="w-5 h-5 text-[#EE9B29] flex-shrink-0 mt-0.5" />
               <div>
                 <p className="text-xs font-semibold text-white">Bulletins &amp; Moyennes fiables</p>
-                <p className="text-[11px] text-white/65 mt-0.5">
+                <p className="text-[11px] text-white/75 mt-0.5">
                   Calculs pondérés automatiques et snapshots PDF scellés.
                 </p>
               </div>
             </div>
 
-            <div className="flex items-start gap-3 p-3.5 rounded-xl bg-white/[0.06] border border-white/10">
-              <Wallet className="w-5 h-5 text-[#fbbf24] flex-shrink-0 mt-0.5" />
+            <div className="flex items-start gap-3 p-3.5 rounded-xl bg-white/[0.08] border border-white/15">
+              <Wallet className="w-5 h-5 text-[#FF6624] flex-shrink-0 mt-0.5" />
               <div>
                 <p className="text-xs font-semibold text-white">Scolarité &amp; Reçus FCFA</p>
-                <p className="text-[11px] text-white/65 mt-0.5">
+                <p className="text-[11px] text-white/75 mt-0.5">
                   Échéanciers, relances ciblées et journal de caisse transparent.
                 </p>
               </div>
             </div>
 
-            <div className="flex items-start gap-3 p-3.5 rounded-xl bg-white/[0.06] border border-white/10">
-              <QrCode className="w-5 h-5 text-[#fbbf24] flex-shrink-0 mt-0.5" />
+            <div className="flex items-start gap-3 p-3.5 rounded-xl bg-white/[0.08] border border-white/15">
+              <QrCode className="w-5 h-5 text-[#EE9B29] flex-shrink-0 mt-0.5" />
               <div>
                 <p className="text-xs font-semibold text-white">Documents certifiés par QR Code</p>
-                <p className="text-[11px] text-white/65 mt-0.5">
+                <p className="text-[11px] text-white/75 mt-0.5">
                   Vérification instantanée de l&apos;authenticité sur smartphone.
                 </p>
               </div>
@@ -212,18 +212,18 @@ export const ConnexionPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="relative z-10 text-xs text-white/50">
+        <div className="relative z-10 text-xs text-white/60">
           © {new Date().getFullYear()} Scolaris — Collèges, Lycées &amp; Écoles.
         </div>
       </aside>
 
-      {/* Panneau droit : carte épurée sur fond albâtre (55%) */}
-      <main className="flex-1 flex flex-col justify-center items-center p-6 sm:p-10 bg-white lg:bg-[#f4f6f4]">
-        <div className="w-full max-w-[420px] lg:bg-white lg:border lg:border-[#e2e8e4] lg:rounded-2xl lg:p-9">
+      {/* Panneau droit : carte épurée sur fond sable chaud #F2E7E1 (55%) */}
+      <main className="flex-1 flex flex-col justify-center items-center p-6 sm:p-10 bg-white lg:bg-[#F2E7E1]">
+        <div className="w-full max-w-[420px] lg:bg-white lg:border lg:border-[#e5d4cb] lg:rounded-2xl lg:p-9">
           {/* En-tête mobile */}
           <div className="flex items-center justify-center gap-2.5 mb-7 lg:hidden" aria-hidden="true">
             <ScolarisLogo size="md" theme="light" />
-            <span className="font-display text-lg font-extrabold text-[#0f4c3a]">
+            <span className="font-display text-lg font-extrabold text-[#2329A8]">
               Portail Scolaris
             </span>
           </div>
@@ -231,10 +231,10 @@ export const ConnexionPage: React.FC = () => {
           {!challengeToken ? (
             <>
               <div className="mb-6">
-                <h2 className="text-[22px] font-bold tracking-tight text-[#1c2421]">
+                <h2 className="text-[22px] font-bold tracking-tight text-[#2329A8]">
                   Connexion
                 </h2>
-                <p className="text-sm text-[#5c6b64] mt-1">
+                <p className="text-sm text-[#5a607a] mt-1">
                   Accédez à votre tableau de bord avec vos identifiants.
                 </p>
               </div>
@@ -242,9 +242,9 @@ export const ConnexionPage: React.FC = () => {
               {serverError && (
                 <div
                   role="alert"
-                  className="mb-5 p-3.5 rounded-[10px] bg-[#fdecea] border border-[#f6cbc7] flex items-start gap-2.5 text-xs text-[#c22a20]"
+                  className="mb-5 p-3.5 rounded-[10px] bg-[#fff1eb] border border-[#FF6624]/40 flex items-start gap-2.5 text-xs text-[#d94e12]"
                 >
-                  <AlertCircle className="w-4 h-4 text-[#c22a20] flex-shrink-0 mt-0.5" />
+                  <AlertCircle className="w-4 h-4 text-[#FF6624] flex-shrink-0 mt-0.5" />
                   <span>{serverError}</span>
                 </div>
               )}
@@ -271,7 +271,7 @@ export const ConnexionPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
-                      className="text-[#8c9d95] hover:text-[#0f4c3a] focus:outline-none"
+                      className="text-[#8a8fa8] hover:text-[#2329A8] focus:outline-none"
                       aria-label={showPassword ? 'Masquer' : 'Afficher'}
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -298,8 +298,8 @@ export const ConnexionPage: React.FC = () => {
                 </div>
               </form>
 
-              <div className="mt-5 flex items-start gap-2.5 rounded-[10px] bg-[#edf5f2] px-3.5 py-3 text-[12.5px] leading-snug text-[#3f524a]">
-                <ShieldCheck className="w-4 h-4 text-[#0f4c3a] flex-shrink-0 mt-0.5" />
+              <div className="mt-5 flex items-start gap-2.5 rounded-[10px] bg-[#F2E7E1]/80 px-3.5 py-3 text-[12.5px] leading-snug text-[#3d3a55]">
+                <ShieldCheck className="w-4 h-4 text-[#355CF5] flex-shrink-0 mt-0.5" />
                 <span>
                   Espace sécurisé avec isolation stricte par établissement et double authentification (2FA).
                 </span>
@@ -308,13 +308,13 @@ export const ConnexionPage: React.FC = () => {
           ) : (
             <>
               <div className="mb-6">
-                <div className="inline-flex items-center justify-center w-11 h-11 rounded-[10px] bg-[#edf5f2] text-[#0f4c3a] mb-3">
+                <div className="inline-flex items-center justify-center w-11 h-11 rounded-[10px] bg-[#eef2ff] text-[#2329A8] mb-3">
                   <ShieldCheck className="w-6 h-6" />
                 </div>
-                <h2 className="text-[22px] font-bold tracking-tight text-[#1c2421]">
+                <h2 className="text-[22px] font-bold tracking-tight text-[#2329A8]">
                   Vérification en 2 étapes
                 </h2>
-                <p className="text-sm text-[#5c6b64] mt-1">
+                <p className="text-sm text-[#5a607a] mt-1">
                   Saisissez le code à 6 chiffres de votre application Authenticator (ou un code de secours).
                 </p>
               </div>
@@ -322,9 +322,9 @@ export const ConnexionPage: React.FC = () => {
               {serverError && (
                 <div
                   role="alert"
-                  className="mb-5 p-3.5 rounded-[10px] bg-[#fdecea] border border-[#f6cbc7] flex items-start gap-2.5 text-xs text-[#c22a20]"
+                  className="mb-5 p-3.5 rounded-[10px] bg-[#fff1eb] border border-[#FF6624]/40 flex items-start gap-2.5 text-xs text-[#d94e12]"
                 >
-                  <AlertCircle className="w-4 h-4 text-[#c22a20] flex-shrink-0 mt-0.5" />
+                  <AlertCircle className="w-4 h-4 text-[#FF6624] flex-shrink-0 mt-0.5" />
                   <span>{serverError}</span>
                 </div>
               )}
@@ -351,7 +351,7 @@ export const ConnexionPage: React.FC = () => {
                       setChallengeToken(null);
                       setServerError(null);
                     }}
-                    className="w-full inline-flex items-center justify-center gap-1.5 text-sm font-medium text-[#b45309] hover:underline py-2"
+                    className="w-full inline-flex items-center justify-center gap-1.5 text-sm font-medium text-[#FF6624] hover:underline py-2"
                   >
                     <ArrowLeft className="w-4 h-4" />
                     Retour à la connexion

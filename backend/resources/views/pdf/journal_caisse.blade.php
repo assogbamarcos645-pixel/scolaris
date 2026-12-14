@@ -276,13 +276,26 @@
         </tbody>
     </table>
 
+    @php
+        $sigJournal = substr(hash_hmac('sha256', 'journal:' . ($etablissement->code ?? '') . ':' . ($journal['periode']['date_debut'] ?? '') . ':' . ($journal['total_encaisse'] ?? 0), (string) config('app.key')), 0, 12);
+        $qrPayloadJournal = 'SCOLARIS|JOURNAL_CAISSE|' . ($etablissement->code ?? '')
+            . '|' . ($journal['periode']['date_debut'] ?? '') . '_' . ($journal['periode']['date_fin'] ?? '')
+            . '|TOTAL:' . ($journal['total_encaisse'] ?? 0) . 'FCFA'
+            . '|SIG:' . $sigJournal;
+        $qrCodeJournal = app(\App\Services\QrCodeService::class)->genererDataUri($qrPayloadJournal, 85);
+    @endphp
+
     <table class="signatures">
         <tr>
-            <td>
+            <td style="width: 38%;">
                 <strong>Le Caissier / L'Économe</strong>
                 <div class="signature-line">Nom, Date & Signature</div>
             </td>
-            <td>
+            <td style="width: 24%; text-align: center; vertical-align: middle;">
+                <img src="{{ $qrCodeJournal }}" alt="QR Code" style="width: 64px; height: 64px;">
+                <div style="font-size: 7.5px; color: #64748b; margin-top: 2px;">Réf. {{ $sigJournal }}</div>
+            </td>
+            <td style="width: 38%;">
                 <strong>Le Directeur / L'Ordonnateur</strong>
                 <div class="signature-line">Visa & Cachet de l'Établissement</div>
             </td>

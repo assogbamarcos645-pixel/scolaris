@@ -284,13 +284,28 @@
         </div>
     @endif
 
+    @php
+        $sigRecu = substr(hash_hmac('sha256', 'recu:' . $paiement->numero_recu . ':' . $paiement->montant, (string) config('app.key')), 0, 12);
+        $qrPayloadRecu = 'SCOLARIS|RECU|' . $paiement->numero_recu
+            . '|' . ($paiement->etablissement->code ?? '')
+            . '|' . ($paiement->eleve->matricule ?? '')
+            . '|' . $paiement->montant . 'FCFA'
+            . '|' . ($paiement->date_paiement ? $paiement->date_paiement->format('Y-m-d') : '')
+            . '|SIG:' . $sigRecu;
+        $qrCodeRecu = app(\App\Services\QrCodeService::class)->genererDataUri($qrPayloadRecu, 80);
+    @endphp
+
     <table class="signatures-table">
         <tr>
-            <td>
+            <td style="width: 38%;">
                 <strong>Reçu par :</strong> {{ $paiement->recuPar->name ?? 'La Caisse' }}
                 <div class="signature-box">Signature & Cachet de l'Établissement</div>
             </td>
-            <td>
+            <td style="width: 24%; text-align: center; vertical-align: middle;">
+                <img src="{{ $qrCodeRecu }}" alt="QR Code" style="width: 58px; height: 58px;">
+                <div style="font-size: 7px; color: #64748b; margin-top: 2px;">Réf. {{ $sigRecu }}</div>
+            </td>
+            <td style="width: 38%;">
                 <strong>Le Parent / Payeur</strong>
                 <div class="signature-box">Signature de la personne ayant effectué le versement</div>
             </td>

@@ -284,13 +284,28 @@
         </tbody>
     </table>
 
+    @php
+        $sigSit = substr(hash_hmac('sha256', 'situation:' . $eleve->id . ':' . ($situation['totaux']['total_solde'] ?? 0), (string) config('app.key')), 0, 12);
+        $qrPayloadSit = 'SCOLARIS|ETAT_FINANCIER|' . ($etablissement->code ?? '')
+            . '|' . ($eleve->matricule ?? '')
+            . '|DU:' . ($situation['totaux']['total_du'] ?? 0)
+            . '|PAYE:' . ($situation['totaux']['total_paye'] ?? 0)
+            . '|SOLDE:' . ($situation['totaux']['total_solde'] ?? 0)
+            . '|SIG:' . $sigSit;
+        $qrCodeSit = app(\App\Services\QrCodeService::class)->genererDataUri($qrPayloadSit, 85);
+    @endphp
+
     <table class="signatures">
         <tr>
-            <td>
+            <td style="width: 38%;">
                 <strong>Le Parent / Tuteur</strong>
                 <div class="signature-line">Signature pour prise de connaissance</div>
             </td>
-            <td>
+            <td style="width: 24%; text-align: center; vertical-align: middle;">
+                <img src="{{ $qrCodeSit }}" alt="QR Code" style="width: 64px; height: 64px;">
+                <div style="font-size: 7.5px; color: #64748b; margin-top: 2px;">Code {{ $sigSit }}</div>
+            </td>
+            <td style="width: 38%;">
                 <strong>La Direction / L'Intendance</strong>
                 <div class="signature-line">Signature & Cachet officiel de l'école</div>
             </td>

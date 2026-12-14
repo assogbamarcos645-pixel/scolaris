@@ -3,18 +3,19 @@
 @tailwind utilities;
 
 :root {
-  --scolaris-primary: #0f4c3a;
-  --scolaris-primary-hover: #0b3b2d;
-  --scolaris-primary-darkest: #07241c;
-  --scolaris-primary-soft: #edf5f2;
-  --scolaris-accent: #d97706;
-  --scolaris-accent-dark: #b45309;
-  --scolaris-canvas: #f4f6f4;
+  --scolaris-primary: #355CF5;
+  --scolaris-primary-hover: #2329A8;
+  --scolaris-primary-darkest: #151966;
+  --scolaris-primary-soft: #eef2ff;
+  --scolaris-accent: #FF6624;
+  --scolaris-gold: #EE9B29;
+  --scolaris-sand: #F2E7E1;
+  --scolaris-canvas: #faf6f3;
   --scolaris-surface: #ffffff;
-  --scolaris-border: #e2e8e4;
-  --scolaris-border-soft: #eef2ef;
-  --scolaris-text: #1c2421;
-  --scolaris-muted: #5c6b64;
+  --scolaris-border: #e5d8d0;
+  --scolaris-border-soft: #f2e7e1;
+  --scolaris-text: #181b2e;
+  --scolaris-muted: #5a607a;
 }
 
 @layer base {
@@ -44,7 +45,7 @@
 
 .scolaris-brand-panel {
   position: relative;
-  background: linear-gradient(145deg, #0f4c3a 0%, #092e23 65%, #07241c 100%);
+  background: linear-gradient(145deg, #2329A8 0%, #2c41d4 58%, #355CF5 100%);
   overflow: hidden;
 }
 
@@ -53,8 +54,8 @@
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
   background-size: 40px 40px;
   -webkit-mask-image: radial-gradient(circle at 20% 20%, rgba(0, 0, 0, 0.85), transparent 72%);
   mask-image: radial-gradient(circle at 20% 20%, rgba(0, 0, 0, 0.85), transparent 72%);
@@ -64,11 +65,11 @@
 .scolaris-brand-panel::after {
   content: '';
   position: absolute;
-  width: 380px;
-  height: 380px;
-  right: -120px;
-  bottom: -120px;
+  width: 400px;
+  height: 400px;
+  right: -110px;
+  bottom: -110px;
   border-radius: 9999px;
-  background: radial-gradient(circle, rgba(217, 119, 6, 0.22) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(255, 102, 36, 0.32) 0%, rgba(238, 155, 41, 0.14) 45%, transparent 72%);
   pointer-events: none;
 }

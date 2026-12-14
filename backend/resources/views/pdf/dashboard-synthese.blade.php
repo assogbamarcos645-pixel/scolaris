@@ -350,5 +350,28 @@
         </tr>
     </table>
 
+    @php
+        $sigSynthese = substr(hash_hmac('sha256', 'synthese:' . ($etablissement->code ?? '') . ':' . $dateGeneration, (string) config('app.key')), 0, 12);
+        $qrPayloadSynthese = 'SCOLARIS|SYNTHESE|' . ($etablissement->code ?? '')
+            . '|' . ($anneeScolaire?->libelle ?? '')
+            . '|EFF:' . ($synthese['effectifs']['total_actifs'] ?? 0)
+            . '|ENC:' . ($synthese['finances']['total_encaisse'] ?? 0)
+            . '|SIG:' . $sigSynthese;
+        $qrCodeSynthese = app(\App\Services\QrCodeService::class)->genererDataUri($qrPayloadSynthese, 85);
+    @endphp
+
+    <table style="width: 100%; margin-top: 14px; border-top: 1px solid #d1d5db; padding-top: 8px; border-collapse: collapse;">
+        <tr>
+            <td style="width: 72px; vertical-align: middle;">
+                <img src="{{ $qrCodeSynthese }}" alt="QR Code" style="width: 64px; height: 64px;">
+            </td>
+            <td style="vertical-align: middle; font-size: 8px; color: #4b5563; padding-left: 8px;">
+                <strong style="color: #2329A8;">Authenticité du Rapport de Synthèse SCOLARIS</strong><br>
+                Établissement : {{ $etablissement->nom }} ({{ $etablissement->code }}) &bull; Généré le {{ $dateGeneration }}<br>
+                Empreinte de contrôle : {{ $sigSynthese }}
+            </td>
+        </tr>
+    </table>
+
 </body>
 </html>

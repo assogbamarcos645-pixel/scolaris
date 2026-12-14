@@ -16,8 +16,8 @@ export const ScolarisLogo: React.FC<ScolarisLogoProps> = ({
     <div
       className={`${boxSize} rounded-[10px] flex items-center justify-center flex-shrink-0 ${
         theme === 'dark'
-          ? 'bg-white/10 border border-white/15'
-          : 'bg-[#0f4c3a] border border-[#0b3b2d]'
+          ? 'bg-white/10 border border-white/20'
+          : 'bg-[#2329A8] border border-[#1c2187]'
       }`}
     >
       <svg
@@ -30,7 +30,7 @@ export const ScolarisLogo: React.FC<ScolarisLogoProps> = ({
       >
         <path
           d="M14 4L24 9.2L14 14.4L4 9.2L14 4Z"
-          stroke={theme === 'dark' ? '#fbbf24' : '#fbbf24'}
+          stroke="#EE9B29"
           strokeWidth="2"
           strokeLinejoin="round"
         />
@@ -43,8 +43,8 @@ export const ScolarisLogo: React.FC<ScolarisLogoProps> = ({
         />
         <path
           d="M23.5 10.5V17.5"
-          stroke="#fbbf24"
-          strokeWidth="2"
+          stroke="#FF6624"
+          strokeWidth="2.2"
           strokeLinecap="round"
         />
       </svg>

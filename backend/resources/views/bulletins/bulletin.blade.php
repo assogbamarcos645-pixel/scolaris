@@ -372,8 +372,28 @@
         </tr>
     </table>
 
-    <div class="watermark">
-        Bulletin officiel généré par le logiciel SCOLARIS • {{ now()->format('d/m/Y à H:i') }}
-    </div>
+    @php
+        $qrPayloadBulletin = 'SCOLARIS|BULLETIN|' . ($bulletin->id ?? 0)
+            . '|' . ($snap['etablissement']['code'] ?? '')
+            . '|' . ($snap['eleve']['matricule'] ?? '')
+            . '|' . ($isAnnuel ? 'ANNUEL' : ($snap['periode']['libelle'] ?? ''))
+            . '|' . ($snap['annee_scolaire']['libelle'] ?? '')
+            . '|MOY:' . ($isAnnuel ? ($snap['moyenne_annuelle'] ?? '-') : ($snap['moyenne_generale'] ?? '-'))
+            . '|SIG:' . substr(hash_hmac('sha256', 'bulletin:' . ($bulletin->id ?? 0) . ':' . ($snap['eleve']['matricule'] ?? ''), (string) config('app.key')), 0, 12);
+        $qrCodeBulletin = app(\App\Services\QrCodeService::class)->genererDataUri($qrPayloadBulletin, 90);
+    @endphp
+
+    <table style="width: 100%; margin-top: 12px; border-top: 1px solid #CBD5E0; padding-top: 8px; border-collapse: collapse;">
+        <tr>
+            <td style="width: 72px; vertical-align: middle;">
+                <img src="{{ $qrCodeBulletin }}" alt="QR Code" style="width: 64px; height: 64px;">
+            </td>
+            <td style="vertical-align: middle; font-size: 7.5pt; color: #4A5568; padding-left: 8px;">
+                <strong style="color: #2329A8;">Authenticité & Traçabilité SCOLARIS</strong><br>
+                Bulletin #{{ $bulletin->id ?? '-' }} • Matricule {{ $snap['eleve']['matricule'] ?? '-' }} • Émis le {{ now()->format('d/m/Y à H:i') }}<br>
+                Empreinte numérique : {{ substr(hash_hmac('sha256', 'bulletin:' . ($bulletin->id ?? 0) . ':' . ($snap['eleve']['matricule'] ?? ''), (string) config('app.key')), 0, 12) }}
+            </td>
+        </tr>
+    </table>
 </body>
 </html>
