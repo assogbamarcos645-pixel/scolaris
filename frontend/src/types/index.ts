@@ -42,6 +42,7 @@ export interface Etablissement {
   email?: string | null;
   telephone?: string | null;
   adresse?: string | null;
+  logo_url?: string | null;
   actif?: boolean;
 }
 

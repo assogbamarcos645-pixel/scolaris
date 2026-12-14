@@ -25,6 +25,7 @@ class EtablissementNotificationController extends Controller
                 'seuil_absences_notification' => (int) ($etablissement->seuil_absences_notification ?? 3),
                 'delai_relances_jours' => (int) ($etablissement->delai_relances_jours ?? 7),
                 'canaux_notification_actifs' => $etablissement->canaux_notification_actifs ?? ['database', 'mail', 'sms'],
+                'logo_url' => $etablissement->logo_url,
             ],
         ]);
     }

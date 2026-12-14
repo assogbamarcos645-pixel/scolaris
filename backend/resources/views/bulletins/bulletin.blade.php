@@ -176,10 +176,16 @@
     @php
         $snap = $bulletin->snapshot;
         $isAnnuel = empty($bulletin->periode_id);
+        $logoUrl = $bulletin->etablissement?->logo_url ?? ($snap['etablissement']['logo_url'] ?? null);
     @endphp
 
     <table class="header-table">
         <tr>
+            @if(!empty($logoUrl))
+                <td style="width: 62px; vertical-align: middle; padding-right: 10px;">
+                    <img src="{{ $logoUrl }}" alt="Logo" style="width: 54px; height: 54px; object-fit: contain;">
+                </td>
+            @endif
             <td class="school-info">
                 <h2>{{ $snap['etablissement']['nom'] ?? 'ÉTABLISSEMENT SCOLAIRE' }}</h2>
                 <p>Code : {{ $snap['etablissement']['code'] ?? '-' }} | Email : {{ $snap['etablissement']['email'] ?? '-' }}</p>

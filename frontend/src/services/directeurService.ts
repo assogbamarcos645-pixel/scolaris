@@ -320,6 +320,20 @@ export const directeurService = {
     return res.data.data || res.data;
   },
 
+  uploadLogoEtablissement: async (file: File) => {
+    const formData = new FormData();
+    formData.append('logo', file);
+    const res = await api.post('/etablissement/logo', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return res.data.data || res.data;
+  },
+
+  deleteLogoEtablissement: async () => {
+    const res = await api.delete('/etablissement/logo');
+    return res.data.data || res.data;
+  },
+
   getPeriodesAnneeCourante: async () => {
     const res = await api.get('/annees-scolaires');
     const annees = res.data.data || res.data || [];

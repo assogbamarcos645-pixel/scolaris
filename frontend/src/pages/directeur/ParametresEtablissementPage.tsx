@@ -1,24 +1,25 @@
-import React, { useState, useEffect } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import React, { useState, useEffect, useRef } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { directeurService } from '../../services/directeurService';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
-import { Input } from '../../components/ui/Input';
-import { Badge } from '../../components/ui/Badge';
 import { useToast } from '../../components/ui/Toast';
-import { Settings, Bell, Clock, Mail, MessageSquare, ShieldCheck } from 'lucide-react';
+import { Mail, MessageSquare, Upload, Trash2, Shield } from 'lucide-react';
 
 export const ParametresEtablissementPage: React.FC = () => {
   const [seuilAbsences, setSeuilAbsences] = useState<number>(3);
   const [delaiRelance, setDelaiRelance] = useState<number>(7);
   const [canalEmail, setCanalEmail] = useState<boolean>(true);
   const [canalSms, setCanalSms] = useState<boolean>(true);
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+  const [isUploadingLogo, setIsUploadingLogo] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const { success, error: toastError } = useToast();
   const queryClient = useQueryClient();
 
-  const { data, isLoading } = useQuery({
+  const { data } = useQuery({
     queryKey: ['parametres-etablissement'],
     queryFn: () => directeurService.getParametresEtablissement(),
   });
@@ -35,8 +36,46 @@ export const ParametresEtablissementPage: React.FC = () => {
         setCanalEmail(data.canaux_notification_actifs.includes('mail'));
         setCanalSms(data.canaux_notification_actifs.includes('sms'));
       }
+      if (data.logo_url !== undefined) {
+        setLogoUrl(data.logo_url);
+      }
     }
   }, [data]);
+
+  const handleUploadLogo = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 512 * 1024) {
+      toastError('Le fichier ne doit pas dépasser 512 Ko.');
+      return;
+    }
+    setIsUploadingLogo(true);
+    try {
+      const res = await directeurService.uploadLogoEtablissement(file);
+      setLogoUrl(res.logo_url || null);
+      success('Logo officiel de l\'établissement mis à jour.');
+      queryClient.invalidateQueries({ queryKey: ['parametres-etablissement'] });
+    } catch (err: any) {
+      toastError(err.message || 'Erreur lors du téléversement du logo.');
+    } finally {
+      setIsUploadingLogo(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const handleDeleteLogo = async () => {
+    setIsUploadingLogo(true);
+    try {
+      await directeurService.deleteLogoEtablissement();
+      setLogoUrl(null);
+      success('Logo supprimé.');
+      queryClient.invalidateQueries({ queryKey: ['parametres-etablissement'] });
+    } catch (err: any) {
+      toastError(err.message || 'Erreur lors de la suppression du logo.');
+    } finally {
+      setIsUploadingLogo(false);
+    }
+  };
 
   const handleSave = async () => {
     setIsSaving(true);
@@ -69,6 +108,57 @@ export const ParametresEtablissementPage: React.FC = () => {
       </div>
 
       <div className="max-w-2xl space-y-6">
+        <Card
+          title="Logo / Insigne Officiel de l'Établissement"
+          subtitle="Affiché automatiquement sur tous les documents imprimés : bulletins, certificats, attestations, cartes scolaires, reçus et rapports."
+        >
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
+            <div className="w-20 h-20 rounded-xl border border-[#e2e8e4] bg-[#f8faf8] flex items-center justify-center overflow-hidden flex-shrink-0">
+              {logoUrl ? (
+                <img src={logoUrl} alt="Logo de l'établissement" className="w-full h-full object-contain p-1.5" />
+              ) : (
+                <Shield className="w-8 h-8 text-slate-300" />
+              )}
+            </div>
+            <div className="space-y-2.5 flex-1">
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Importez l'écusson ou le logo de votre collège (PNG, JPG, WEBP ou SVG, 512 Ko max). Fond transparent recommandé.
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                  onChange={handleUploadLogo}
+                  className="hidden"
+                />
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  isLoading={isUploadingLogo}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  {logoUrl ? 'Remplacer le logo' : 'Importer un logo'}
+                </Button>
+                {logoUrl && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={isUploadingLogo}
+                    onClick={handleDeleteLogo}
+                  >
+                    <Trash2 className="w-3.5 h-3.5 text-red-600" />
+                    Supprimer
+                  </Button>
+                )}
+              </div>
+            </div>
+          </div>
+        </Card>
+
         <Card title="Alertes d'Assiduité & Absentéisme">
           <div className="space-y-4">
             <div>

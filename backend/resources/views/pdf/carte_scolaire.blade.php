@@ -197,7 +197,12 @@
 
         <table class="recto-header">
             <tr>
-                <td style="width: 65%;">
+                @if(!empty($etablissement?->logo_url))
+                    <td style="width: 9mm; vertical-align: middle; padding-right: 1.5mm;">
+                        <img src="{{ $etablissement->logo_url }}" alt="Logo" style="width: 7.5mm; height: 7.5mm; object-fit: contain;">
+                    </td>
+                @endif
+                <td style="width: {{ !empty($etablissement?->logo_url) ? '56%' : '65%' }}; vertical-align: middle;">
                     <div class="school-name">{{ $etablissement->nom ?? 'Établissement Scolaire' }}</div>
                 </td>
                 <td style="width: 35%;">

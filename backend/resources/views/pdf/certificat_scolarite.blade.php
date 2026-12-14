@@ -141,7 +141,12 @@
 
     <table class="header-table">
         <tr>
-            <td style="width: 65%;">
+            @if(!empty($etablissement?->logo_url))
+                <td style="width: 66px; vertical-align: middle; padding-right: 10px;">
+                    <img src="{{ $etablissement->logo_url }}" alt="Logo" style="width: 56px; height: 56px; object-fit: contain;">
+                </td>
+            @endif
+            <td style="width: {{ !empty($etablissement?->logo_url) ? '55%' : '65%' }}; vertical-align: middle;">
                 <div class="school-title">{{ $etablissement->nom ?? 'Établissement Scolaire' }}</div>
                 <div class="school-sub">
                     @if(!empty($etablissement->adresse))

@@ -24,6 +24,8 @@ class Etablissement extends Model
         'adresse',
         'telephone',
         'email',
+        'logo_data',
+        'logo_mime',
         'actif',
         'conduite_incluse',
         'seuil_passage',
@@ -31,6 +33,37 @@ class Etablissement extends Model
         'delai_relances_jours',
         'canaux_notification_actifs',
     ];
+
+    /**
+     * Champs masqués de la sérialisation JSON (exposés via `logo_url`).
+     *
+     * @var list<string>
+     */
+    protected $hidden = [
+        'logo_data',
+        'logo_mime',
+    ];
+
+    /**
+     * Attributs calculés inclus automatiquement dans les réponses JSON.
+     *
+     * @var list<string>
+     */
+    protected $appends = [
+        'logo_url',
+    ];
+
+    /**
+     * Retourne le logo/insigne de l'établissement sous forme de Data URI (compatible web et DomPDF).
+     */
+    public function getLogoUrlAttribute(): ?string
+    {
+        if (empty($this->logo_data) || empty($this->logo_mime)) {
+            return null;
+        }
+
+        return "data:{$this->logo_mime};base64,{$this->logo_data}";
+    }
 
     /**
      * Get the attributes that should be cast.

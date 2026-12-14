@@ -50,6 +50,20 @@ export const adminService = {
     return res.data.data || res.data;
   },
 
+  uploadLogoEtablissement: async (id: number, file: File): Promise<{ etablissement_id: number; logo_url: string | null }> => {
+    const formData = new FormData();
+    formData.append('logo', file);
+    const res = await api.post(`/etablissements/${id}/logo`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return res.data.data || res.data;
+  },
+
+  deleteLogoEtablissement: async (id: number) => {
+    const res = await api.delete(`/etablissements/${id}/logo`);
+    return res.data.data || res.data;
+  },
+
   getRolesPermissions: async (): Promise<{
     roles: RoleDefinition[];
     permissions: PermissionDefinition[];

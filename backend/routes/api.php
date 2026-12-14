@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\EleveController;
 use App\Http\Controllers\Api\ElevePhotoController;
 use App\Http\Controllers\Api\EnseignantController;
 use App\Http\Controllers\Api\EtablissementController;
+use App\Http\Controllers\Api\EtablissementLogoController;
 use App\Http\Controllers\Api\EtablissementNotificationController;
 use App\Http\Controllers\Api\EvaluationController;
 use App\Http\Controllers\Api\ExamenBlancResultatController;
@@ -58,6 +59,8 @@ Route::middleware('auth:sanctum')->group(function () use ($throttleExports) {
     // 1. Administration plateforme (Admin uniquement)
     Route::middleware('permission:etablissements.gerer')->group(function () {
         Route::apiResource('etablissements', EtablissementController::class);
+        Route::post('etablissements/{etablissement}/logo', [EtablissementLogoController::class, 'store']);
+        Route::delete('etablissements/{etablissement}/logo', [EtablissementLogoController::class, 'destroy']);
     });
 
     // 2. Personnel & Équipe de direction (Admin, Directeur, Directeur adjoint)
@@ -72,6 +75,8 @@ Route::middleware('auth:sanctum')->group(function () use ($throttleExports) {
     Route::middleware('permission:parametres.gerer')->group(function () {
         Route::get('etablissement/notifications', [EtablissementNotificationController::class, 'show']);
         Route::put('etablissement/notifications', [EtablissementNotificationController::class, 'update']);
+        Route::post('etablissement/logo', [EtablissementLogoController::class, 'store']);
+        Route::delete('etablissement/logo', [EtablissementLogoController::class, 'destroy']);
         Route::get('notifications/statistiques', [NotificationController::class, 'statistiques']);
     });
 

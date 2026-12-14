@@ -12,7 +12,7 @@ import { ErrorState } from '../../components/ui/ErrorState';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { useToast } from '../../components/ui/Toast';
 import { Etablissement } from '../../types';
-import { Plus, School, MapPin, Phone, Mail, Edit3 } from 'lucide-react';
+import { Plus, School, MapPin, Phone, Mail, Edit3, Upload, Trash2 } from 'lucide-react';
 
 const TYPES_ETABLISSEMENT = [
   { value: 'ceg', label: 'CEG (Collège d\'Enseignement Général)' },
@@ -27,6 +27,7 @@ export const EtablissementsPage: React.FC = () => {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editing, setEditing] = useState<Etablissement | null>(null);
+  const [isUploadingLogo, setIsUploadingLogo] = useState(false);
   const [form, setForm] = useState({
     nom: '',
     code: '',
@@ -83,6 +84,41 @@ export const EtablissementsPage: React.FC = () => {
     saveMutation.mutate();
   };
 
+  const handleUploadLogo = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !editing) return;
+    if (file.size > 512 * 1024) {
+      toastError('Le logo ne doit pas dépasser 512 Ko.');
+      return;
+    }
+    setIsUploadingLogo(true);
+    try {
+      const res = await adminService.uploadLogoEtablissement(editing.id, file);
+      setEditing({ ...editing, logo_url: res.logo_url });
+      success('Logo de l\'établissement mis à jour.');
+      queryClient.invalidateQueries({ queryKey: ['admin-etablissements'] });
+    } catch (err: any) {
+      toastError(err?.message || 'Erreur lors du téléversement du logo.');
+    } finally {
+      setIsUploadingLogo(false);
+    }
+  };
+
+  const handleDeleteLogo = async () => {
+    if (!editing) return;
+    setIsUploadingLogo(true);
+    try {
+      await adminService.deleteLogoEtablissement(editing.id);
+      setEditing({ ...editing, logo_url: null });
+      success('Logo supprimé.');
+      queryClient.invalidateQueries({ queryKey: ['admin-etablissements'] });
+    } catch (err: any) {
+      toastError(err?.message || 'Erreur lors de la suppression.');
+    } finally {
+      setIsUploadingLogo(false);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="flex justify-center py-24">
@@ -127,8 +163,12 @@ export const EtablissementsPage: React.FC = () => {
             <Card key={etab.id}>
               <div className="flex items-start justify-between gap-2 mb-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-xl bg-primary-50 text-primary-700 flex items-center justify-center">
-                    <School className="w-5 h-5" />
+                  <div className="w-10 h-10 rounded-xl bg-primary-50 text-primary-700 flex items-center justify-center overflow-hidden border border-[#e2e8e4]">
+                    {etab.logo_url ? (
+                      <img src={etab.logo_url} alt={`Logo ${etab.nom}`} className="w-full h-full object-contain p-1" />
+                    ) : (
+                      <School className="w-5 h-5" />
+                    )}
                   </div>
                   <div>
                     <h3 className="text-sm font-bold text-slate-900">{etab.nom}</h3>
@@ -221,6 +261,47 @@ export const EtablissementsPage: React.FC = () => {
               onChange={(e) => setForm({ ...form, email: e.target.value })}
             />
           </div>
+          {editing && (
+            <div className="pt-2 border-t border-slate-100">
+              <label className="block text-xs font-semibold text-slate-700 mb-2">
+                Logo / Insigne officiel (imprimé sur tous les documents)
+              </label>
+              <div className="flex items-center gap-3">
+                <div className="w-14 h-14 rounded-lg border border-[#e2e8e4] bg-[#f8faf8] flex items-center justify-center overflow-hidden shrink-0">
+                  {editing.logo_url ? (
+                    <img src={editing.logo_url} alt="Logo" className="w-full h-full object-contain p-1" />
+                  ) : (
+                    <School className="w-6 h-6 text-slate-300" />
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white hover:bg-slate-50 cursor-pointer">
+                    <Upload className="w-3.5 h-3.5" />
+                    {isUploadingLogo ? 'Envoi...' : editing.logo_url ? 'Remplacer' : 'Importer'}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                      onChange={handleUploadLogo}
+                      disabled={isUploadingLogo}
+                      className="hidden"
+                    />
+                  </label>
+                  {editing.logo_url && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={isUploadingLogo}
+                      onClick={handleDeleteLogo}
+                    >
+                      <Trash2 className="w-3.5 h-3.5 text-red-600" />
+                      Supprimer
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)}>
               Annuler

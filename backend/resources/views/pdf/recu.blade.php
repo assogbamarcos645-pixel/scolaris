@@ -183,7 +183,12 @@
 
     <table class="header-table">
         <tr>
-            <td style="width: 60%; vertical-align: middle;">
+            @if(!empty($paiement->etablissement?->logo_url))
+                <td style="width: 58px; vertical-align: middle; padding-right: 10px;">
+                    <img src="{{ $paiement->etablissement->logo_url }}" alt="Logo" style="width: 48px; height: 48px; object-fit: contain;">
+                </td>
+            @endif
+            <td style="width: {{ !empty($paiement->etablissement?->logo_url) ? '50%' : '60%' }}; vertical-align: middle;">
                 <div class="school-name">{{ $paiement->etablissement->nom ?? 'Établissement Scolaire' }}</div>
                 <div class="school-info">
                     @if(!empty($paiement->etablissement->adresse))
