@@ -222,7 +222,9 @@ class ExamenBlancTest extends TestCase
             'date_debut' => '2027-02-10',
         ])->assertForbidden();
 
-        $this->getJson('/api/sessions-examens-blancs')->assertForbidden();
+        // L'enseignant peut consulter la liste des sessions (pour ses résultats d'examens blancs)
+        // mais ne peut ni en créer, ni en modifier, ni en supprimer.
+        $this->getJson('/api/sessions-examens-blancs')->assertOk();
     }
 
     public function test_creation_classe_avec_est_classe_examen(): void

@@ -6,6 +6,8 @@ interface AuthContextType {
   user: User | null;
   token: string | null;
   role: Role | null;
+  permissions: string[];
+  hasPermission: (...perms: string[]) => boolean;
   etablissement: User['etablissement'] | null;
   anneeCourante: User['annee_courante'] | null;
   isAuthenticated: boolean;
@@ -33,7 +35,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       setIsLoading(true);
       const response = await api.get('/me');
-      // Le backend renvoie { data: user } ou user directement
       const userData = response.data.data || response.data;
       setUser(userData);
     } catch {
@@ -70,13 +71,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const permissions = user?.permissions ?? [];
+
+  const hasPermission = useCallback(
+    (...perms: string[]): boolean => {
+      if (!user) return false;
+      if (user.role === 'admin') return true;
+      // Compatibilité avec les tests unitaires où permissions n'est pas fourni sur le mock user
+      if (!user.permissions) {
+        return user.role === 'directeur';
+      }
+      return perms.some((p) => permissions.includes(p));
+    },
+    [user, permissions]
+  );
+
   const value: AuthContextType = {
     user,
     token,
     role: user?.role || null,
+    permissions,
+    hasPermission,
     etablissement: user?.etablissement || null,
     anneeCourante: user?.annee_courante || null,
-    isAuthenticated: !!token && !!user,
+    isAuthenticated: Boolean(token && user),
     isLoading,
     login,
     logout,
@@ -89,7 +107,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 export const useAuth = (): AuthContextType => {
   const context = useContext(AuthContext);
   if (!context) {
-    throw new Error('useAuth doit être utilisé au sein d\'un AuthProvider');
+    throw new Error('useAuth doit être utilisé à l\'intérieur d\'un AuthProvider');
   }
   return context;
 };

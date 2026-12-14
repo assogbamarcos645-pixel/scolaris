@@ -1,4 +1,37 @@
-export type Role = 'admin' | 'directeur' | 'enseignant' | 'parent';
+export type Role =
+  | 'admin'
+  | 'directeur'
+  | 'directeur_adjoint'
+  | 'censeur'
+  | 'censeur_adjoint'
+  | 'surveillant'
+  | 'surveillant_adjoint'
+  | 'prefet_discipline'
+  | 'enseignant'
+  | 'parent';
+
+export const ROLES_ENCADREMENT: Role[] = [
+  'directeur',
+  'directeur_adjoint',
+  'censeur',
+  'censeur_adjoint',
+  'surveillant',
+  'surveillant_adjoint',
+  'prefet_discipline',
+];
+
+export const ROLE_LABELS: Record<Role, string> = {
+  admin: 'Administrateur plateforme',
+  directeur: 'Directeur',
+  directeur_adjoint: 'Directeur adjoint',
+  censeur: 'Censeur',
+  censeur_adjoint: 'Censeur adjoint',
+  surveillant: 'Surveillant général',
+  surveillant_adjoint: 'Surveillant adjoint',
+  prefet_discipline: 'Préfet de discipline',
+  enseignant: 'Enseignant',
+  parent: 'Parent / Tuteur',
+};
 
 export interface Etablissement {
   id: number;
@@ -9,6 +42,7 @@ export interface Etablissement {
   email?: string | null;
   telephone?: string | null;
   adresse?: string | null;
+  actif?: boolean;
 }
 
 export interface AnneeScolaire {
@@ -22,14 +56,18 @@ export interface AnneeScolaire {
 
 export interface User {
   id: number;
-  nom: string;
+  name?: string;
+  nom?: string;
   prenoms?: string;
   email: string;
   telephone?: string | null;
   role: Role;
+  role_label?: string;
+  actif?: boolean;
   etablissement_id?: number | null;
   etablissement?: Etablissement | null;
   annee_courante?: AnneeScolaire | null;
+  permissions?: string[];
 }
 
 export interface ApiErrorResponse {

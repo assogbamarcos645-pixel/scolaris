@@ -27,6 +27,7 @@ use App\Http\Controllers\Api\NoteController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PaiementController;
 use App\Http\Controllers\Api\ParentController;
+use App\Http\Controllers\Api\PersonnelController;
 use App\Http\Controllers\Api\RelanceController;
 use App\Http\Controllers\Api\RemiseController;
 use App\Http\Controllers\Api\SessionExamenBlancController;
@@ -41,18 +42,38 @@ Route::get('/verification/{token}', [VerificationController::class, 'verifier'])
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/roles-permissions', [PersonnelController::class, 'rolesPermissions']);
 
-    Route::middleware('role:admin')->group(function () {
+    // 1. Administration plateforme (Admin uniquement)
+    Route::middleware('permission:etablissements.gerer')->group(function () {
         Route::apiResource('etablissements', EtablissementController::class);
     });
 
-    Route::middleware('role:admin,directeur')->group(function () {
-        Route::apiResource('annees-scolaires', AnneeScolaireController::class)
-            ->parameters(['annees-scolaires' => 'annee_scolaire']);
-        Route::post('annees-scolaires/{annee_scolaire}/activer', [AnneeScolaireController::class, 'activer']);
-        Route::get('annees-scolaires/{annee_scolaire}/periodes', [AnneeScolaireController::class, 'periodes']);
-        Route::put('annees-scolaires/{annee_scolaire}/periodes', [AnneeScolaireController::class, 'updatePeriodes']);
+    // 2. Personnel & Équipe de direction (Admin, Directeur, Directeur adjoint)
+    Route::middleware('permission:personnel.gerer')->group(function () {
+        Route::apiResource('personnel', PersonnelController::class)
+            ->parameters(['personnel' => 'personnel'])
+            ->only(['index', 'store', 'update', 'destroy']);
+    });
 
+    // 3. Paramètres de l'établissement
+    Route::middleware('permission:parametres.gerer')->group(function () {
+        Route::get('etablissement/notifications', [EtablissementNotificationController::class, 'show']);
+        Route::put('etablissement/notifications', [EtablissementNotificationController::class, 'update']);
+        Route::get('notifications/statistiques', [NotificationController::class, 'statistiques']);
+    });
+
+    // 4. Années scolaires & Périodes (écriture : Admin, Directeur, Directeur adjoint, Censeur)
+    Route::middleware('permission:annees.gerer')->group(function () {
+        Route::apiResource('annees-scolaires', AnneeScolaireController::class)
+            ->parameters(['annees-scolaires' => 'annee_scolaire'])
+            ->only(['store', 'update', 'destroy']);
+        Route::post('annees-scolaires/{annee_scolaire}/activer', [AnneeScolaireController::class, 'activer']);
+        Route::put('annees-scolaires/{annee_scolaire}/periodes', [AnneeScolaireController::class, 'updatePeriodes']);
+    });
+
+    // 5. Structure pédagogique : Niveaux, Classes, Matières (écriture)
+    Route::middleware('permission:classes.gerer')->group(function () {
         Route::apiResource('niveaux', NiveauController::class)
             ->parameters(['niveaux' => 'niveau'])
             ->only(['store', 'update', 'destroy']);
@@ -66,15 +87,31 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::apiResource('matieres', MatiereController::class)
             ->parameters(['matieres' => 'matiere'])
             ->only(['store', 'update', 'destroy']);
+    });
 
+    // 6. Élèves & Parents
+    Route::middleware('permission:eleves.gerer')->group(function () {
         Route::apiResource('eleves', EleveController::class)
             ->parameters(['eleves' => 'eleve']);
         Route::post('eleves/{eleve}/parents', [EleveController::class, 'attachParent']);
         Route::delete('eleves/{eleve}/parents/{parent}', [EleveController::class, 'detachParent']);
+        Route::post('eleves/{eleve}/photo', [ElevePhotoController::class, 'store']);
+        Route::delete('eleves/{eleve}/photo', [ElevePhotoController::class, 'destroy']);
 
         Route::apiResource('parents', ParentController::class)
             ->parameters(['parents' => 'parent']);
+    });
 
+    // 7. Inscriptions (écriture)
+    Route::middleware('permission:inscriptions.gerer')->group(function () {
+        Route::post('inscriptions', [InscriptionController::class, 'store']);
+        Route::post('inscriptions/reinscription-masse', [InscriptionController::class, 'reinscriptionMasse']);
+        Route::put('inscriptions/{inscription}/classe', [InscriptionController::class, 'changerClasse']);
+        Route::delete('inscriptions/{inscription}', [InscriptionController::class, 'destroy']);
+    });
+
+    // 8. Pédagogie : Enseignants, Affectations, Publication notes/bulletins, Examens blancs
+    Route::middleware('permission:pedagogie.gerer')->group(function () {
         Route::apiResource('enseignants', EnseignantController::class)
             ->parameters(['enseignants' => 'enseignant']);
 
@@ -82,24 +119,27 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('affectations', [AffectationController::class, 'store']);
         Route::delete('affectations/{affectation}', [AffectationController::class, 'destroy']);
 
-        Route::post('inscriptions', [InscriptionController::class, 'store']);
-        Route::post('inscriptions/reinscription-masse', [InscriptionController::class, 'reinscriptionMasse']);
-        Route::put('inscriptions/{inscription}/classe', [InscriptionController::class, 'changerClasse']);
-        Route::delete('inscriptions/{inscription}', [InscriptionController::class, 'destroy']);
-
         Route::post('evaluations/{evaluation}/publier', [EvaluationController::class, 'publier']);
         Route::post('evaluations/{evaluation}/rouvrir', [EvaluationController::class, 'rouvrir']);
         Route::get('notes/{note}/historique', [NoteController::class, 'historique']);
 
         Route::apiResource('sessions-examens-blancs', SessionExamenBlancController::class)
-            ->parameters(['sessions-examens-blancs' => 'sessions_examens_blanc']);
-
-        Route::patch('absences/{absence}/justifier', [AbsenceController::class, 'justifier']);
-        Route::delete('absences/{absence}', [AbsenceController::class, 'destroy']);
+            ->parameters(['sessions-examens-blancs' => 'sessions_examens_blanc'])
+            ->only(['store', 'update', 'destroy']);
 
         Route::post('bulletins/{bulletin}/publier', [BulletinController::class, 'publier']);
         Route::post('bulletins/{bulletin}/rouvrir', [BulletinController::class, 'rouvrir']);
+        Route::post('classes/{classe}/bulletins/publier', [BulletinController::class, 'publierClasse']);
+    });
 
+    // 9. Vie scolaire & Discipline (Justifications & Suppression d'absences : Direction, Censeur, Surveillant, Préfet de discipline)
+    Route::middleware('permission:discipline.gerer,pedagogie.gerer')->group(function () {
+        Route::patch('absences/{absence}/justifier', [AbsenceController::class, 'justifier']);
+        Route::delete('absences/{absence}', [AbsenceController::class, 'destroy']);
+    });
+
+    // 10. Finances (Admin, Directeur, Directeur adjoint)
+    Route::middleware('permission:finances.gerer')->group(function () {
         Route::apiResource('frais', FraisController::class)
             ->parameters(['frais' => 'frai']);
         Route::put('frais/{frai}/echeances', [FraisController::class, 'replaceEcheances']);
@@ -116,20 +156,19 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('finances/journal-caisse', [FinanceController::class, 'journalCaisse']);
         Route::get('finances/journal-caisse/pdf', [FinanceController::class, 'journalCaissePdf']);
 
-        Route::post('eleves/{eleve}/photo', [ElevePhotoController::class, 'store']);
-        Route::delete('eleves/{eleve}/photo', [ElevePhotoController::class, 'destroy']);
-        Route::post('eleves/{eleve}/documents', [DocumentController::class, 'store']);
-        Route::post('documents/{document}/revoquer', [DocumentController::class, 'revoquer']);
-
         Route::post('finances/relances', [RelanceController::class, 'relancesEnMasse']);
         Route::post('eleves/{eleve}/relance', [RelanceController::class, 'relanceEleve']);
         Route::get('finances/relances/historique', [RelanceController::class, 'historique']);
+    });
 
-        Route::post('classes/{classe}/bulletins/publier', [BulletinController::class, 'publierClasse']);
-        Route::get('etablissement/notifications', [EtablissementNotificationController::class, 'show']);
-        Route::put('etablissement/notifications', [EtablissementNotificationController::class, 'update']);
-        Route::get('notifications/statistiques', [NotificationController::class, 'statistiques']);
+    // 11. Documents officiels (émission & révocation)
+    Route::middleware('permission:documents.gerer')->group(function () {
+        Route::post('eleves/{eleve}/documents', [DocumentController::class, 'store']);
+        Route::post('documents/{document}/revoquer', [DocumentController::class, 'revoquer']);
+    });
 
+    // 12. Tableau de bord établissement & Exports
+    Route::middleware('permission:dashboard.directeur')->group(function () {
         Route::get('dashboard/directeur', [DashboardDirecteurController::class, 'index']);
         Route::get('dashboard/directeur/export/pdf', [DashboardDirecteurController::class, 'exportPdf']);
         Route::get('dashboard/directeur/export/csv', [DashboardDirecteurController::class, 'exportCsv']);
@@ -140,12 +179,23 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('dashboard/directeur/bulletins', [DashboardDirecteurController::class, 'bulletins']);
     });
 
+    // 13. Enseignant : mes affectations
     Route::middleware('role:enseignant')->group(function () {
         Route::get('mes-affectations', [AffectationController::class, 'mesAffectations']);
     });
 
-    Route::middleware('role:admin,directeur,enseignant')->group(function () {
+    // 14. Consultation & Saisie partagée (Encadrement + Enseignants)
+    Route::middleware('permission:notes.saisir,vie_scolaire.gerer')->group(function () {
         Route::get('dashboard/enseignant', [DashboardEnseignantController::class, 'index']);
+
+        Route::apiResource('annees-scolaires', AnneeScolaireController::class)
+            ->parameters(['annees-scolaires' => 'annee_scolaire'])
+            ->only(['index', 'show']);
+        Route::get('annees-scolaires/{annee_scolaire}/periodes', [AnneeScolaireController::class, 'periodes']);
+
+        Route::apiResource('sessions-examens-blancs', SessionExamenBlancController::class)
+            ->parameters(['sessions-examens-blancs' => 'sessions_examens_blanc'])
+            ->only(['index', 'show']);
 
         Route::apiResource('niveaux', NiveauController::class)
             ->parameters(['niveaux' => 'niveau'])
@@ -164,15 +214,18 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::get('inscriptions', [InscriptionController::class, 'index']);
 
+        Route::post('absences', [AbsenceController::class, 'store']);
+        Route::post('classes/{classe}/absences/appel', [AbsenceController::class, 'appel']);
+        Route::get('classes/{classe}/absences', [AbsenceController::class, 'parClasse']);
+    });
+
+    // 15. Évaluations, Notes & Bulletins (Pédagogie + Enseignants)
+    Route::middleware('permission:notes.saisir')->group(function () {
         Route::apiResource('evaluations', EvaluationController::class)
             ->parameters(['evaluations' => 'evaluation']);
         Route::get('evaluations/{evaluation}/notes', [NoteController::class, 'indexParEvaluation']);
         Route::put('evaluations/{evaluation}/notes', [NoteController::class, 'saisirEnMasse']);
         Route::post('evaluations/{evaluation}/valider', [EvaluationController::class, 'valider']);
-
-        Route::post('absences', [AbsenceController::class, 'store']);
-        Route::post('classes/{classe}/absences/appel', [AbsenceController::class, 'appel']);
-        Route::get('classes/{classe}/absences', [AbsenceController::class, 'parClasse']);
 
         Route::post('classes/{classe}/bulletins/generer', [BulletinController::class, 'genererClasse']);
         Route::patch('bulletins/{bulletin}', [BulletinController::class, 'update']);
@@ -181,7 +234,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('classes/{classe}/bulletins/pdf', [BulletinController::class, 'telechargerPdfClasse']);
     });
 
-    Route::middleware('role:admin,directeur,parent')->group(function () {
+    // 16. Consultation Dossier Élève (Encadrement + Parents)
+    Route::middleware('permission:eleves.gerer,finances.gerer,documents.gerer,dashboard.parent')->group(function () {
         Route::get('eleves/{eleve}/notes', [NoteController::class, 'notesPublieesParEleve']);
         Route::get('eleves/{eleve}/moyennes', [MoyenneController::class, 'parEleve']);
         Route::get('eleves/{eleve}/moyenne-annuelle', [MoyenneController::class, 'moyenneAnnuelleEleve']);
@@ -196,11 +250,13 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('documents/{document}/pdf', [DocumentController::class, 'telechargerPdf']);
     });
 
+    // 17. Tableau de bord Parent
     Route::middleware('role:parent')->group(function () {
         Route::get('dashboard/parent', [DashboardParentController::class, 'index']);
         Route::get('dashboard/parent/enfants/{eleve}', [DashboardParentController::class, 'enfant']);
     });
 
+    // 18. Notifications in-app
     Route::get('notifications', [NotificationController::class, 'index']);
     Route::post('notifications/{id}/lue', [NotificationController::class, 'marquerLue']);
     Route::post('notifications/tout-lire', [NotificationController::class, 'toutLire']);

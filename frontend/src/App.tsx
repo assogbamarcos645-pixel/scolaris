@@ -1,29 +1,35 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './components/ui/Toast';
-import { RequireRole, RoleRedirect } from './components/auth/RequireRole';
+import { RequireRole, RequirePermission, RoleRedirect } from './components/auth/RequireRole';
 import { AppLayout } from './components/layout/AppLayout';
+import { ROLES_ENCADREMENT } from './types';
 
 // Pages
 import { ConnexionPage } from './pages/ConnexionPage';
 import { Page403 } from './pages/Page403';
 import { Page404 } from './pages/Page404';
 
-// Dashboards
+// Dashboards complets
 import { AdminDashboardPage } from './pages/dashboards/AdminDashboardPage';
 import { DirecteurDashboardPage } from './pages/dashboards/DirecteurDashboardPage';
-import { EnseignantDashboardPage } from './pages/dashboards/EnseignantDashboardPage';
-import { ParentDashboardPage } from './pages/dashboards/ParentDashboardPage';
+import { EnseignantDashboardPage } from './pages/enseignant/EnseignantDashboardPage';
+import { ParentDashboardPage } from './pages/parent/ParentDashboardPage';
 
-// Pages Directeur
+// Pages Admin
+import { EtablissementsPage } from './pages/admin/EtablissementsPage';
+
+// Pages Directeur & Encadrement
 import { ElevesPage } from './pages/directeur/ElevesPage';
 import { InscriptionsPage } from './pages/directeur/InscriptionsPage';
 import { ClassesPage } from './pages/directeur/ClassesPage';
 import { BulletinsPage } from './pages/directeur/BulletinsPage';
 import { FinancesPage } from './pages/directeur/FinancesPage';
 import { ParametresEtablissementPage } from './pages/directeur/ParametresEtablissementPage';
+import { PersonnelPage } from './pages/directeur/PersonnelPage';
+import { VieScolairePage } from './pages/directeur/VieScolairePage';
 
 // Pages Enseignant
 import { MesClassesPage } from './pages/enseignant/MesClassesPage';
@@ -78,25 +84,85 @@ export const App: React.FC = () => {
                 }
               >
                 <Route index element={<AdminDashboardPage />} />
+                <Route path="etablissements" element={<EtablissementsPage />} />
+                <Route path="utilisateurs" element={<PersonnelPage />} />
                 <Route path="*" element={<Page404 />} />
               </Route>
 
-              {/* Zone protégée Directeur & Admin */}
+              {/* Zone protégée Équipe de Direction, Censeurs, Surveillants, Préfet de discipline & Admin */}
               <Route
                 path="/directeur"
                 element={
-                  <RequireRole roles={['admin', 'directeur']}>
+                  <RequireRole roles={['admin', ...ROLES_ENCADREMENT]}>
                     <AppLayout />
                   </RequireRole>
                 }
               >
                 <Route index element={<DirecteurDashboardPage />} />
-                <Route path="eleves" element={<ElevesPage />} />
-                <Route path="inscriptions" element={<InscriptionsPage />} />
-                <Route path="classes" element={<ClassesPage />} />
-                <Route path="bulletins" element={<BulletinsPage />} />
-                <Route path="finances" element={<FinancesPage />} />
-                <Route path="notifications" element={<ParametresEtablissementPage />} />
+                <Route
+                  path="eleves"
+                  element={
+                    <RequirePermission permissions={['eleves.gerer']}>
+                      <ElevesPage />
+                    </RequirePermission>
+                  }
+                />
+                <Route
+                  path="inscriptions"
+                  element={
+                    <RequirePermission permissions={['inscriptions.gerer']}>
+                      <InscriptionsPage />
+                    </RequirePermission>
+                  }
+                />
+                <Route
+                  path="classes"
+                  element={
+                    <RequirePermission permissions={['classes.gerer', 'pedagogie.gerer']}>
+                      <ClassesPage />
+                    </RequirePermission>
+                  }
+                />
+                <Route
+                  path="bulletins"
+                  element={
+                    <RequirePermission permissions={['pedagogie.gerer']}>
+                      <BulletinsPage />
+                    </RequirePermission>
+                  }
+                />
+                <Route
+                  path="assiduite"
+                  element={
+                    <RequirePermission permissions={['vie_scolaire.gerer', 'discipline.gerer']}>
+                      <VieScolairePage />
+                    </RequirePermission>
+                  }
+                />
+                <Route
+                  path="finances"
+                  element={
+                    <RequirePermission permissions={['finances.gerer']}>
+                      <FinancesPage />
+                    </RequirePermission>
+                  }
+                />
+                <Route
+                  path="personnel"
+                  element={
+                    <RequirePermission permissions={['personnel.gerer']}>
+                      <PersonnelPage />
+                    </RequirePermission>
+                  }
+                />
+                <Route
+                  path="notifications"
+                  element={
+                    <RequirePermission permissions={['parametres.gerer']}>
+                      <ParametresEtablissementPage />
+                    </RequirePermission>
+                  }
+                />
                 <Route path="*" element={<Page404 />} />
               </Route>
 

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Outlet, NavLink, useNavigate } from 'react-router-dom';
+import { Outlet, NavLink } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { ROLE_LABELS, ROLES_ENCADREMENT } from '../../types';
 import {
   LayoutDashboard,
   Users,
@@ -9,7 +10,6 @@ import {
   CreditCard,
   FileText,
   Bell,
-  Settings,
   LogOut,
   Menu,
   X,
@@ -20,6 +20,7 @@ import {
   ChevronRight,
   Award,
   WifiOff,
+  ClipboardList,
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
 
@@ -30,10 +31,9 @@ interface MenuItem {
 }
 
 export const AppLayout: React.FC = () => {
-  const { user, logout, etablissement, anneeCourante } = useAuth();
+  const { user, logout, etablissement, anneeCourante, hasPermission } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isOnline, setIsOnline] = useState(navigator.onLine);
-  const navigate = useNavigate();
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
@@ -48,50 +48,76 @@ export const AppLayout: React.FC = () => {
     };
   }, []);
 
-  // Menus personnalisés selon le rôle
+  // Menus dynamiques selon le rôle et les permissions RBAC
   const getNavItems = (): MenuItem[] => {
-    switch (user?.role) {
-      case 'admin':
-        return [
-          { label: 'Tableau de bord', path: '/admin', icon: <LayoutDashboard className="w-5 h-5" /> },
-          { label: 'Établissements', path: '/admin/etablissements', icon: <School className="w-5 h-5" /> },
-          { label: 'Utilisateurs', path: '/admin/utilisateurs', icon: <Shield className="w-5 h-5" /> },
-          { label: 'Configuration', path: '/admin/config', icon: <Settings className="w-5 h-5" /> },
-        ];
-      case 'directeur':
-        return [
-          { label: 'Vue d\'ensemble', path: '/directeur', icon: <LayoutDashboard className="w-5 h-5" /> },
-          { label: 'Élèves & Inscriptions', path: '/directeur/eleves', icon: <Users className="w-5 h-5" /> },
-          { label: 'Classes & Matières', path: '/directeur/classes', icon: <School className="w-5 h-5" /> },
-          { label: 'Académique & Notes', path: '/directeur/academique', icon: <GraduationCap className="w-5 h-5" /> },
-          { label: 'Assiduité', path: '/directeur/assiduite', icon: <CalendarCheck className="w-5 h-5" /> },
-          { label: 'Finances & Frais', path: '/directeur/finances', icon: <CreditCard className="w-5 h-5" /> },
-          { label: 'Bulletins', path: '/directeur/bulletins', icon: <FileText className="w-5 h-5" /> },
-          { label: 'Notifications', path: '/directeur/notifications', icon: <Bell className="w-5 h-5" /> },
-        ];
-      case 'enseignant':
-        return [
-          { label: 'Tableau de bord', path: '/enseignant', icon: <LayoutDashboard className="w-5 h-5" /> },
-          { label: 'Mes Classes', path: '/enseignant/classes', icon: <School className="w-5 h-5" /> },
-          { label: 'Évaluations', path: '/enseignant/evaluations', icon: <Award className="w-5 h-5" /> },
-          { label: 'Saisie des Notes', path: '/enseignant/notes', icon: <GraduationCap className="w-5 h-5" /> },
-          { label: 'Appel de Classe', path: '/enseignant/appel', icon: <CalendarCheck className="w-5 h-5" /> },
-          { label: 'Examens Blancs', path: '/enseignant/examens-blancs', icon: <FileText className="w-5 h-5" /> },
-        ];
-      case 'parent':
-        return [
-          { label: 'Mes Enfants', path: '/parent', icon: <LayoutDashboard className="w-5 h-5" /> },
-          { label: 'Bulletins', path: '/parent/bulletins', icon: <FileText className="w-5 h-5" /> },
-          { label: 'Absences & Retards', path: '/parent/assiduite', icon: <CalendarCheck className="w-5 h-5" /> },
-          { label: 'Finances & Frais', path: '/parent/finances', icon: <CreditCard className="w-5 h-5" /> },
-          { label: 'Notifications', path: '/parent/notifications', icon: <Bell className="w-5 h-5" /> },
-        ];
-      default:
-        return [];
+    if (!user) return [];
+
+    if (user.role === 'admin') {
+      return [
+        { label: 'Tableau de bord', path: '/admin', icon: <LayoutDashboard className="w-5 h-5" /> },
+        { label: 'Établissements', path: '/admin/etablissements', icon: <School className="w-5 h-5" /> },
+        { label: 'Directeurs & Équipes', path: '/admin/utilisateurs', icon: <Shield className="w-5 h-5" /> },
+      ];
     }
+
+    if (ROLES_ENCADREMENT.includes(user.role)) {
+      const items: MenuItem[] = [
+        { label: 'Vue d\'ensemble', path: '/directeur', icon: <LayoutDashboard className="w-5 h-5" /> },
+      ];
+      if (hasPermission('eleves.gerer')) {
+        items.push({ label: 'Élèves', path: '/directeur/eleves', icon: <Users className="w-5 h-5" /> });
+      }
+      if (hasPermission('inscriptions.gerer')) {
+        items.push({ label: 'Inscriptions', path: '/directeur/inscriptions', icon: <ClipboardList className="w-5 h-5" /> });
+      }
+      if (hasPermission('classes.gerer', 'pedagogie.gerer')) {
+        items.push({ label: 'Classes & Affectations', path: '/directeur/classes', icon: <School className="w-5 h-5" /> });
+      }
+      if (hasPermission('pedagogie.gerer')) {
+        items.push({ label: 'Bulletins', path: '/directeur/bulletins', icon: <FileText className="w-5 h-5" /> });
+      }
+      if (hasPermission('vie_scolaire.gerer', 'discipline.gerer')) {
+        items.push({ label: 'Vie scolaire & Discipline', path: '/directeur/assiduite', icon: <CalendarCheck className="w-5 h-5" /> });
+      }
+      if (hasPermission('finances.gerer')) {
+        items.push({ label: 'Finances & Frais', path: '/directeur/finances', icon: <CreditCard className="w-5 h-5" /> });
+      }
+      if (hasPermission('personnel.gerer')) {
+        items.push({ label: 'Équipe & Rôles', path: '/directeur/personnel', icon: <Shield className="w-5 h-5" /> });
+      }
+      if (hasPermission('parametres.gerer')) {
+        items.push({ label: 'Paramètres & Alertes', path: '/directeur/notifications', icon: <Bell className="w-5 h-5" /> });
+      }
+      return items;
+    }
+
+    if (user.role === 'enseignant') {
+      return [
+        { label: 'Tableau de bord', path: '/enseignant', icon: <LayoutDashboard className="w-5 h-5" /> },
+        { label: 'Mes Classes', path: '/enseignant/classes', icon: <School className="w-5 h-5" /> },
+        { label: 'Évaluations', path: '/enseignant/evaluations', icon: <Award className="w-5 h-5" /> },
+        { label: 'Saisie des Notes', path: '/enseignant/notes', icon: <GraduationCap className="w-5 h-5" /> },
+        { label: 'Appel de Classe', path: '/enseignant/appel', icon: <CalendarCheck className="w-5 h-5" /> },
+        { label: 'Examens Blancs', path: '/enseignant/examens-blancs', icon: <FileText className="w-5 h-5" /> },
+      ];
+    }
+
+    if (user.role === 'parent') {
+      return [
+        { label: 'Mes Enfants', path: '/parent', icon: <LayoutDashboard className="w-5 h-5" /> },
+        { label: 'Bulletins', path: '/parent/bulletins', icon: <FileText className="w-5 h-5" /> },
+        { label: 'Absences & Retards', path: '/parent/assiduite', icon: <CalendarCheck className="w-5 h-5" /> },
+        { label: 'Finances & Frais', path: '/parent/finances', icon: <CreditCard className="w-5 h-5" /> },
+        { label: 'Notifications', path: '/parent/notifications', icon: <Bell className="w-5 h-5" /> },
+      ];
+    }
+
+    return [];
   };
 
   const navItems = getNavItems();
+  const displayName = user?.name || (user?.prenoms ? `${user.prenoms} ${user.nom || ''}`.trim() : user?.nom || user?.email || '');
+  const roleLabel = user?.role_label || (user?.role ? ROLE_LABELS[user.role] : '');
 
   return (
     <div className="min-h-screen bg-slate-50 flex">
@@ -118,8 +144,8 @@ export const AppLayout: React.FC = () => {
             </div>
             <div>
               <span className="font-bold text-base tracking-tight text-slate-900">Scolaris</span>
-              <span className="block text-[10px] text-primary-700 font-medium uppercase tracking-wider -mt-1">
-                Portail {user?.role}
+              <span className="block text-[10px] text-primary-700 font-medium uppercase tracking-wider -mt-1 truncate max-w-[140px]">
+                {roleLabel}
               </span>
             </div>
           </div>
@@ -173,13 +199,11 @@ export const AppLayout: React.FC = () => {
         <div className="p-3 border-t border-slate-100 bg-slate-50/50">
           <div className="flex items-center gap-3 p-2 rounded-lg bg-white border border-slate-200/80 mb-2">
             <div className="w-8 h-8 rounded-full bg-primary-100 text-primary-800 flex items-center justify-center font-bold text-xs">
-              {user?.nom ? user.nom.charAt(0).toUpperCase() : <UserIcon className="w-4 h-4" />}
+              {displayName ? displayName.charAt(0).toUpperCase() : <UserIcon className="w-4 h-4" />}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-semibold text-slate-800 truncate">
-                {user?.nom} {user?.prenoms}
-              </p>
-              <p className="text-[10px] text-slate-500 truncate capitalize">{user?.role}</p>
+              <p className="text-xs font-semibold text-slate-800 truncate">{displayName}</p>
+              <p className="text-[10px] text-slate-500 truncate">{roleLabel}</p>
             </div>
           </div>
 
@@ -223,10 +247,8 @@ export const AppLayout: React.FC = () => {
 
           <div className="flex items-center gap-3">
             <div className="text-right">
-              <span className="text-xs font-semibold text-slate-800 block">
-                {user?.prenoms ? `${user.prenoms} ${user.nom}` : user?.nom}
-              </span>
-              <span className="text-[11px] text-slate-400 block capitalize">{user?.email}</span>
+              <span className="text-xs font-semibold text-slate-800 block">{displayName}</span>
+              <span className="text-[11px] text-slate-400 block">{user?.email}</span>
             </div>
           </div>
         </header>

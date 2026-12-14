@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\Permission;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\AnneeScolaire;
@@ -383,8 +384,8 @@ class DashboardDirecteurController extends Controller
             abort(401, 'Non authentifié.');
         }
 
-        if (! $user->hasRole(Role::ADMIN) && ! $user->hasRole(Role::DIRECTEUR)) {
-            abort(403, 'Accès réservé au directeur et à l\'administrateur.');
+        if (! $user->hasPermission(Permission::DASHBOARD_DIRECTEUR)) {
+            abort(403, 'Accès réservé à l\'équipe de direction et à l\'administrateur.');
         }
     }
 

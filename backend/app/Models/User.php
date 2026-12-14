@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\Permission;
 use App\Enums\Role;
+use App\Services\PermissionService;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -26,6 +28,7 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'permissions_custom',
         'actif',
         'notif_email',
         'notif_sms',
@@ -53,6 +56,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'role' => Role::class,
+            'permissions_custom' => 'array',
             'actif' => 'boolean',
             'notif_email' => 'boolean',
             'notif_sms' => 'boolean',
@@ -103,5 +107,23 @@ class User extends Authenticatable
     public function hasRole(Role ...$roles): bool
     {
         return in_array($this->role, $roles, true);
+    }
+
+    /**
+     * Retourne la liste des permissions effectives de l'utilisateur.
+     *
+     * @return list<string>
+     */
+    public function effectivePermissions(): array
+    {
+        return app(PermissionService::class)->permissionsEffectives($this);
+    }
+
+    /**
+     * Vérifie si l'utilisateur possède au moins une des permissions demandées.
+     */
+    public function hasPermission(Permission|string ...$permissions): bool
+    {
+        return app(PermissionService::class)->possedePermission($this, ...$permissions);
     }
 }

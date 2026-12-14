@@ -42,6 +42,8 @@ describe('Tests E2E RBAC et Périmètres d\'accès', () => {
       : null,
     token: role ? 'fake-token' : null,
     role: role || null,
+    permissions: [],
+    hasPermission: vi.fn(() => true),
     etablissement: { id: 1, nom: 'Collège Pilote' } as any,
     anneeCourante: { id: 1, libelle: '2026-2027', est_courante: true } as any,
     isAuthenticated: Boolean(role),

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\Permission;
 use App\Enums\Role;
 use App\Enums\TypeDocument;
 use App\Http\Controllers\Controller;
@@ -104,7 +105,7 @@ class DocumentController extends Controller
             abort(401, 'Non authentifié.');
         }
 
-        if ($user->hasRole(Role::ADMIN) || $user->hasRole(Role::DIRECTEUR)) {
+        if ($user->hasPermission(Permission::DOCUMENTS_GERER)) {
             return;
         }
 

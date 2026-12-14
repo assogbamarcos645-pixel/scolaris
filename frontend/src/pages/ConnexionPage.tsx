@@ -48,21 +48,14 @@ export const ConnexionPage: React.FC = () => {
       if (from && from !== '/connexion') {
         navigate(from, { replace: true });
       } else {
-        switch (user.role) {
-          case 'admin':
-            navigate('/admin', { replace: true });
-            break;
-          case 'directeur':
-            navigate('/directeur', { replace: true });
-            break;
-          case 'enseignant':
-            navigate('/enseignant', { replace: true });
-            break;
-          case 'parent':
-            navigate('/parent', { replace: true });
-            break;
-          default:
-            navigate('/', { replace: true });
+        if (user.role === 'admin') {
+          navigate('/admin', { replace: true });
+        } else if (user.role === 'enseignant') {
+          navigate('/enseignant', { replace: true });
+        } else if (user.role === 'parent') {
+          navigate('/parent', { replace: true });
+        } else {
+          navigate('/directeur', { replace: true });
         }
       }
     } catch (err: any) {

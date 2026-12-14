@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 set -e
 
-echo "==> Demarrage de l'entrypoint Scolaris..."
+echo "==> Demarrage de l'entrypoint Scolaris (Nginx + PHP-FPM)..."
 
 # Verification de la presence de la cle d'application APP_KEY
 if [ -z "$APP_KEY" ]; then
@@ -13,6 +13,10 @@ fi
 PORT="${PORT:-8000}"
 echo "==> Port detecte : $PORT"
 
+# Generation de la configuration Nginx sur le port dynamique
+mkdir -p /etc/nginx/http.d /run/nginx
+sed "s/__PORT__/${PORT}/g" /var/www/html/docker/nginx.conf.template > /etc/nginx/http.d/default.conf
+
 # Migrations automatiques en production (non-bloquant)
 if [ -n "$DB_HOST" ] || [ -n "$DB_URL" ]; then
     echo "==> Execution des migrations (force)..."
@@ -20,19 +24,23 @@ if [ -n "$DB_HOST" ] || [ -n "$DB_URL" ]; then
 fi
 
 # Donnees de demonstration (idempotent) si SEED_DEMO=true
-# Le Shell Render n'est pas disponible en offre gratuite : le seeder est donc lance au demarrage.
 if [ "$SEED_DEMO" = "true" ]; then
     echo "==> Chargement des donnees de demonstration (DemoSeeder)..."
     php artisan db:seed --class=DemoSeeder --force --no-interaction || echo "AVERTISSEMENT: DemoSeeder en echec, voir les logs ci-dessus."
 fi
 
-# Mise en cache de la configuration et des routes
+# Mise en cache de la configuration, des routes et des vues
 echo "==> Optimisation des caches Laravel..."
 php artisan config:cache || true
 php artisan route:cache || true
 php artisan view:cache || true
 
-echo "==> Lancement du serveur Web Scolaris sur 0.0.0.0:$PORT..."
+# Permissions pour les workers PHP-FPM (www-data)
+chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
+chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache
 
-# Demarrage avec php artisan serve
-exec php artisan serve --host=0.0.0.0 --port="$PORT"
+echo "==> Lancement de PHP-FPM..."
+php-fpm -D
+
+echo "==> Lancement de Nginx sur 0.0.0.0:$PORT..."
+exec nginx -g "daemon off;"
