@@ -33,6 +33,7 @@ export const ClassesPage: React.FC = () => {
 
   const [enseignantId, setEnseignantId] = useState<number | ''>('');
   const [matiereId, setMatiereId] = useState<number | ''>('');
+  const [coeffOptionnel, setCoeffOptionnel] = useState<number>(1);
   const [isPP, setIsPP] = useState<boolean>(false);
   const [isApplyingGrille, setIsApplyingGrille] = useState<boolean>(false);
 
@@ -89,6 +90,20 @@ export const ClassesPage: React.FC = () => {
   const matieres = matieresData || [];
   const affectations = affectationsData || [];
 
+  // Matières au programme du (niveau, série) de la classe sélectionnée
+  const niveauSelectionne = niveaux.find((n: any) => Number(n.id) === Number(selectedClasse?.niveau_id));
+  const rawMatieresNiveau: any[] = Array.isArray(niveauSelectionne?.matieres) ? niveauSelectionne.matieres : [];
+  const matieresSerieSpecifiques = selectedClasse?.serie
+    ? rawMatieresNiveau.filter((m: any) => m.pivot?.serie === selectedClasse.serie)
+    : [];
+  const matieresAuProgramme: any[] =
+    matieresSerieSpecifiques.length > 0
+      ? matieresSerieSpecifiques
+      : rawMatieresNiveau.filter((m: any) => !m.pivot?.serie);
+  const idsAuProgramme = new Set(matieresAuProgramme.map((m: any) => Number(m.id)));
+  const autresMatieresCatalogue = matieres.filter((m: any) => !idsAuProgramme.has(Number(m.id)));
+  const estMatiereHorsProgramme = Boolean(matiereId) && !idsAuProgramme.has(Number(matiereId));
+
   const handleCreateAffectation = async () => {
     if (!selectedClasse || !enseignantId || !matiereId) {
       toastError('Veuillez sélectionner un enseignant et une matière.');
@@ -101,14 +116,18 @@ export const ClassesPage: React.FC = () => {
         enseignant_id: Number(enseignantId),
         matiere_id: Number(matiereId),
         est_professeur_principal: isPP,
+        ajouter_au_programme: estMatiereHorsProgramme,
+        coefficient: estMatiereHorsProgramme ? Number(coeffOptionnel || 1) : undefined,
       });
       success('Affectation enregistrée.');
       setIsAffectationModalOpen(false);
       setEnseignantId('');
       setMatiereId('');
+      setCoeffOptionnel(1);
       setIsPP(false);
       refetchAffectations();
       queryClient.invalidateQueries({ queryKey: ['classes'] });
+      queryClient.invalidateQueries({ queryKey: ['niveaux'] });
     } catch (err: any) {
       toastError(err.message || 'Erreur lors de l\'affectation.');
     }
@@ -374,13 +393,47 @@ export const ClassesPage: React.FC = () => {
               className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
             >
               <option value="">Sélectionner une matière...</option>
-              {matieres.map((mat: any) => (
-                <option key={mat.id} value={mat.id}>
-                  {mat.libelle}{mat.code ? ` (${mat.code})` : ''}{mat.coefficient ? ` — Coeff. ${mat.coefficient}` : ''}
-                </option>
-              ))}
+              {matieresAuProgramme.length > 0 && (
+                <optgroup label={`Au programme (${selectedClasse?.niveau?.libelle || ''}${selectedClasse?.serie ? ` Série ${selectedClasse.serie}` : ''})`}>
+                  {matieresAuProgramme.map((mat: any) => (
+                    <option key={`prog-${mat.id}`} value={mat.id}>
+                      {mat.libelle}{mat.code ? ` (${mat.code})` : ''}{mat.pivot?.coefficient ? ` — Coeff. ${mat.pivot.coefficient}` : ''}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {autresMatieresCatalogue.length > 0 && (
+                <optgroup label="Autres matières du catalogue (ajout automatique au programme)">
+                  {autresMatieresCatalogue.map((mat: any) => (
+                    <option key={`cat-${mat.id}`} value={mat.id}>
+                      {mat.libelle}{mat.code ? ` (${mat.code})` : ''}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
             </select>
           </div>
+
+          {estMatiereHorsProgramme && (
+            <div className="p-3 rounded-xl bg-[#fff6e5] border border-[#EE9B29]/50 space-y-2">
+              <p className="text-[11px] font-medium text-[#9c6006]">
+                Cette matière sera automatiquement ajoutée au programme de {selectedClasse?.niveau?.libelle || 'ce niveau'}
+                {selectedClasse?.serie ? ` (Série ${selectedClasse.serie})` : ''}.
+              </p>
+              <div className="flex items-center gap-2">
+                <label className="text-xs font-semibold text-slate-700">Coefficient :</label>
+                <input
+                  type="number"
+                  min={0.5}
+                  max={20}
+                  step={0.5}
+                  value={coeffOptionnel}
+                  onChange={(e) => setCoeffOptionnel(Number(e.target.value) || 1)}
+                  className="w-20 px-2.5 py-1 text-xs bg-white border border-slate-300 rounded-lg"
+                />
+              </div>
+            </div>
+          )}
 
           <div className="flex items-center gap-2 pt-1">
             <input

@@ -269,7 +269,7 @@ export const directeurService = {
   },
 
   getMatieres: async () => {
-    const res = await api.get('/matieres');
+    const res = await api.get('/matieres', { params: { per_page: 100 } });
     return res.data.data || res.data;
   },
 
@@ -284,12 +284,16 @@ export const directeurService = {
     classe_id: number;
     matiere_id: number;
     est_professeur_principal?: boolean;
+    ajouter_au_programme?: boolean;
+    coefficient?: number;
   }) => {
     const res = await api.post('/affectations', {
       annee_scolaire_id: data.annee_scolaire_id,
       enseignant_id: data.enseignant_id,
       classe_id: data.classe_id,
       matiere_id: data.matiere_id,
+      ajouter_au_programme: data.ajouter_au_programme ?? false,
+      coefficient: data.coefficient,
     });
     if (data.est_professeur_principal) {
       await api.put(`/classes/${data.classe_id}/professeur-principal`, {

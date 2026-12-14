@@ -3,11 +3,17 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Models\AnneeScolaire;
+use App\Models\Classe;
 use App\Models\Eleve;
+use App\Models\Enseignant;
 use App\Models\Etablissement;
+use App\Models\Matiere;
+use App\Models\Niveau;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
@@ -82,5 +88,88 @@ class ChantiersFinalisationTest extends TestCase
         $this->deleteJson("/api/eleves/{$eleve->id}/photo")->assertOk();
         $this->assertNull($eleve->fresh()->photo_data);
         $this->assertNull($eleve->fresh()->photoDataUri());
+    }
+
+    public function test_affectation_peut_ajouter_une_matiere_hors_programme_au_programme_de_la_classe(): void
+    {
+        $etab = Etablissement::create([
+            'nom' => 'CEG Gbégamey',
+            'type' => 'ceg',
+            'code' => 'CEG-GBEG-AFF',
+            'actif' => true,
+        ]);
+        $directeur = User::factory()->create([
+            'etablissement_id' => $etab->id,
+            'role' => Role::DIRECTEUR,
+        ]);
+        $annee = AnneeScolaire::create([
+            'etablissement_id' => $etab->id,
+            'libelle' => '2025-2026',
+            'regime' => 'semestriel',
+            'date_debut' => '2025-09-15',
+            'date_fin' => '2026-07-15',
+            'est_courante' => true,
+        ]);
+        $niveau = Niveau::create([
+            'etablissement_id' => $etab->id,
+            'libelle' => '2nde',
+            'cycle' => 'second_cycle',
+            'ordre' => 5,
+        ]);
+        $classe = Classe::create([
+            'etablissement_id' => $etab->id,
+            'niveau_id' => $niveau->id,
+            'annee_scolaire_id' => $annee->id,
+            'libelle' => '2nde C1',
+            'serie' => 'C',
+            'effectif_max' => 45,
+        ]);
+        $matiere = Matiere::create([
+            'etablissement_id' => $etab->id,
+            'libelle' => 'Éducation Musicale',
+            'code' => 'MUS',
+            'categorie' => 'arts',
+        ]);
+        $userProf = User::factory()->create([
+            'etablissement_id' => $etab->id,
+            'role' => Role::ENSEIGNANT,
+        ]);
+        $enseignant = Enseignant::create([
+            'etablissement_id' => $etab->id,
+            'user_id' => $userProf->id,
+            'nom' => 'HOUNKPATIN',
+            'prenoms' => 'Alain',
+            'sexe' => 'M',
+            'specialite' => 'Musique',
+        ]);
+
+        Sanctum::actingAs($directeur);
+
+        // Sans ajouter_au_programme -> 422
+        $this->postJson('/api/affectations', [
+            'enseignant_id' => $enseignant->id,
+            'classe_id' => $classe->id,
+            'matiere_id' => $matiere->id,
+            'annee_scolaire_id' => $annee->id,
+        ])->assertStatus(422);
+
+        // Avec ajouter_au_programme = true -> 201 et liaison créée dans matiere_niveau
+        $this->postJson('/api/affectations', [
+            'enseignant_id' => $enseignant->id,
+            'classe_id' => $classe->id,
+            'matiere_id' => $matiere->id,
+            'annee_scolaire_id' => $annee->id,
+            'ajouter_au_programme' => true,
+            'coefficient' => 2,
+        ])->assertCreated();
+
+        $this->assertTrue(
+            DB::table('matiere_niveau')
+                ->where('niveau_id', $niveau->id)
+                ->where('matiere_id', $matiere->id)
+                ->where('serie', 'C')
+                ->where('coefficient', 2)
+                ->exists()
+        );
     }
 }

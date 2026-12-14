@@ -37,6 +37,8 @@ class StoreAffectationRequest extends FormRequest
             'enseignant_id' => ['required', 'integer'],
             'classe_id' => ['required', 'integer'],
             'matiere_id' => ['required', 'integer'],
+            'ajouter_au_programme' => ['sometimes', 'boolean'],
+            'coefficient' => ['sometimes', 'numeric', 'min:0.5', 'max:20'],
         ];
     }
 
@@ -127,19 +129,32 @@ class StoreAffectationRequest extends FormRequest
                 return;
             }
 
-            // b) Matière au programme du niveau de la classe
-            $auProgramme = DB::table('matiere_niveau')
-                ->where('niveau_id', $classe->niveau_id)
-                ->where('matiere_id', $matiere->id)
-                ->exists();
+            // b) Matière au programme du niveau (et série) de la classe, sauf si ajout explicite au programme
+            if (! $this->boolean('ajouter_au_programme')) {
+                $auProgramme = DB::table('matiere_niveau')
+                    ->where('niveau_id', $classe->niveau_id)
+                    ->where('matiere_id', $matiere->id)
+                    ->when(! empty($classe->serie), function ($q) use ($classe) {
+                        $hasSerieRows = DB::table('matiere_niveau')
+                            ->where('niveau_id', $classe->niveau_id)
+                            ->where('serie', $classe->serie)
+                            ->exists();
+                        if ($hasSerieRows) {
+                            $q->where('serie', $classe->serie);
+                        } else {
+                            $q->whereNull('serie');
+                        }
+                    })
+                    ->exists();
 
-            if (! $auProgramme) {
-                $validator->errors()->add(
-                    'matiere_id',
-                    'Cette matière n\'est pas au programme du niveau de la classe sélectionnée.'
-                );
+                if (! $auProgramme) {
+                    $validator->errors()->add(
+                        'matiere_id',
+                        'Cette matière n\'est pas au programme du niveau de la classe sélectionnée.'
+                    );
 
-                return;
+                    return;
+                }
             }
 
             // c) Unicité (année, classe, matière)
