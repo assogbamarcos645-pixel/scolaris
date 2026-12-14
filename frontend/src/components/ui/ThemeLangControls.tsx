@@ -22,7 +22,7 @@ export const ThemeLangControls: React.FC = () => {
       <button
         type="button"
         onClick={cycleLang}
-        title={`Langue : ${langBadge} (cliquer pour basculer Auto / FR / EN)`}
+        title={`Langue : ${langBadge} (cliquer pour basculer Auto / FR / EN / FON)`}
         aria-label="Changer la langue"
         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#e5d8d0] bg-white hover:bg-[#faf6f3] text-[11px] font-bold text-[#2329A8] transition-colors"
       >
