@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { Menu, X, ArrowUpRight, Phone, Mail, MapPin } from 'lucide-react';
 import { ScolarisLogo } from '../ui/ScolarisLogo';
+import { ThemeLangControls } from '../ui/ThemeLangControls';
 import { useAuth } from '../../context/AuthContext';
 import { cn } from '../../utils/cn';
 
@@ -51,6 +52,7 @@ export const PublicLayout: React.FC = () => {
           </div>
 
           <div className="hidden lg:flex items-center gap-3">
+            <ThemeLangControls />
             {isAuthenticated ? (
               <Link
                 to="/espace"
@@ -77,14 +79,17 @@ export const PublicLayout: React.FC = () => {
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setMenuOpen((prev) => !prev)}
-            className="lg:hidden p-2 rounded-lg text-[#181b2e] hover:bg-[#faf6f3]"
-            aria-label="Ouvrir le menu"
-          >
-            {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
+          <div className="lg:hidden flex items-center gap-2">
+            <ThemeLangControls />
+            <button
+              type="button"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              className="p-2 rounded-lg text-[#181b2e] hover:bg-[#faf6f3]"
+              aria-label="Ouvrir le menu"
+            >
+              {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+          </div>
         </div>
 
         {/* Menu Mobile */}

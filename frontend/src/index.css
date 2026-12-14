@@ -80,3 +80,119 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ==========================================================================
+   DARK MODE AUTOMATIQUE SCOLARIS (palette bleu nuit + accents #FF6624 / #EE9B29)
+   ========================================================================== */
+html.dark {
+  --scolaris-canvas: #0b0e20;
+  --scolaris-surface: #121733;
+  --scolaris-border: #252d5c;
+  --scolaris-border-soft: #1d244b;
+  --scolaris-text: #eef1fb;
+  --scolaris-muted: #9aa3c7;
+}
+
+html.dark body {
+  background-color: #0b0e20;
+  color: #eef1fb;
+}
+
+/* Surfaces claires -> surfaces sombres cohérentes */
+html.dark .bg-white,
+html.dark .bg-white\/95,
+html.dark .bg-white\/90 {
+  background-color: #121733 !important;
+}
+
+html.dark .bg-\[\#faf6f3\],
+html.dark .bg-\[\#faf6f3\]\/50,
+html.dark .bg-\[\#faf6f3\]\/60,
+html.dark .bg-\[\#faf6f3\]\/70,
+html.dark .bg-\[\#f7f2ee\],
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/70 {
+  background-color: #0b0e20 !important;
+}
+
+html.dark .bg-\[\#F2E7E1\],
+html.dark .bg-\[\#F2E7E1\]\/70,
+html.dark .bg-\[\#F2E7E1\]\/80,
+html.dark .bg-\[\#eef2ff\],
+html.dark .bg-\[\#f4f6ff\] {
+  background-color: #1a2147 !important;
+}
+
+html.dark .bg-\[\#fff1eb\],
+html.dark .bg-\[\#fff5f0\],
+html.dark .bg-\[\#fff6f2\] {
+  background-color: #2a1814 !important;
+}
+
+/* Bordures et séparateurs */
+html.dark .border-\[\#ece3dd\],
+html.dark .border-\[\#e5d8d0\],
+html.dark .border-\[\#e5d4cb\],
+html.dark .border-\[\#ded2ca\],
+html.dark .border-\[\#d6c8bf\],
+html.dark .border-\[\#F2E7E1\],
+html.dark .border-\[\#c7d2fe\],
+html.dark .border-\[\#dbe3ff\],
+html.dark .border-slate-200,
+html.dark .border-slate-200\/80,
+html.dark .border-slate-300 {
+  border-color: #252d5c !important;
+}
+
+html.dark .divide-\[\#ece3dd\] > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-\[\#F2E7E1\] > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-\[\#f2e7e1\] > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #1e254d !important;
+}
+
+/* Textes sombres -> textes clairs lisibles */
+html.dark .text-\[\#181b2e\],
+html.dark .text-slate-900,
+html.dark .text-slate-800 {
+  color: #eef1fb !important;
+}
+
+html.dark .text-\[\#2329A8\] {
+  color: #8aa4ff !important;
+}
+
+html.dark .text-\[\#4e546d\],
+html.dark .text-\[\#5a607a\],
+html.dark .text-\[\#7c746e\],
+html.dark .text-slate-600,
+html.dark .text-slate-500 {
+  color: #a4add1 !important;
+}
+
+html.dark .text-\[\#848aa3\],
+html.dark .text-slate-400 {
+  color: #7c85ab !important;
+}
+
+/* Champs de saisie */
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: #0e132b !important;
+  color: #eef1fb !important;
+  border-color: #2c366e !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #6e78a3 !important;
+}
+
+/* Survols */
+html.dark .hover\:bg-\[\#faf6f3\]:hover,
+html.dark .hover\:bg-\[\#faf6f3\]\/70:hover,
+html.dark .hover\:bg-\[\#eef2ff\]:hover,
+html.dark .hover\:bg-slate-50:hover {
+  background-color: #1a2147 !important;
+}

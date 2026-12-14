@@ -3,6 +3,7 @@ import { Outlet, NavLink } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { ROLE_LABELS, ROLES_ENCADREMENT } from '../../types';
 import { ScolarisLogo } from '../ui/ScolarisLogo';
+import { ThemeLangControls } from '../ui/ThemeLangControls';
 import {
   LayoutDashboard,
   Users,
@@ -293,7 +294,8 @@ export const AppLayout: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="text-right">
+            <ThemeLangControls />
+            <div className="text-right hidden sm:block">
               <span className="text-xs font-semibold text-[#181b2e] block">{displayName}</span>
               <span className="text-[11px] text-[#5a607a] block">{user?.email}</span>
             </div>
