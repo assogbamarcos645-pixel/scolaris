@@ -1,0 +1,16 @@
+name: Keep Render API Alive
+
+on:
+  schedule:
+    # Ping toutes les 10 minutes pour eviter la mise en veille Render Free (15 min)
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Scolaris API /api/health
+        run: |
+          curl -fsS --max-time 60 https://scolaris-5iox.onrender.com/api/health
+          echo ""
