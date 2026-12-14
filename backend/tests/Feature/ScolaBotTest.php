@@ -188,6 +188,24 @@ class ScolaBotTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('message_assistant.intention', 'direction_effectifs_niveau')
             ->assertJsonFragment(['valeur' => '1']);
+
+        $this->postJson('/api/scolabot/messages', [
+            'message' => 'Quelles sont les moyennes générales par classe ?',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('message_assistant.intention', 'direction_academique');
+
+        $this->postJson('/api/scolabot/messages', [
+            'message' => 'Donne-moi le taux d\'absence et les élèves au-dessus du seuil.',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('message_assistant.intention', 'direction_assiduite');
+
+        $this->postJson('/api/scolabot/messages', [
+            'message' => 'Combien d\'élèves sont inscrits par niveau ?',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('message_assistant.intention', 'direction_effectifs');
     }
 
     public function test_isolation_stricte_des_conversations_entre_utilisateurs(): void

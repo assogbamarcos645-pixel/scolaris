@@ -744,13 +744,14 @@ class ScolaBotService
             $attendu = (int) ($fin['total_attendu'] ?? 0);
             $encaisse = (int) ($fin['total_encaisse'] ?? 0);
             $reste = (int) ($fin['reste_a_recouvrer'] ?? 0);
-            $taux = $fin['taux_recouvrement'] !== null ? number_format((float) $fin['taux_recouvrement'], 2, ',', ' ').' %' : '-';
-            $nbImpayes = (int) ($fin['nombre_eleves_impayes'] ?? 0);
+            $tauxVal = $fin['taux_recouvrement'] ?? null;
+            $taux = $tauxVal !== null ? number_format((float) $tauxVal, 2, ',', ' ').' %' : '-';
+            $nbImpayes = (int) ($fin['eleves_en_impaye_count'] ?? $fin['nombre_eleves_impayes'] ?? 0);
 
             $lignes = [];
             foreach (array_slice($fin['par_classe'] ?? [], 0, 10) as $c) {
                 $lignes[] = [
-                    (string) ($c['classe'] ?? $c['classe_libelle'] ?? '-'),
+                    (string) ($c['libelle'] ?? $c['classe'] ?? $c['classe_libelle'] ?? '-'),
                     $this->formatFCFA((int) ($c['total_attendu'] ?? 0)),
                     $this->formatFCFA((int) ($c['total_encaisse'] ?? 0)),
                     $this->formatFCFA((int) ($c['reste_a_recouvrer'] ?? 0)),
@@ -778,17 +779,19 @@ class ScolaBotService
         // B. Assiduité / absences
         if (preg_match('/\b(absence|absences|absent|absenteisme|assiduite|seuil|discipline|retard)\b/', $q)) {
             $ass = $this->dashboardService->assiduite($etabId);
-            $taux = $ass['taux_absenteisme'] !== null ? number_format((float) $ass['taux_absenteisme'], 2, ',', ' ').' %' : '0 %';
+            $tauxVal = $ass['taux_absenteisme'] ?? null;
+            $taux = $tauxVal !== null ? number_format((float) $tauxVal, 2, ',', ' ').' %' : '0 %';
             $total = (int) ($ass['total_absences'] ?? 0);
-            $nj = (int) ($ass['absences_non_justifiees'] ?? 0);
-            $seuilCount = (int) ($ass['eleves_au_dessus_seuil'] ?? 0);
+            $nj = (int) ($ass['total_absences_non_justifiees'] ?? $ass['absences_non_justifiees'] ?? 0);
+            $seuilCount = (int) ($ass['eleves_seuil_franchi_count'] ?? $ass['eleves_au_dessus_seuil'] ?? 0);
 
             $lignes = [];
-            foreach (array_slice($ass['top_absents'] ?? [], 0, 8) as $el) {
+            $topAbsents = $ass['top_10_eleves_absents'] ?? $ass['top_absents'] ?? [];
+            foreach (array_slice($topAbsents, 0, 8) as $el) {
                 $lignes[] = [
                     (string) ($el['eleve'] ?? trim(($el['prenoms'] ?? '').' '.($el['nom'] ?? ''))),
                     (string) ($el['classe'] ?? '-'),
-                    (string) ($el['absences_non_justifiees'] ?? $el['total'] ?? 0),
+                    (string) ($el['cumul_non_justifie'] ?? $el['absences_non_justifiees'] ?? $el['total'] ?? 0),
                 ];
             }
 
@@ -816,16 +819,33 @@ class ScolaBotService
             $parClasse = $acad['par_classe'] ?? [];
             $lignes = [];
             foreach (array_slice($parClasse, 0, 10) as $c) {
-                $moy = $c['moyenne'] !== null ? number_format((float) $c['moyenne'], 2, ',', ' ').'/20' : '-';
-                $taux = $c['taux_reussite'] !== null ? number_format((float) $c['taux_reussite'], 1, ',', ' ').' %' : '-';
-                $lignes[] = [(string) ($c['classe'] ?? '-'), $moy, $taux];
+                $moyVal = $c['moyenne_generale'] ?? $c['moyenne'] ?? null;
+                $tauxVal = $c['taux_reussite'] ?? null;
+                $moy = $moyVal !== null ? number_format((float) $moyVal, 2, ',', ' ').'/20' : '-';
+                $taux = $tauxVal !== null ? number_format((float) $tauxVal, 1, ',', ' ').' %' : '-';
+                $lignes[] = [(string) ($c['libelle'] ?? $c['classe'] ?? '-'), $moy, $taux];
             }
+
+            $moyGlobal = $acad['moyenne_generale_etablissement'] ?? null;
+            $tauxGlobal = $acad['taux_reussite_global'] ?? null;
 
             return [
                 'intention' => 'direction_academique',
                 'contenu' => 'Voici les performances académiques par classe (calculées hors examens blancs selon les coefficients officiels MESTFP 2024) :',
                 'donnees' => [
                     'source' => 'DashboardService - Académique',
+                    'kpis' => [
+                        [
+                            'label' => 'Moyenne établissement',
+                            'valeur' => $moyGlobal !== null ? number_format((float) $moyGlobal, 2, ',', ' ').'/20' : '-',
+                            'tonalite' => 'info',
+                        ],
+                        [
+                            'label' => 'Taux de réussite global',
+                            'valeur' => $tauxGlobal !== null ? number_format((float) $tauxGlobal, 1, ',', ' ').' %' : '-',
+                            'tonalite' => 'succes',
+                        ],
+                    ],
                     'tableau' => $lignes !== [] ? [
                         'colonnes' => ['Classe', 'Moyenne générale', 'Taux de réussite'],
                         'lignes' => $lignes,
@@ -836,7 +856,7 @@ class ScolaBotService
 
         // D. Effectifs (y compris filtrage par niveau : "Combien d'élèves sont inscrits en 3ème ?")
         $eff = $this->dashboardService->effectifs($etabId);
-        $totalInscrits = (int) ($eff['total_inscrits'] ?? 0);
+        $totalInscrits = (int) ($eff['total_actifs'] ?? $eff['total_inscrits'] ?? 0);
         $parNiveau = $eff['par_niveau'] ?? [];
 
         // Vérifier si un niveau précis est mentionné (6eme, 5eme, 4eme, 3eme, 2nde, 1ere, terminale)
