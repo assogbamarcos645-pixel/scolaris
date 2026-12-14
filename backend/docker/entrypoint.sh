@@ -14,7 +14,7 @@ PORT="${PORT:-8000}"
 echo "==> Port detecte : $PORT"
 
 # Migrations automatiques en production (non-bloquant)
-if [ -n "$DB_HOST" ]; then
+if [ -n "$DB_HOST" ] || [ -n "$DB_URL" ]; then
     echo "==> Execution des migrations (force)..."
     php artisan migrate --force --no-interaction || echo "Avertissement lors des migrations."
 fi
