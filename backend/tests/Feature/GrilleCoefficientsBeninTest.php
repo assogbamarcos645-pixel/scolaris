@@ -34,6 +34,12 @@ class GrilleCoefficientsBeninTest extends TestCase
         $service = app(GrilleCoefficientsBeninService::class);
         $grille = $service->grilleOfficielle();
 
+        $this->assertGreaterThanOrEqual(50, count($service->catalogueMatieres()));
+        $this->assertArrayHasKey('ECM', $service->catalogueMatieres());
+        $this->assertArrayHasKey('LANG-NAT', $service->catalogueMatieres());
+        $this->assertArrayHasKey('AGRO', $service->catalogueMatieres());
+        $this->assertArrayHasKey('HOT-REST', $service->catalogueMatieres());
+
         // 6ème et 5ème : toutes les disciplines ont coefficient 1
         foreach (['6ème', '5ème'] as $niv) {
             foreach ($grille[$niv][''] as $coeff) {

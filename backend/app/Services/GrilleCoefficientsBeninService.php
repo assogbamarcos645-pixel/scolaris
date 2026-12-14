@@ -52,7 +52,8 @@ class GrilleCoefficientsBeninService
     }
 
     /**
-     * Catalogue officiel des matières (code => libellé) — ESG + Lycées Techniques.
+     * Catalogue exhaustif des matières dispensées sur l'ensemble du territoire béninois
+     * (Collèges, Lycées Généraux, Lycées Techniques Industriels, Tertiaires, Agricoles et Professionnels).
      * En 4ème et 3ème, le Français est scindé en deux composantes officielles :
      * « Français — Lecture » (coeff 2) et « Français — Communication écrite » (coeff 2).
      *
@@ -61,40 +62,67 @@ class GrilleCoefficientsBeninService
     public function catalogueMatieres(): array
     {
         return [
-            // Enseignement général & tronc commun
+            // 1. Lettres, Langues & Sciences Humaines
             'FR' => 'Français',
             'FR-LEC' => 'Français — Lecture',
             'FR-CE' => 'Français — Communication écrite',
             'ANG' => 'Anglais',
+            'ESP' => 'Espagnol',
+            'ALL' => 'Allemand',
             'LV1' => 'Langue Vivante 1 (LV1)',
             'LV2' => 'Langue Vivante 2 (LV2)',
             'LV2-EA' => 'Espagnol / Allemand',
+            'ARABE' => 'Arabe',
+            'CHIN' => 'Chinois (Mandarin)',
+            'LANG-NAT' => 'Langues Nationales (Fon, Yoruba, Bariba, Dendi, Goun, Adja)',
             'HG' => 'Histoire-Géographie',
             'PHILO' => 'Philosophie',
-            'ECO' => 'Économie',
-            'MATH' => 'Mathématiques',
-            'PCT' => 'PCT',
-            'SVT' => 'SVT',
-            'TECH' => 'Technologie / Économie familiale',
-            'EPS' => 'EPS',
+            'ECM' => 'Éducation Civique et Morale',
+            'COND' => 'Conduite',
 
-            // Spécialités Lycées Techniques Industriels (E, F1, F2, F3, F4, EA)
+            // 2. Sciences, Mathématiques, Numérique, Arts & Sport
+            'MATH' => 'Mathématiques',
+            'PCT' => 'Physique, Chimie et Technologie (PCT)',
+            'SVT' => 'Sciences de la Vie et de la Terre (SVT)',
+            'INFO' => 'Informatique / TIC',
+            'TECH' => 'Technologie / Économie Familiale et Sociale (EFS)',
+            'EPS' => 'Éducation Physique et Sportive (EPS)',
+            'MUS' => 'Éducation Musicale',
+            'ART' => 'Arts Plastiques & Dessin',
+
+            // 3. Économie, Gestion, Droit & Séries Tertiaires (B, G1, G2, G3)
+            'ECO' => 'Économie',
+            'ECO-GEN' => 'Économie Générale',
+            'ECO-ENT' => 'Économie d\'Entreprise & Organisation',
+            'COMPTA' => 'Comptabilité Générale & Analytique',
+            'GEST-FIN' => 'Gestion Financière & Fiscalité',
+            'DROIT' => 'Droit & Législation',
+            'TECH-ADM' => 'Techniques Administratives & Bureautique',
+            'SECR' => 'Secrétariat & Communication Professionnelle',
+            'TECH-COM' => 'Techniques Commerciales & Marketing',
+            'MATH-APP' => 'Mathématiques Appliquées / Financières & Statistiques',
+
+            // 4. Lycées Techniques Industriels (E, F1, F2, F3, F4, EA)
             'CONST-MEC' => 'Construction Mécanique & Dessin Technique',
             'TECH-FAB' => 'Technologie & Fabrication Mécanique',
+            'MECA-AUTO' => 'Mécanique Automobile & Motorisation',
             'ELEC-N' => 'Électronique & Systèmes Numériques',
             'ELEC-T' => 'Électrotechnique & Schémas Électriques',
-            'GC-BTP' => 'Génie Civil, Dessin & Calcul de Structures',
+            'ENERG-REN' => 'Énergies Renouvelables, Froid & Climatisation',
+            'GC-BTP' => 'Génie Civil, Dessin & Calcul de Structures (BTP)',
+            'TOPO' => 'Topographie & Métrologie',
+            'MENUIS' => 'Menuiserie, Bois & Ébénisterie',
             'HYD-EA' => 'Hydraulique, Eau & Assainissement',
-            'TP-SPEC' => 'Travaux Pratiques de Spécialité',
+            'TP-SPEC' => 'Travaux Pratiques de Spécialité & Atelier',
 
-            // Spécialités Lycées Techniques Tertiaires (G1, G2, G3)
-            'COMPTA' => 'Comptabilité & Gestion Financière',
-            'DROIT' => 'Droit & Législation',
-            'ECO-ENT' => 'Économie d\'Entreprise & Organisation',
-            'TECH-ADM' => 'Techniques Administratives & Bureautique',
-            'TECH-COM' => 'Techniques Commerciales & Marketing',
-            'MATH-APP' => 'Mathématiques Appliquées / Financières',
-            'INFO' => 'Informatique Appliquée',
+            // 5. Lycées Techniques Agricoles (LTA) & Métiers de Services
+            'AGRO' => 'Agronomie & Production Végétale',
+            'ZOOTECH' => 'Zootechnie & Production Animale',
+            'HALIEUT' => 'Pêche & Aquaculture (Halieutique)',
+            'FOREST' => 'Foresterie & Gestion de l\'Environnement',
+            'NUTR-ALIM' => 'Nutrition, Transformation Agroalimentaire & Hygiène',
+            'HOT-REST' => 'Hôtellerie, Restauration & Tourisme',
+            'COUT-MOD' => 'Couture, Mode & Textile',
         ];
     }
 
