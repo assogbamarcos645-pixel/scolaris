@@ -43,6 +43,7 @@ class StoreClasseRequest extends FormRequest
                 Rule::exists('niveaux', 'id')
                     ->where(fn ($query) => $query->where('etablissement_id', $etablissementId)),
             ],
+            'serie' => ['nullable', 'string', Rule::in(['A1', 'A2', 'B', 'C', 'D'])],
             'libelle' => [
                 'required',
                 'string',

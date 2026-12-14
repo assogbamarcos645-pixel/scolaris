@@ -532,14 +532,15 @@ class MoyenneService
     }
 
     /**
-     * Charge en une requête les matières du niveau de la classe avec leurs coefficients depuis matiere_niveau,
+     * Charge en une requête les matières du (niveau, série) de la classe avec leurs coefficients depuis matiere_niveau
+     * (conformément à l'arrêté MESTFP 2024 : niveau + série + matière -> coefficient),
      * en gérant l'inclusion ou l'exclusion de la matière « Conduite » selon le réglage conduite_incluse.
      *
      * @return array<int, array{libelle: string, code: string|null, coefficient: float}>
      */
     private function chargerCoefficientsMatieresPourClasse(Classe $classe, bool $conduiteIncluse): array
     {
-        $lignesPivot = DB::table('matiere_niveau')
+        $baseQuery = fn () => DB::table('matiere_niveau')
             ->join('matieres', 'matieres.id', '=', 'matiere_niveau.matiere_id')
             ->where('matiere_niveau.niveau_id', $classe->niveau_id)
             ->where('matieres.etablissement_id', $classe->etablissement_id)
@@ -549,8 +550,17 @@ class MoyenneService
                 'matieres.code',
                 'matiere_niveau.coefficient',
             ])
-            ->orderBy('matieres.libelle')
-            ->get();
+            ->orderBy('matieres.libelle');
+
+        $lignesPivot = collect();
+        if (! empty($classe->serie)) {
+            $lignesPivot = $baseQuery()->where('matiere_niveau.serie', $classe->serie)->get();
+        }
+
+        // Repli sur le tronc commun (serie IS NULL) si 1er cycle ou si aucune grille spécifique à la série
+        if ($lignesPivot->isEmpty()) {
+            $lignesPivot = $baseQuery()->whereNull('matiere_niveau.serie')->get();
+        }
 
         $resultat = [];
         $conduitePresente = false;

@@ -30,6 +30,7 @@ use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PaiementController;
 use App\Http\Controllers\Api\ParentController;
 use App\Http\Controllers\Api\PersonnelController;
+use App\Http\Controllers\Api\ReferentielBeninController;
 use App\Http\Controllers\Api\RelanceController;
 use App\Http\Controllers\Api\RemiseController;
 use App\Http\Controllers\Api\SessionExamenBlancController;
@@ -105,7 +106,11 @@ Route::middleware('auth:sanctum')->group(function () use ($throttleExports) {
         Route::apiResource('matieres', MatiereController::class)
             ->parameters(['matieres' => 'matiere'])
             ->only(['store', 'update', 'destroy']);
+
+        Route::post('referentiel/coefficients-benin/appliquer', [ReferentielBeninController::class, 'appliquer']);
     });
+
+    Route::get('referentiel/coefficients-benin', [ReferentielBeninController::class, 'index']);
 
     // 6. Élèves & Parents
     Route::middleware('permission:eleves.gerer')->group(function () {

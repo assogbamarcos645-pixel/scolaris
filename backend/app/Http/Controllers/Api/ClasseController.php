@@ -54,6 +54,7 @@ class ClasseController extends Controller
             'etablissement_id' => $validated['etablissement_id'] ?? $request->user()?->etablissement_id,
             'annee_scolaire_id' => $validated['annee_scolaire_id'],
             'niveau_id' => $validated['niveau_id'],
+            'serie' => $validated['serie'] ?? null,
             'libelle' => $validated['libelle'],
             'effectif_max' => $validated['effectif_max'] ?? null,
             'est_classe_examen' => $validated['est_classe_examen'] ?? false,

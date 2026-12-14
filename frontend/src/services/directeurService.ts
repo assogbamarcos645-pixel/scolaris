@@ -273,6 +273,11 @@ export const directeurService = {
     return res.data;
   },
 
+  appliquerGrilleBenin2024: async () => {
+    const res = await api.post('/referentiel/coefficients-benin/appliquer');
+    return res.data;
+  },
+
   // 6. Bulletins
   genererBulletinsClasse: async (classeId: number, periodeId: number) => {
     const res = await api.post(`/classes/${classeId}/bulletins/generer`, {

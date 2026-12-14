@@ -55,7 +55,7 @@ class Niveau extends Model
     public function matieres(): BelongsToMany
     {
         return $this->belongsToMany(Matiere::class, 'matiere_niveau')
-            ->withPivot('coefficient')
+            ->withPivot(['coefficient', 'serie'])
             ->withTimestamps();
     }
 

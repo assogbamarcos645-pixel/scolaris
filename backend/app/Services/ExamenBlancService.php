@@ -392,7 +392,7 @@ class ExamenBlancService
      */
     private function chargerCoefficientsMatieresPourClasse(Classe $classe): array
     {
-        $lignesPivot = DB::table('matiere_niveau')
+        $baseQuery = fn () => DB::table('matiere_niveau')
             ->join('matieres', 'matieres.id', '=', 'matiere_niveau.matiere_id')
             ->where('matiere_niveau.niveau_id', $classe->niveau_id)
             ->where('matieres.etablissement_id', $classe->etablissement_id)
@@ -402,8 +402,15 @@ class ExamenBlancService
                 'matieres.code',
                 'matiere_niveau.coefficient',
             ])
-            ->orderBy('matieres.libelle')
-            ->get();
+            ->orderBy('matieres.libelle');
+
+        $lignesPivot = collect();
+        if (! empty($classe->serie)) {
+            $lignesPivot = $baseQuery()->where('matiere_niveau.serie', $classe->serie)->get();
+        }
+        if ($lignesPivot->isEmpty()) {
+            $lignesPivot = $baseQuery()->whereNull('matiere_niveau.serie')->get();
+        }
 
         $resultats = [];
         foreach ($lignesPivot as $ligne) {

@@ -7,7 +7,7 @@ import { Modal } from '../../components/ui/Modal';
 import { Badge } from '../../components/ui/Badge';
 import { useToast } from '../../components/ui/Toast';
 import { Table, Column } from '../../components/ui/Table';
-import { School, UserCheck, Plus, Trash2, Award } from 'lucide-react';
+import { School, UserCheck, Plus, Trash2, Award, BookOpen } from 'lucide-react';
 
 export const ClassesPage: React.FC = () => {
   const [selectedClasse, setSelectedClasse] = useState<any | null>(null);
@@ -16,6 +16,7 @@ export const ClassesPage: React.FC = () => {
   const [enseignantId, setEnseignantId] = useState<number | ''>('');
   const [matiereId, setMatiereId] = useState<number | ''>('');
   const [isPP, setIsPP] = useState<boolean>(false);
+  const [isApplyingGrille, setIsApplyingGrille] = useState<boolean>(false);
 
   const queryClient = useQueryClient();
   const { success, error: toastError } = useToast();
@@ -83,13 +84,44 @@ export const ClassesPage: React.FC = () => {
     }
   };
 
+  const handleAppliquerGrilleBenin = async () => {
+    if (!window.confirm('Appliquer la grille officielle des coefficients du Bénin (Arrêté MESTFP 2024 : 6ème à Terminale, séries A1/A2/B/C/D) à votre établissement ?')) {
+      return;
+    }
+    setIsApplyingGrille(true);
+    try {
+      const res = await directeurService.appliquerGrilleBenin2024();
+      const stats = res?.data;
+      success(
+        `Grille officielle Bénin 2024 appliquée (${stats?.niveaux_count || 7} niveaux, ${stats?.matieres_count || 15} matières, ${stats?.coefficients_count || 0} coefficients).`
+      );
+      queryClient.invalidateQueries({ queryKey: ['matieres'] });
+      queryClient.invalidateQueries({ queryKey: ['classes'] });
+    } catch (err: any) {
+      toastError(err?.message || 'Erreur lors de l\'application de la grille officielle.');
+    } finally {
+      setIsApplyingGrille(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-bold text-slate-900 tracking-tight">Classes, Enseignants & Affectations</h2>
-        <p className="text-xs text-slate-500 mt-1">
-          Gestion des structures pédagogiques et désignation des professeurs principaux.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-bold text-slate-900 tracking-tight">Classes, Enseignants & Affectations</h2>
+          <p className="text-xs text-slate-500 mt-1">
+            Gestion des structures pédagogiques, séries (A1, A2, B, C, D) et coefficients officiels MESTFP 2024.
+          </p>
+        </div>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={handleAppliquerGrilleBenin}
+          isLoading={isApplyingGrille}
+        >
+          <BookOpen className="w-3.5 h-3.5" />
+          Appliquer grille officielle Bénin 2024
+        </Button>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -109,11 +141,16 @@ export const ClassesPage: React.FC = () => {
                       : 'bg-white border-slate-200 hover:border-slate-300'
                   }`}
                 >
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-1.5">
                     <span className="font-bold text-sm text-slate-900">{cl.libelle}</span>
-                    <Badge variant={isSelected ? 'success' : 'neutral'} size="sm">
-                      {cl.niveau?.libelle || 'Niveau'}
-                    </Badge>
+                    <div className="flex items-center gap-1">
+                      {cl.serie && (
+                        <Badge variant="warning" size="sm">Série {cl.serie}</Badge>
+                      )}
+                      <Badge variant={isSelected ? 'info' : 'neutral'} size="sm">
+                        {cl.niveau?.libelle || 'Niveau'}
+                      </Badge>
+                    </div>
                   </div>
                   {cl.professeur_principal ? (
                     <div className="flex items-center gap-1.5 mt-2 text-xs text-primary-800 font-medium">

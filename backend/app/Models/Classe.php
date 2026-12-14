@@ -25,6 +25,7 @@ class Classe extends Model
         'etablissement_id',
         'annee_scolaire_id',
         'niveau_id',
+        'serie',
         'libelle',
         'effectif_max',
         'professeur_principal_id',
