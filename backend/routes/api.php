@@ -37,9 +37,10 @@ use Illuminate\Support\Facades\Route;
 Route::get('/health', fn () => response()->json(['status' => 'ok']));
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
 $throttleVerification = app()->environment('testing') ? '30,1' : env('THROTTLE_VERIFICATION', '120,1');
+$throttleExports = app()->environment('testing') ? '120,1' : env('THROTTLE_EXPORTS', '20,1');
 Route::get('/verification/{token}', [VerificationController::class, 'verifier'])->middleware("throttle:{$throttleVerification}");
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware('auth:sanctum')->group(function () use ($throttleExports) {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/roles-permissions', [PersonnelController::class, 'rolesPermissions']);
@@ -139,7 +140,7 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // 10. Finances (Admin, Directeur, Directeur adjoint)
-    Route::middleware('permission:finances.gerer')->group(function () {
+    Route::middleware('permission:finances.gerer')->group(function () use ($throttleExports) {
         Route::apiResource('frais', FraisController::class)
             ->parameters(['frais' => 'frai']);
         Route::put('frais/{frai}/echeances', [FraisController::class, 'replaceEcheances']);
@@ -154,7 +155,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('classes/{classe}/situation-financiere', [FinanceController::class, 'situationClasse']);
         Route::get('finances/impayes', [FinanceController::class, 'impayes']);
         Route::get('finances/journal-caisse', [FinanceController::class, 'journalCaisse']);
-        Route::get('finances/journal-caisse/pdf', [FinanceController::class, 'journalCaissePdf']);
+        Route::get('finances/journal-caisse/pdf', [FinanceController::class, 'journalCaissePdf'])->middleware("throttle:{$throttleExports}");
 
         Route::post('finances/relances', [RelanceController::class, 'relancesEnMasse']);
         Route::post('eleves/{eleve}/relance', [RelanceController::class, 'relanceEleve']);
@@ -168,10 +169,10 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // 12. Tableau de bord établissement & Exports
-    Route::middleware('permission:dashboard.directeur')->group(function () {
+    Route::middleware('permission:dashboard.directeur')->group(function () use ($throttleExports) {
         Route::get('dashboard/directeur', [DashboardDirecteurController::class, 'index']);
-        Route::get('dashboard/directeur/export/pdf', [DashboardDirecteurController::class, 'exportPdf']);
-        Route::get('dashboard/directeur/export/csv', [DashboardDirecteurController::class, 'exportCsv']);
+        Route::get('dashboard/directeur/export/pdf', [DashboardDirecteurController::class, 'exportPdf'])->middleware("throttle:{$throttleExports}");
+        Route::get('dashboard/directeur/export/csv', [DashboardDirecteurController::class, 'exportCsv'])->middleware("throttle:{$throttleExports}");
         Route::get('dashboard/directeur/effectifs', [DashboardDirecteurController::class, 'effectifs']);
         Route::get('dashboard/directeur/academique', [DashboardDirecteurController::class, 'academique']);
         Route::get('dashboard/directeur/assiduite', [DashboardDirecteurController::class, 'assiduite']);
@@ -220,7 +221,7 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // 15. Évaluations, Notes & Bulletins (Pédagogie + Enseignants)
-    Route::middleware('permission:notes.saisir')->group(function () {
+    Route::middleware('permission:notes.saisir')->group(function () use ($throttleExports) {
         Route::apiResource('evaluations', EvaluationController::class)
             ->parameters(['evaluations' => 'evaluation']);
         Route::get('evaluations/{evaluation}/notes', [NoteController::class, 'indexParEvaluation']);
@@ -230,24 +231,24 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('classes/{classe}/bulletins/generer', [BulletinController::class, 'genererClasse']);
         Route::patch('bulletins/{bulletin}', [BulletinController::class, 'update']);
         Route::post('bulletins/{bulletin}/valider', [BulletinController::class, 'valider']);
-        Route::get('bulletins/{bulletin}/pdf', [BulletinController::class, 'telechargerPdf']);
-        Route::get('classes/{classe}/bulletins/pdf', [BulletinController::class, 'telechargerPdfClasse']);
+        Route::get('bulletins/{bulletin}/pdf', [BulletinController::class, 'telechargerPdf'])->middleware("throttle:{$throttleExports}");
+        Route::get('classes/{classe}/bulletins/pdf', [BulletinController::class, 'telechargerPdfClasse'])->middleware("throttle:{$throttleExports}");
     });
 
     // 16. Consultation Dossier Élève (Encadrement + Parents)
-    Route::middleware('permission:eleves.gerer,finances.gerer,documents.gerer,dashboard.parent')->group(function () {
+    Route::middleware('permission:eleves.gerer,finances.gerer,documents.gerer,dashboard.parent')->group(function () use ($throttleExports) {
         Route::get('eleves/{eleve}/notes', [NoteController::class, 'notesPublieesParEleve']);
         Route::get('eleves/{eleve}/moyennes', [MoyenneController::class, 'parEleve']);
         Route::get('eleves/{eleve}/moyenne-annuelle', [MoyenneController::class, 'moyenneAnnuelleEleve']);
         Route::get('eleves/{eleve}/examens-blancs/{session}', [ExamenBlancResultatController::class, 'resultatsEleve']);
         Route::get('eleves/{eleve}/absences', [AbsenceController::class, 'parEleve']);
         Route::get('eleves/{eleve}/bulletins', [BulletinController::class, 'parEleve']);
-        Route::get('bulletins/{bulletin}/pdf', [BulletinController::class, 'telechargerPdf']);
+        Route::get('bulletins/{bulletin}/pdf', [BulletinController::class, 'telechargerPdf'])->middleware("throttle:{$throttleExports}");
         Route::get('eleves/{eleve}/paiements', [PaiementController::class, 'parEleve']);
-        Route::get('paiements/{paiement}/recu', [PaiementController::class, 'telechargerRecu']);
+        Route::get('paiements/{paiement}/recu', [PaiementController::class, 'telechargerRecu'])->middleware("throttle:{$throttleExports}");
         Route::get('eleves/{eleve}/situation-financiere', [FinanceController::class, 'situationEleve']);
-        Route::get('eleves/{eleve}/situation-financiere/pdf', [FinanceController::class, 'situationElevePdf']);
-        Route::get('documents/{document}/pdf', [DocumentController::class, 'telechargerPdf']);
+        Route::get('eleves/{eleve}/situation-financiere/pdf', [FinanceController::class, 'situationElevePdf'])->middleware("throttle:{$throttleExports}");
+        Route::get('documents/{document}/pdf', [DocumentController::class, 'telechargerPdf'])->middleware("throttle:{$throttleExports}");
     });
 
     // 17. Tableau de bord Parent

@@ -11,6 +11,7 @@ use App\Services\PermissionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 class PersonnelController extends Controller
 {
@@ -79,7 +80,7 @@ class PersonnelController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:8'],
+            'password' => ['required', 'string', Password::min(8)->letters()->numbers()],
             'role' => ['required', 'string', Rule::in($rolesAutorises)],
             'etablissement_id' => [$user->hasRole(Role::ADMIN) ? 'required' : 'nullable', 'integer', 'exists:etablissements,id'],
             'actif' => ['sometimes', 'boolean'],
@@ -141,7 +142,7 @@ class PersonnelController extends Controller
         $validated = $request->validate([
             'name' => ['sometimes', 'string', 'max:150'],
             'email' => ['sometimes', 'email', 'max:255', Rule::unique('users', 'email')->ignore($personnel->id)],
-            'password' => ['sometimes', 'nullable', 'string', 'min:8'],
+            'password' => ['sometimes', 'nullable', 'string', Password::min(8)->letters()->numbers()],
             'role' => ['sometimes', 'string', Rule::in($rolesAutorises)],
             'actif' => ['sometimes', 'boolean'],
             'permissions_custom' => ['sometimes', 'nullable', 'array'],

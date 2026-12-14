@@ -1,51 +1,94 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './components/ui/Toast';
 import { RequireRole, RequirePermission, RoleRedirect } from './components/auth/RequireRole';
 import { AppLayout } from './components/layout/AppLayout';
+import { Spinner } from './components/ui/Spinner';
 import { ROLES_ENCADREMENT } from './types';
 
-// Pages
+// Pages critiques chargées immédiatement
 import { ConnexionPage } from './pages/ConnexionPage';
 import { Page403 } from './pages/Page403';
 import { Page404 } from './pages/Page404';
 
-// Dashboards complets
-import { AdminDashboardPage } from './pages/dashboards/AdminDashboardPage';
-import { DirecteurDashboardPage } from './pages/dashboards/DirecteurDashboardPage';
-import { EnseignantDashboardPage } from './pages/enseignant/EnseignantDashboardPage';
-import { ParentDashboardPage } from './pages/parent/ParentDashboardPage';
+// Chargement différé (code-splitting par rôle et page)
+const AdminDashboardPage = lazy(() =>
+  import('./pages/dashboards/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage }))
+);
+const EtablissementsPage = lazy(() =>
+  import('./pages/admin/EtablissementsPage').then((m) => ({ default: m.EtablissementsPage }))
+);
+const DirecteurDashboardPage = lazy(() =>
+  import('./pages/dashboards/DirecteurDashboardPage').then((m) => ({ default: m.DirecteurDashboardPage }))
+);
+const ElevesPage = lazy(() =>
+  import('./pages/directeur/ElevesPage').then((m) => ({ default: m.ElevesPage }))
+);
+const InscriptionsPage = lazy(() =>
+  import('./pages/directeur/InscriptionsPage').then((m) => ({ default: m.InscriptionsPage }))
+);
+const ClassesPage = lazy(() =>
+  import('./pages/directeur/ClassesPage').then((m) => ({ default: m.ClassesPage }))
+);
+const BulletinsPage = lazy(() =>
+  import('./pages/directeur/BulletinsPage').then((m) => ({ default: m.BulletinsPage }))
+);
+const FinancesPage = lazy(() =>
+  import('./pages/directeur/FinancesPage').then((m) => ({ default: m.FinancesPage }))
+);
+const ParametresEtablissementPage = lazy(() =>
+  import('./pages/directeur/ParametresEtablissementPage').then((m) => ({ default: m.ParametresEtablissementPage }))
+);
+const PersonnelPage = lazy(() =>
+  import('./pages/directeur/PersonnelPage').then((m) => ({ default: m.PersonnelPage }))
+);
+const VieScolairePage = lazy(() =>
+  import('./pages/directeur/VieScolairePage').then((m) => ({ default: m.VieScolairePage }))
+);
+const EnseignantDashboardPage = lazy(() =>
+  import('./pages/enseignant/EnseignantDashboardPage').then((m) => ({ default: m.EnseignantDashboardPage }))
+);
+const MesClassesPage = lazy(() =>
+  import('./pages/enseignant/MesClassesPage').then((m) => ({ default: m.MesClassesPage }))
+);
+const EvaluationsPage = lazy(() =>
+  import('./pages/enseignant/EvaluationsPage').then((m) => ({ default: m.EvaluationsPage }))
+);
+const SaisieNotesPage = lazy(() =>
+  import('./pages/enseignant/SaisieNotesPage').then((m) => ({ default: m.SaisieNotesPage }))
+);
+const AppelClassePage = lazy(() =>
+  import('./pages/enseignant/AppelClassePage').then((m) => ({ default: m.AppelClassePage }))
+);
+const ExamensBlancsPage = lazy(() =>
+  import('./pages/enseignant/ExamensBlancsPage').then((m) => ({ default: m.ExamensBlancsPage }))
+);
+const ParentDashboardPage = lazy(() =>
+  import('./pages/parent/ParentDashboardPage').then((m) => ({ default: m.ParentDashboardPage }))
+);
+const ParentBulletinsPage = lazy(() =>
+  import('./pages/parent/ParentBulletinsPage').then((m) => ({ default: m.ParentBulletinsPage }))
+);
+const ParentAssiduitePage = lazy(() =>
+  import('./pages/parent/ParentAssiduitePage').then((m) => ({ default: m.ParentAssiduitePage }))
+);
+const ParentFinancesPage = lazy(() =>
+  import('./pages/parent/ParentFinancesPage').then((m) => ({ default: m.ParentFinancesPage }))
+);
+const ParentNotificationsPage = lazy(() =>
+  import('./pages/parent/ParentNotificationsPage').then((m) => ({ default: m.ParentNotificationsPage }))
+);
+const VerifierDocumentPage = lazy(() =>
+  import('./pages/public/VerifierDocumentPage').then((m) => ({ default: m.VerifierDocumentPage }))
+);
 
-// Pages Admin
-import { EtablissementsPage } from './pages/admin/EtablissementsPage';
-
-// Pages Directeur & Encadrement
-import { ElevesPage } from './pages/directeur/ElevesPage';
-import { InscriptionsPage } from './pages/directeur/InscriptionsPage';
-import { ClassesPage } from './pages/directeur/ClassesPage';
-import { BulletinsPage } from './pages/directeur/BulletinsPage';
-import { FinancesPage } from './pages/directeur/FinancesPage';
-import { ParametresEtablissementPage } from './pages/directeur/ParametresEtablissementPage';
-import { PersonnelPage } from './pages/directeur/PersonnelPage';
-import { VieScolairePage } from './pages/directeur/VieScolairePage';
-
-// Pages Enseignant
-import { MesClassesPage } from './pages/enseignant/MesClassesPage';
-import { EvaluationsPage } from './pages/enseignant/EvaluationsPage';
-import { SaisieNotesPage } from './pages/enseignant/SaisieNotesPage';
-import { AppelClassePage } from './pages/enseignant/AppelClassePage';
-import { ExamensBlancsPage } from './pages/enseignant/ExamensBlancsPage';
-
-// Pages Parent
-import { ParentBulletinsPage } from './pages/parent/ParentBulletinsPage';
-import { ParentAssiduitePage } from './pages/parent/ParentAssiduitePage';
-import { ParentFinancesPage } from './pages/parent/ParentFinancesPage';
-import { ParentNotificationsPage } from './pages/parent/ParentNotificationsPage';
-
-// Page Publique
-import { VerifierDocumentPage } from './pages/public/VerifierDocumentPage';
+const PageLoader: React.FC = () => (
+  <div className="min-h-[40vh] flex items-center justify-center">
+    <Spinner size="lg" label="Chargement de la page..." />
+  </div>
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -63,150 +106,152 @@ export const App: React.FC = () => {
       <AuthProvider>
         <ToastProvider>
           <BrowserRouter>
-            <Routes>
-              {/* Route publique de connexion */}
-              <Route path="/connexion" element={<ConnexionPage />} />
+            <Suspense fallback={<PageLoader />}>
+              <Routes>
+                {/* Route publique de connexion */}
+                <Route path="/connexion" element={<ConnexionPage />} />
 
-              {/* Redirection dynamique par rôle pour la racine */}
-              <Route path="/" element={<RoleRedirect />} />
+                {/* Redirection dynamique par rôle pour la racine */}
+                <Route path="/" element={<RoleRedirect />} />
 
-              {/* Pages d'erreur */}
-              <Route path="/403" element={<Page403 />} />
-              <Route path="/404" element={<Page404 />} />
+                {/* Pages d'erreur */}
+                <Route path="/403" element={<Page403 />} />
+                <Route path="/404" element={<Page404 />} />
 
-              {/* Zone protégée Administrateur */}
-              <Route
-                path="/admin"
-                element={
-                  <RequireRole roles={['admin']}>
-                    <AppLayout />
-                  </RequireRole>
-                }
-              >
-                <Route index element={<AdminDashboardPage />} />
-                <Route path="etablissements" element={<EtablissementsPage />} />
-                <Route path="utilisateurs" element={<PersonnelPage />} />
+                {/* Zone protégée Administrateur */}
+                <Route
+                  path="/admin"
+                  element={
+                    <RequireRole roles={['admin']}>
+                      <AppLayout />
+                    </RequireRole>
+                  }
+                >
+                  <Route index element={<AdminDashboardPage />} />
+                  <Route path="etablissements" element={<EtablissementsPage />} />
+                  <Route path="utilisateurs" element={<PersonnelPage />} />
+                  <Route path="*" element={<Page404 />} />
+                </Route>
+
+                {/* Zone protégée Équipe de Direction, Censeurs, Surveillants, Préfet de discipline & Admin */}
+                <Route
+                  path="/directeur"
+                  element={
+                    <RequireRole roles={['admin', ...ROLES_ENCADREMENT]}>
+                      <AppLayout />
+                    </RequireRole>
+                  }
+                >
+                  <Route index element={<DirecteurDashboardPage />} />
+                  <Route
+                    path="eleves"
+                    element={
+                      <RequirePermission permissions={['eleves.gerer']}>
+                        <ElevesPage />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="inscriptions"
+                    element={
+                      <RequirePermission permissions={['inscriptions.gerer']}>
+                        <InscriptionsPage />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="classes"
+                    element={
+                      <RequirePermission permissions={['classes.gerer', 'pedagogie.gerer']}>
+                        <ClassesPage />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="bulletins"
+                    element={
+                      <RequirePermission permissions={['pedagogie.gerer']}>
+                        <BulletinsPage />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="assiduite"
+                    element={
+                      <RequirePermission permissions={['vie_scolaire.gerer', 'discipline.gerer']}>
+                        <VieScolairePage />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="finances"
+                    element={
+                      <RequirePermission permissions={['finances.gerer']}>
+                        <FinancesPage />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="personnel"
+                    element={
+                      <RequirePermission permissions={['personnel.gerer']}>
+                        <PersonnelPage />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="notifications"
+                    element={
+                      <RequirePermission permissions={['parametres.gerer']}>
+                        <ParametresEtablissementPage />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route path="*" element={<Page404 />} />
+                </Route>
+
+                {/* Zone protégée Enseignant */}
+                <Route
+                  path="/enseignant"
+                  element={
+                    <RequireRole roles={['enseignant']}>
+                      <AppLayout />
+                    </RequireRole>
+                  }
+                >
+                  <Route index element={<EnseignantDashboardPage />} />
+                  <Route path="classes" element={<MesClassesPage />} />
+                  <Route path="evaluations" element={<EvaluationsPage />} />
+                  <Route path="notes" element={<SaisieNotesPage />} />
+                  <Route path="appel" element={<AppelClassePage />} />
+                  <Route path="examens-blancs" element={<ExamensBlancsPage />} />
+                  <Route path="*" element={<Page404 />} />
+                </Route>
+
+                {/* Route publique de vérification de document par QR Code */}
+                <Route path="/verifier/:jeton" element={<VerifierDocumentPage />} />
+
+                {/* Zone protégée Parent */}
+                <Route
+                  path="/parent"
+                  element={
+                    <RequireRole roles={['parent']}>
+                      <AppLayout />
+                    </RequireRole>
+                  }
+                >
+                  <Route index element={<ParentDashboardPage />} />
+                  <Route path="bulletins" element={<ParentBulletinsPage />} />
+                  <Route path="assiduite" element={<ParentAssiduitePage />} />
+                  <Route path="finances" element={<ParentFinancesPage />} />
+                  <Route path="notifications" element={<ParentNotificationsPage />} />
+                  <Route path="*" element={<Page404 />} />
+                </Route>
+
+                {/* Route wildcard 404 */}
                 <Route path="*" element={<Page404 />} />
-              </Route>
-
-              {/* Zone protégée Équipe de Direction, Censeurs, Surveillants, Préfet de discipline & Admin */}
-              <Route
-                path="/directeur"
-                element={
-                  <RequireRole roles={['admin', ...ROLES_ENCADREMENT]}>
-                    <AppLayout />
-                  </RequireRole>
-                }
-              >
-                <Route index element={<DirecteurDashboardPage />} />
-                <Route
-                  path="eleves"
-                  element={
-                    <RequirePermission permissions={['eleves.gerer']}>
-                      <ElevesPage />
-                    </RequirePermission>
-                  }
-                />
-                <Route
-                  path="inscriptions"
-                  element={
-                    <RequirePermission permissions={['inscriptions.gerer']}>
-                      <InscriptionsPage />
-                    </RequirePermission>
-                  }
-                />
-                <Route
-                  path="classes"
-                  element={
-                    <RequirePermission permissions={['classes.gerer', 'pedagogie.gerer']}>
-                      <ClassesPage />
-                    </RequirePermission>
-                  }
-                />
-                <Route
-                  path="bulletins"
-                  element={
-                    <RequirePermission permissions={['pedagogie.gerer']}>
-                      <BulletinsPage />
-                    </RequirePermission>
-                  }
-                />
-                <Route
-                  path="assiduite"
-                  element={
-                    <RequirePermission permissions={['vie_scolaire.gerer', 'discipline.gerer']}>
-                      <VieScolairePage />
-                    </RequirePermission>
-                  }
-                />
-                <Route
-                  path="finances"
-                  element={
-                    <RequirePermission permissions={['finances.gerer']}>
-                      <FinancesPage />
-                    </RequirePermission>
-                  }
-                />
-                <Route
-                  path="personnel"
-                  element={
-                    <RequirePermission permissions={['personnel.gerer']}>
-                      <PersonnelPage />
-                    </RequirePermission>
-                  }
-                />
-                <Route
-                  path="notifications"
-                  element={
-                    <RequirePermission permissions={['parametres.gerer']}>
-                      <ParametresEtablissementPage />
-                    </RequirePermission>
-                  }
-                />
-                <Route path="*" element={<Page404 />} />
-              </Route>
-
-              {/* Zone protégée Enseignant */}
-              <Route
-                path="/enseignant"
-                element={
-                  <RequireRole roles={['enseignant']}>
-                    <AppLayout />
-                  </RequireRole>
-                }
-              >
-                <Route index element={<EnseignantDashboardPage />} />
-                <Route path="classes" element={<MesClassesPage />} />
-                <Route path="evaluations" element={<EvaluationsPage />} />
-                <Route path="notes" element={<SaisieNotesPage />} />
-                <Route path="appel" element={<AppelClassePage />} />
-                <Route path="examens-blancs" element={<ExamensBlancsPage />} />
-                <Route path="*" element={<Page404 />} />
-              </Route>
-
-              {/* Route publique de vérification de document par QR Code */}
-              <Route path="/verifier/:jeton" element={<VerifierDocumentPage />} />
-
-              {/* Zone protégée Parent */}
-              <Route
-                path="/parent"
-                element={
-                  <RequireRole roles={['parent']}>
-                    <AppLayout />
-                  </RequireRole>
-                }
-              >
-                <Route index element={<ParentDashboardPage />} />
-                <Route path="bulletins" element={<ParentBulletinsPage />} />
-                <Route path="assiduite" element={<ParentAssiduitePage />} />
-                <Route path="finances" element={<ParentFinancesPage />} />
-                <Route path="notifications" element={<ParentNotificationsPage />} />
-                <Route path="*" element={<Page404 />} />
-              </Route>
-
-              {/* Route wildcard 404 */}
-              <Route path="*" element={<Page404 />} />
-            </Routes>
+              </Routes>
+            </Suspense>
           </BrowserRouter>
         </ToastProvider>
       </AuthProvider>
