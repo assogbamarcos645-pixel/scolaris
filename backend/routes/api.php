@@ -351,6 +351,7 @@ Route::middleware('auth:sanctum')->group(function () use ($throttleExports) {
 
     // 21. Mode Conseil de Classe (Pédagogie / Direction)
     Route::middleware('permission:pedagogie.gerer')->group(function () {
+        Route::get('periodes', [ConseilClasseController::class, 'periodes']);
         Route::get('conseil-classe', [ConseilClasseController::class, 'show']);
         Route::post('conseil-classe/enregistrer', [ConseilClasseController::class, 'enregistrer']);
     });

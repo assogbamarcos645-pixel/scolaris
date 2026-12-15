@@ -24,6 +24,41 @@ class ConseilClasseController extends Controller
     ) {}
 
     /**
+     * GET /api/periodes
+     * Retourne les périodes de l'année scolaire courante de l'établissement.
+     */
+    public function periodes(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $etabId = (int) ($user->etablissement_id ?: $request->query('etablissement_id'));
+
+        $annee = \App\Models\AnneeScolaire::withoutGlobalScopes()
+            ->when($etabId, fn ($q) => $q->where('etablissement_id', $etabId))
+            ->where('est_courante', true)
+            ->first();
+
+        if (! $annee) {
+            return response()->json(['data' => []]);
+        }
+
+        $periodes = Periode::withoutGlobalScopes()
+            ->where('annee_scolaire_id', $annee->id)
+            ->orderBy('numero')
+            ->get()
+            ->map(fn (Periode $p) => [
+                'id' => $p->id,
+                'libelle' => $p->libelle,
+                'numero' => $p->numero,
+                'date_debut' => $p->date_debut?->format('Y-m-d'),
+                'date_fin' => $p->date_fin?->format('Y-m-d'),
+                'est_cloturee' => (bool) $p->est_cloturee,
+            ])
+            ->values();
+
+        return response()->json(['data' => $periodes]);
+    }
+
+    /**
      * GET /api/conseil-classe?classe_id=...&periode_id=...
      */
     public function show(Request $request): JsonResponse

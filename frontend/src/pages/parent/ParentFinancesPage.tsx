@@ -341,6 +341,8 @@ export const ParentFinancesPage: React.FC = () => {
               label="Montant à régler (FCFA) *"
               type="number"
               min={500}
+              max={5000000}
+              step={100}
               value={momoMontant}
               onChange={(e) => setMomoMontant(e.target.value)}
               required

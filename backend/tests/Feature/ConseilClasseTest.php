@@ -101,6 +101,11 @@ class ConseilClasseTest extends TestCase
         ]);
         Sanctum::actingAs($directeur);
 
+        $this->getJson('/api/periodes')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.libelle', 'Semestre 1');
+
         $this->getJson("/api/conseil-classe?classe_id={$classe->id}&periode_id={$periode->id}")
             ->assertOk()
             ->assertJsonPath('data.eleves.0.mention_suggeree', 'Félicitations');
