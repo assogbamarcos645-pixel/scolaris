@@ -1,6 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { directeurService, SyntheseDirecteurResponse } from '../../services/directeurService';
+import { adminService } from '../../services/adminService';
+import { useOptionalAuth } from '../../context/AuthContext';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -48,6 +50,10 @@ import {
 type DashboardTab = 'global' | 'academique' | 'finances' | 'assiduite';
 
 export const DirecteurDashboardPage: React.FC = () => {
+  const auth = useOptionalAuth();
+  const isAdminSansEtab = Boolean(auth?.user?.role === 'admin' && !auth?.user?.etablissement_id);
+  const [etablissementsAdmin, setEtablissementsAdmin] = useState<Array<{ id: number; nom: string }>>([]);
+  const [selectedEtabId, setSelectedEtabId] = useState<number | undefined>(undefined);
   const [activeTab, setActiveTab] = useState<DashboardTab>('global');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [exportingSection, setExportingSection] = useState<string | null>(null);
@@ -55,16 +61,41 @@ export const DirecteurDashboardPage: React.FC = () => {
   const queryClient = useQueryClient();
   const chartTheme = useChartTheme();
 
+  useEffect(() => {
+    if (!isAdminSansEtab) return;
+    let mounted = true;
+    adminService
+      .getEtablissements(1)
+      .then((res) => {
+        if (!mounted) return;
+        const list = Array.isArray(res?.data) ? res.data : [];
+        setEtablissementsAdmin(list.map((e: any) => ({ id: Number(e.id), nom: String(e.nom) })));
+        if (list.length > 0 && !selectedEtabId) {
+          setSelectedEtabId(Number(list[0].id));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, [isAdminSansEtab, selectedEtabId]);
+
   const { data, isLoading, isError, refetch } = useQuery<SyntheseDirecteurResponse>({
-    queryKey: ['dashboard-directeur'],
-    queryFn: () => directeurService.getSynthese(false),
+    queryKey: ['dashboard-directeur', selectedEtabId ?? 'self'],
+    queryFn: () =>
+      selectedEtabId
+        ? directeurService.getSynthese(false, selectedEtabId)
+        : directeurService.getSynthese(false),
+    enabled: !isAdminSansEtab || Boolean(selectedEtabId),
   });
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
     try {
-      const refreshed = await directeurService.getSynthese(true);
-      queryClient.setQueryData(['dashboard-directeur'], refreshed);
+      const refreshed = selectedEtabId
+        ? await directeurService.getSynthese(true, selectedEtabId)
+        : await directeurService.getSynthese(true);
+      queryClient.setQueryData(['dashboard-directeur', selectedEtabId ?? 'self'], refreshed);
       success('Données décisionnelles recalculées avec succès.');
     } catch (err: any) {
       toastError(err.message || 'Erreur lors de l\'actualisation.');
@@ -76,7 +107,11 @@ export const DirecteurDashboardPage: React.FC = () => {
   const handleExportPdf = async () => {
     setExportingSection('pdf');
     try {
-      await directeurService.exportPdf();
+      if (selectedEtabId) {
+        await directeurService.exportPdf(false, selectedEtabId);
+      } else {
+        await directeurService.exportPdf();
+      }
       success('Rapport de synthèse PDF téléchargé.');
     } catch (err: any) {
       toastError(err.message || 'Erreur lors de l\'export PDF.');
@@ -88,7 +123,11 @@ export const DirecteurDashboardPage: React.FC = () => {
   const handleExportCsv = async (section: 'effectifs' | 'academique' | 'assiduite' | 'finances') => {
     setExportingSection(section);
     try {
-      await directeurService.exportCsv(section);
+      if (selectedEtabId) {
+        await directeurService.exportCsv(section, false, selectedEtabId);
+      } else {
+        await directeurService.exportCsv(section);
+      }
       success(`Export CSV (${section}) téléchargé.`);
     } catch (err: any) {
       toastError(err.message || 'Erreur lors de l\'export CSV.');
@@ -140,8 +179,12 @@ export const DirecteurDashboardPage: React.FC = () => {
     ? new Date(data.meta.genere_le).toLocaleString('fr-FR')
     : null;
 
+  const canFinances = auth ? auth.hasPermission('finances.gerer') : true;
+  const canVieScolaire = auth ? auth.hasPermission('vie_scolaire.gerer', 'discipline.gerer') : true;
+  const canPedagogie = auth ? auth.hasPermission('pedagogie.gerer') : true;
+
   const priorityItems: PriorityActionItem[] = [];
-  if (finances.eleves_en_impaye_count > 0) {
+  if (finances.eleves_en_impaye_count > 0 && canFinances) {
     priorityItems.push({
       id: 'impayes',
       label: 'Impayés de scolarité à relancer',
@@ -151,7 +194,7 @@ export const DirecteurDashboardPage: React.FC = () => {
       to: '/directeur/finances',
     });
   }
-  if (assiduite.eleves_seuil_franchi_count > 0) {
+  if (assiduite.eleves_seuil_franchi_count > 0 && canVieScolaire) {
     priorityItems.push({
       id: 'seuil-absences',
       label: 'Seuil d\'absences dépassé',
@@ -161,7 +204,7 @@ export const DirecteurDashboardPage: React.FC = () => {
       to: '/directeur/assiduite',
     });
   }
-  if (bulletins.total_brouillon > 0) {
+  if (bulletins.total_brouillon > 0 && canPedagogie) {
     priorityItems.push({
       id: 'bulletins-brouillon',
       label: 'Bulletins en attente de publication',
@@ -182,6 +225,20 @@ export const DirecteurDashboardPage: React.FC = () => {
         meta={genereLeFormatted ? `Données générées le ${genereLeFormatted}` : undefined}
         actions={
           <>
+            {isAdminSansEtab && etablissementsAdmin.length > 0 && (
+              <select
+                aria-label="Choisir un établissement"
+                value={selectedEtabId ?? ''}
+                onChange={(e) => setSelectedEtabId(Number(e.target.value))}
+                className="h-9 px-3 rounded-lg text-xs font-medium bg-[#faf6f3] dark:bg-[#0e132b] border border-[#e5d8d0] dark:border-[#252d5c] text-[#181b2e] dark:text-[#eef1fb]"
+              >
+                {etablissementsAdmin.map((etab) => (
+                  <option key={etab.id} value={etab.id}>
+                    {etab.nom}
+                  </option>
+                ))}
+              </select>
+            )}
             <Button
               variant="outline"
               size="sm"

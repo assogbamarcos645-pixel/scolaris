@@ -81,8 +81,10 @@ class DashboardParentService
                 $bulletinData = [
                     'bulletin_id' => $dernierBulletin->id,
                     'periode' => $dernierBulletin->periode?->libelle ?? 'Annuel',
-                    'moyenne_generale' => isset($snapshot['moyenne_generale']) ? (float) $snapshot['moyenne_generale'] : null,
-                    'rang' => $snapshot['rang'] ?? null,
+                    'moyenne_generale' => isset($snapshot['moyenne_generale'])
+                        ? (float) $snapshot['moyenne_generale']
+                        : (isset($snapshot['moyenne_annuelle']) ? (float) $snapshot['moyenne_annuelle'] : null),
+                    'rang' => $snapshot['rang'] ?? $snapshot['rang_annuel'] ?? null,
                     'effectif' => $snapshot['effectif'] ?? null,
                     'decision' => $dernierBulletin->decision ?? ($snapshot['decision'] ?? null),
                     'lien_pdf' => "/api/bulletins/{$dernierBulletin->id}/pdf",
@@ -288,8 +290,10 @@ class DashboardParentService
                     'periode_id' => null,
                     'periode_libelle' => 'Bilan Annuel',
                     'periode_numero' => 999,
-                    'moyenne_generale' => isset($snapAnnuel['moyenne_generale']) ? (float) $snapAnnuel['moyenne_generale'] : null,
-                    'rang' => $snapAnnuel['rang'] ?? null,
+                    'moyenne_generale' => isset($snapAnnuel['moyenne_generale'])
+                        ? (float) $snapAnnuel['moyenne_generale']
+                        : (isset($snapAnnuel['moyenne_annuelle']) ? (float) $snapAnnuel['moyenne_annuelle'] : null),
+                    'rang' => $snapAnnuel['rang'] ?? $snapAnnuel['rang_annuel'] ?? null,
                     'moyenne_classe' => isset($statsAnnuel['moyenne_classe']) ? (float) $statsAnnuel['moyenne_classe'] : null,
                     'plus_forte_moyenne' => isset($statsAnnuel['plus_forte_moyenne']) ? (float) $statsAnnuel['plus_forte_moyenne'] : null,
                     'plus_faible_moyenne' => isset($statsAnnuel['plus_faible_moyenne']) ? (float) $statsAnnuel['plus_faible_moyenne'] : null,

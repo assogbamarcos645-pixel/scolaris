@@ -252,11 +252,13 @@ export const PersonnelPage: React.FC = () => {
                     </Badge>
                   </td>
                   <td className="py-3 px-4 text-right space-x-2">
-                    <Button variant="ghost" size="sm" onClick={() => openEdit(m)}>
-                      <Edit3 className="w-3.5 h-3.5" />
-                      Modifier
-                    </Button>
-                    {m.id !== user?.id && (
+                    {(isAdmin || m.role !== 'directeur') && (
+                      <Button variant="ghost" size="sm" onClick={() => openEdit(m)}>
+                        <Edit3 className="w-3.5 h-3.5" />
+                        Modifier
+                      </Button>
+                    )}
+                    {m.id !== user?.id && (isAdmin || m.role !== 'directeur') && (
                       <Button
                         variant="ghost"
                         size="sm"

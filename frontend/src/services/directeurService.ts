@@ -80,15 +80,19 @@ export interface SyntheseDirecteurResponse {
 
 export const directeurService = {
   // 1. Dashboard
-  getSynthese: async (rafraichir: boolean = false) => {
-    const params = rafraichir ? { rafraichir: 1 } : {};
+  getSynthese: async (rafraichir: boolean = false, etablissementId?: number) => {
+    const params: Record<string, any> = {};
+    if (rafraichir) params.rafraichir = 1;
+    if (etablissementId) params.etablissement_id = etablissementId;
     const res = await api.get<SyntheseDirecteurResponse>('/dashboard/directeur', { params });
     return res.data;
   },
 
   // 2. Exports
-  exportPdf: async (rafraichir: boolean = false) => {
-    const params = rafraichir ? { rafraichir: 1 } : {};
+  exportPdf: async (rafraichir: boolean = false, etablissementId?: number) => {
+    const params: Record<string, any> = {};
+    if (rafraichir) params.rafraichir = 1;
+    if (etablissementId) params.etablissement_id = etablissementId;
     const res = await api.get('/dashboard/directeur/export/pdf', {
       params,
       responseType: 'blob',
@@ -96,8 +100,14 @@ export const directeurService = {
     downloadBlob(res, `scolaris-synthese-${new Date().toISOString().split('T')[0]}.pdf`);
   },
 
-  exportCsv: async (section: 'effectifs' | 'academique' | 'assiduite' | 'finances', rafraichir: boolean = false) => {
-    const params = { section, ...(rafraichir ? { rafraichir: 1 } : {}) };
+  exportCsv: async (
+    section: 'effectifs' | 'academique' | 'assiduite' | 'finances',
+    rafraichir: boolean = false,
+    etablissementId?: number
+  ) => {
+    const params: Record<string, any> = { section };
+    if (rafraichir) params.rafraichir = 1;
+    if (etablissementId) params.etablissement_id = etablissementId;
     const res = await api.get('/dashboard/directeur/export/csv', {
       params,
       responseType: 'blob',

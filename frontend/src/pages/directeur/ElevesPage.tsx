@@ -7,6 +7,7 @@ import { Input } from '../../components/ui/Input';
 import { Modal } from '../../components/ui/Modal';
 import { Badge } from '../../components/ui/Badge';
 import { useToast } from '../../components/ui/Toast';
+import { useOptionalAuth } from '../../context/AuthContext';
 import { formatDate } from '../../utils/formatters';
 import {
   Search,
@@ -54,6 +55,8 @@ const GRAVITE_LABELS: Record<GraviteFait, string> = {
 };
 
 export const ElevesPage: React.FC = () => {
+  const auth = useOptionalAuth();
+  const canManageDocuments = auth ? auth.hasPermission('documents.gerer') : true;
   const [recherche, setRecherche] = useState('');
   const [debouncedRecherche, setDebouncedRecherche] = useState('');
   const [page, setPage] = useState(1);
@@ -113,7 +116,7 @@ export const ElevesPage: React.FC = () => {
   } = useQuery<any[]>({
     queryKey: ['eleve-documents', selectedEleve?.id],
     queryFn: () => directeurService.getDocumentsEleve(selectedEleve.id).catch(() => []),
-    enabled: Boolean(selectedEleve?.id),
+    enabled: Boolean(selectedEleve?.id) && canManageDocuments,
   });
 
   const handleEmettreDocument = async (type: 'certificat_scolarite' | 'attestation_inscription' | 'carte_scolaire') => {
@@ -544,18 +547,20 @@ export const ElevesPage: React.FC = () => {
                 <ClipboardList className="w-3.5 h-3.5" />
                 Faits actuels ({faitsList.length})
               </button>
-              <button
-                type="button"
-                onClick={() => setFicheTab('documents')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
-                  ficheTab === 'documents'
-                    ? 'bg-primary-50 text-primary-700'
-                    : 'text-slate-600 hover:bg-slate-100'
-                }`}
-              >
-                <FileText className="w-3.5 h-3.5" />
-                Documents officiels ({documentsList.length})
-              </button>
+              {canManageDocuments && (
+                <button
+                  type="button"
+                  onClick={() => setFicheTab('documents')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                    ficheTab === 'documents'
+                      ? 'bg-primary-50 text-primary-700'
+                      : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  Documents officiels ({documentsList.length})
+                </button>
+              )}
             </div>
 
             {ficheTab === 'infos' ? (

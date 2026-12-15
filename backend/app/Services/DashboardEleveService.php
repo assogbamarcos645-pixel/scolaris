@@ -57,8 +57,10 @@ class DashboardEleveService
                 'id' => $b->id,
                 'periode' => $b->periode?->libelle ?? 'Annuel',
                 'periode_id' => $b->periode_id,
-                'moyenne_generale' => isset($snap['moyenne_generale']) ? (float) $snap['moyenne_generale'] : null,
-                'rang' => $snap['rang'] ?? null,
+                'moyenne_generale' => isset($snap['moyenne_generale'])
+                    ? (float) $snap['moyenne_generale']
+                    : (isset($snap['moyenne_annuelle']) ? (float) $snap['moyenne_annuelle'] : null),
+                'rang' => $snap['rang'] ?? $snap['rang_annuel'] ?? null,
                 'effectif' => $snap['effectif'] ?? null,
                 'decision' => $b->decision ?? ($snap['decision'] ?? null),
                 'appreciation' => $b->appreciation_generale ?? null,
@@ -71,7 +73,9 @@ class DashboardEleveService
 
         $evolutionMoyennes = $bulletins->reverse()->values()->map(fn (Bulletin $b) => [
             'periode' => $b->periode?->libelle ?? 'Annuel',
-            'moyenne' => isset($b->snapshot['moyenne_generale']) ? (float) $b->snapshot['moyenne_generale'] : null,
+            'moyenne' => isset($b->snapshot['moyenne_generale'])
+                ? (float) $b->snapshot['moyenne_generale']
+                : (isset($b->snapshot['moyenne_annuelle']) ? (float) $b->snapshot['moyenne_annuelle'] : null),
         ])->filter(fn ($item) => $item['moyenne'] !== null)->values()->all();
 
         // 2. Notes publiées uniquement (interrogations & devoirs)

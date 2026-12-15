@@ -81,8 +81,10 @@ class DashboardEleveController extends Controller
                     'id' => $b->id,
                     'annee_scolaire' => $b->anneeScolaire?->libelle ?? '-',
                     'periode' => $b->periode?->libelle ?? 'Annuel',
-                    'moyenne_generale' => isset($snap['moyenne_generale']) ? (float) $snap['moyenne_generale'] : null,
-                    'rang' => $snap['rang'] ?? null,
+                    'moyenne_generale' => isset($snap['moyenne_generale'])
+                        ? (float) $snap['moyenne_generale']
+                        : (isset($snap['moyenne_annuelle']) ? (float) $snap['moyenne_annuelle'] : null),
+                    'rang' => $snap['rang'] ?? $snap['rang_annuel'] ?? null,
                     'effectif' => $snap['effectif'] ?? null,
                     'decision' => $b->decision ?? ($snap['decision'] ?? null),
                     'lien_pdf' => "/api/bulletins/{$b->id}/pdf",

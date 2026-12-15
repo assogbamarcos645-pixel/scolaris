@@ -19,6 +19,8 @@ class BulletinResource extends JsonResource
     public function toArray(Request $request): array
     {
         $statutValue = $this->statut instanceof StatutBulletin ? $this->statut->value : $this->statut;
+        $snap = is_array($this->snapshot) ? $this->snapshot : [];
+        $moyenne = $snap['moyenne_generale'] ?? $snap['moyenne_annuelle'] ?? null;
 
         return [
             'id' => $this->id,
@@ -27,8 +29,15 @@ class BulletinResource extends JsonResource
             'eleve_id' => $this->eleve_id,
             'classe_id' => $this->classe_id,
             'periode_id' => $this->periode_id,
+            'periode' => $this->whenLoaded('periode', fn () => $this->periode ? [
+                'id' => $this->periode->id,
+                'libelle' => $this->periode->libelle,
+                'numero' => $this->periode->numero,
+            ] : null),
             'est_annuel' => $this->estAnnuel(),
             'statut' => $statutValue,
+            'moyenne_generale' => $moyenne !== null ? (float) $moyenne : null,
+            'rang' => $snap['rang'] ?? $snap['rang_annuel'] ?? null,
             'appreciation_generale' => $this->appreciation_generale,
             'decision' => $this->decision,
             'snapshot' => $this->snapshot,

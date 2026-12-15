@@ -109,7 +109,10 @@ export const ParentBulletinsPage: React.FC = () => {
             const estAnnuel = Boolean((b as any).est_annuel || b.type === 'annuel');
             const periodeLibelle =
               b.periode?.libelle || (estAnnuel ? 'Bilan Annuel' : `Période #${b.periode_id ?? b.id}`);
-            const snap = b.snapshot || {};
+            const snap: any = b.snapshot || {};
+            const moyenne =
+              snap.moyenne_generale ?? snap.moyenne_annuelle ?? (b as any).moyenne_generale;
+            const rang = snap.rang ?? snap.rang_annuel ?? (b as any).rang;
 
             return (
               <div
@@ -136,16 +139,16 @@ export const ParentBulletinsPage: React.FC = () => {
                     <div className="flex justify-between items-center">
                       <span>Moyenne générale :</span>
                       <span className={`font-bold text-sm ${
-                        (snap.moyenne_generale || 0) >= 10 ? 'text-emerald-700' : 'text-rose-600'
+                        (Number(moyenne) || 0) >= 10 ? 'text-emerald-700' : 'text-rose-600'
                       }`}>
-                        {snap.moyenne_generale !== undefined ? `${Number(snap.moyenne_generale).toFixed(2)} / 20` : '—'}
+                        {moyenne !== undefined && moyenne !== null ? `${Number(moyenne).toFixed(2)} / 20` : '—'}
                       </span>
                     </div>
-                    {snap.rang && (
+                    {rang && (
                       <div className="flex justify-between">
                         <span>Rang de classe :</span>
                         <span className="font-semibold text-slate-800">
-                          {snap.rang}e {snap.effectif ? `sur ${snap.effectif}` : ''}
+                          {rang}e {snap.effectif ? `sur ${snap.effectif}` : ''}
                         </span>
                       </div>
                     )}

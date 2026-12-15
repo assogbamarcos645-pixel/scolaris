@@ -132,6 +132,12 @@ class PersonnelController extends Controller
             return response()->json(['message' => 'Membre introuvable.'], 404);
         }
 
+        if (! $user->hasRole(Role::ADMIN) && $personnel->hasRole(Role::DIRECTEUR)) {
+            return response()->json([
+                'message' => 'Seul un administrateur peut modifier le compte d\'un directeur.',
+            ], 403);
+        }
+
         $rolesAutorises = array_map(static fn (Role $r): string => $r->value, Role::rolesEncadrement());
         if (! $user->hasRole(Role::ADMIN)) {
             $rolesAutorises = array_values(array_diff($rolesAutorises, [Role::DIRECTEUR->value]));
@@ -171,6 +177,12 @@ class PersonnelController extends Controller
 
         if (! $user->hasRole(Role::ADMIN) && (int) $personnel->etablissement_id !== (int) $user->etablissement_id) {
             return response()->json(['message' => 'Membre introuvable.'], 404);
+        }
+
+        if (! $user->hasRole(Role::ADMIN) && $personnel->hasRole(Role::DIRECTEUR)) {
+            return response()->json([
+                'message' => 'Seul un administrateur peut désactiver le compte d\'un directeur.',
+            ], 403);
         }
 
         if ($personnel->id === $user->id) {

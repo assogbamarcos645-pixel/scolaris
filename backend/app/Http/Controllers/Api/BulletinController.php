@@ -269,7 +269,7 @@ class BulletinController extends Controller
             }
         }
 
-        $query = Bulletin::where('eleve_id', $eleve->id);
+        $query = Bulletin::with(['periode', 'anneeScolaire'])->where('eleve_id', $eleve->id);
 
         // Si rôle parent, filtrer STRICTEMENT sur les bulletins publiés
         if ($user && $user->hasRole(Role::PARENT)) {

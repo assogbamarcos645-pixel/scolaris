@@ -181,7 +181,8 @@ class DashboardEnseignantService
                     $manquantes = $effectifClasse - $notesSaisies;
                     $saisieIncomplete[] = [
                         'evaluation_id' => $eval->id,
-                        'libelle' => $eval->libelle,
+                        'titre' => $eval->titre,
+                        'libelle' => $eval->titre,
                         'type' => $eval->type instanceof \BackedEnum ? $eval->type->value : (string) $eval->type,
                         'statut' => $eval->statut instanceof \BackedEnum ? $eval->statut->value : (string) $eval->statut,
                         'date_evaluation' => Carbon::parse($eval->date_evaluation)->format('Y-m-d'),

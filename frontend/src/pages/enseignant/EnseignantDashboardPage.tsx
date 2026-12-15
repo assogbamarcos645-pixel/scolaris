@@ -79,9 +79,9 @@ export const EnseignantDashboardPage: React.FC = () => {
   const totalEvaluations = evaluations?.total || 0;
   const evalPubliees = evaluations?.par_statut?.publiee || 0;
   const pctPubliees = totalEvaluations > 0 ? Math.round((evalPubliees / totalEvaluations) * 100) : 0;
-  const incompleteCount = evaluations?.incompletes?.length || 0;
+  const incompleteCount = evaluations?.saisie_incomplete?.length || 0;
   const brouillonCount = evaluations?.par_statut?.brouillon || 0;
-  const absencesRecentesCount = assiduite?.absences_non_justifiees_7j ?? assiduite?.total_7j ?? 0;
+  const absencesRecentesCount = assiduite?.total_non_justifiees_7j ?? 0;
 
   const priorityItems: PriorityActionItem[] = [];
   if (incompleteCount > 0) {
