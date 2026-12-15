@@ -1,5 +1,10 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { DICT_FR_EN, DICT_FR_FON, translateWithFonRules } from '../i18n/dictionaries';
+import {
+  DICT_FR_EN,
+  DICT_FR_FON,
+  normalizeI18nKey,
+  translateWithFonRules,
+} from '../i18n/dictionaries';
 
 export type LangMode = 'fr' | 'en' | 'fon';
 export type ResolvedLang = 'fr' | 'en' | 'fon';
@@ -12,7 +17,7 @@ interface LanguageContextValue {
 }
 
 const STORAGE_KEY = 'scolaris_lang';
-const EN_CACHE_KEY = 'scolaris_en_cache_v1';
+const EN_CACHE_KEY = 'scolaris_en_cache_v2';
 
 const LanguageContext = createContext<LanguageContextValue | undefined>(undefined);
 
@@ -24,7 +29,6 @@ const detectBrowserLang = (): ResolvedLang => {
   return 'fr';
 };
 
-// Cache persistant des traductions automatiques EN (Google Translate public endpoint)
 const loadEnCache = (): Record<string, string> => {
   try {
     const raw = window.localStorage.getItem(EN_CACHE_KEY);
@@ -35,21 +39,24 @@ const loadEnCache = (): Record<string, string> => {
 };
 
 const enCache: Record<string, string> = typeof window !== 'undefined' ? loadEnCache() : {};
-const inFlightEn = new Set<string>();
-const pendingNodesByText = new Map<string, Set<Node>>();
+const pendingNodesByKey = new Map<string, Set<Node>>();
+const queueEn: string[] = [];
+const queuedSet = new Set<string>();
+let processingQueue = false;
 let saveTimer: number | null = null;
+let currentActiveLang: ResolvedLang = 'fr';
 
 const persistEnCache = () => {
   if (saveTimer !== null) return;
   saveTimer = window.setTimeout(() => {
     saveTimer = null;
     try {
-      const entries = Object.entries(enCache).slice(-600);
+      const entries = Object.entries(enCache).slice(-800);
       window.localStorage.setItem(EN_CACHE_KEY, JSON.stringify(Object.fromEntries(entries)));
     } catch {
       // Ignore quota errors
     }
-  }, 800);
+  }, 600);
 };
 
 const originalTextMap = new WeakMap<Node, string>();
@@ -65,92 +72,109 @@ const shouldSkipElement = (el: Element | null): boolean => {
   return Boolean(el.closest('[data-no-translate="true"]'));
 };
 
-const isTranslatableText = (trimmed: string): boolean => {
-  if (trimmed.length < 2) return false;
-  // Ignorer les nombres purs, montants FCFA purs, dates, codes courts tout en majuscules sans espace
-  if (/^[\d\s.,/%+:–—-]+$/.test(trimmed)) return false;
-  if (/^[A-Z0-9._@-]{2,14}$/.test(trimmed)) return false;
-  if (/^https?:\/\//i.test(trimmed)) return false;
-  return /[a-zA-ZÀ-ÿ]/.test(trimmed);
+const isTranslatableKey = (key: string): boolean => {
+  if (key.length < 2) return false;
+  if (/^[\d\s.,/%+:–—-]+$/.test(key)) return false;
+  if (/^[A-Z0-9._@-]{2,14}$/.test(key)) return false;
+  if (/^https?:\/\//i.test(key)) return false;
+  if (/^\+?\d[\d\s-]{6,}$/.test(key)) return false;
+  return /[a-zA-ZÀ-ÿ]/.test(key);
 };
 
-const fetchGoogleTranslateEn = async (trimmed: string, activeLangRef: { current: ResolvedLang }) => {
-  if (inFlightEn.has(trimmed) || enCache[trimmed]) return;
-  inFlightEn.add(trimmed);
-  try {
-    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=fr&tl=en&dt=t&q=${encodeURIComponent(trimmed)}`;
-    const res = await fetch(url);
-    if (!res.ok) return;
-    const data = await res.json();
-    const translated = Array.isArray(data?.[0])
-      ? data[0].map((part: any) => (Array.isArray(part) ? part[0] : '')).join('')
-      : '';
-    if (translated && translated.trim()) {
-      enCache[trimmed] = translated.trim();
-      persistEnCache();
-      if (activeLangRef.current === 'en') {
-        const nodes = pendingNodesByText.get(trimmed);
-        if (nodes) {
-          isApplying = true;
-          nodes.forEach((n) => {
-            const orig = originalTextMap.get(n);
-            if (orig) {
-              n.nodeValue = orig.replace(trimmed, enCache[trimmed]);
+const replacePreservingEdges = (orig: string, translated: string): string => {
+  const lead = orig.match(/^\s*/)?.[0] ?? '';
+  const trail = orig.match(/\s*$/)?.[0] ?? '';
+  return `${lead}${translated}${trail}`;
+};
+
+const processEnQueue = async () => {
+  if (processingQueue) return;
+  processingQueue = true;
+
+  while (queueEn.length > 0) {
+    if (currentActiveLang !== 'en') {
+      queueEn.length = 0;
+      queuedSet.clear();
+      break;
+    }
+
+    const key = queueEn.shift()!;
+    queuedSet.delete(key);
+
+    if (enCache[key]) continue;
+
+    try {
+      // MyMemory API (CORS ouvert nativement, gratuit, sans clé requise)
+      const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(key.slice(0, 480))}&langpair=fr|en`;
+      const res = await fetch(url);
+      if (res.ok) {
+        const data = await res.json();
+        const translated = String(data?.responseData?.translatedText || '').trim();
+        if (translated && !translated.toUpperCase().includes('MYMEMORY WARNING')) {
+          enCache[key] = translated;
+          persistEnCache();
+          if (currentActiveLang === 'en') {
+            const nodes = pendingNodesByKey.get(key);
+            if (nodes) {
+              isApplying = true;
+              nodes.forEach((n) => {
+                const orig = originalTextMap.get(n);
+                if (orig) n.nodeValue = replacePreservingEdges(orig, translated);
+              });
+              isApplying = false;
             }
-          });
-          isApplying = false;
+          }
         }
       }
+    } catch {
+      // Repli silencieux hors ligne
+    } finally {
+      pendingNodesByKey.delete(key);
     }
-  } catch {
-    // Repli silencieux si hors ligne ou bloqué
-  } finally {
-    inFlightEn.delete(trimmed);
-    pendingNodesByText.delete(trimmed);
+
+    // Petite pause anti rate-limit
+    await new Promise((r) => setTimeout(r, 80));
   }
+
+  processingQueue = false;
 };
 
-const translateImmediate = (
-  raw: string,
-  lang: ResolvedLang,
-  node?: Node,
-  activeLangRef?: { current: ResolvedLang }
-): string => {
+const translateImmediate = (raw: string, lang: ResolvedLang, node?: Node): string => {
   if (lang === 'fr') return raw;
-  const trimmed = raw.trim();
-  if (!isTranslatableText(trimmed)) return raw;
+  const key = normalizeI18nKey(raw);
+  if (!isTranslatableKey(key)) return raw;
 
   if (lang === 'fon') {
-    const exact = DICT_FR_FON[trimmed];
-    if (exact) return raw.replace(trimmed, exact);
-    const ruled = translateWithFonRules(trimmed);
-    return ruled !== trimmed ? raw.replace(trimmed, ruled) : raw;
+    const exact = DICT_FR_FON[key];
+    if (exact) return replacePreservingEdges(raw, exact);
+    const ruled = translateWithFonRules(key);
+    return ruled !== key ? replacePreservingEdges(raw, ruled) : raw;
   }
 
-  // Mode EN : 1) dictionnaire exact, 2) cache local, 3) traduction auto asynchrone
-  const exactEn = DICT_FR_EN[trimmed];
-  if (exactEn) return raw.replace(trimmed, exactEn);
+  // Mode EN : 1) dictionnaire exact normalisé, 2) cache local, 3) file MyMemory CORS-safe
+  const exactEn = DICT_FR_EN[key];
+  if (exactEn) return replacePreservingEdges(raw, exactEn);
 
-  if (enCache[trimmed]) {
-    return raw.replace(trimmed, enCache[trimmed]);
+  if (enCache[key]) {
+    return replacePreservingEdges(raw, enCache[key]);
   }
 
-  if (node && activeLangRef && typeof fetch !== 'undefined') {
-    if (!pendingNodesByText.has(trimmed)) {
-      pendingNodesByText.set(trimmed, new Set());
+  if (node && typeof fetch !== 'undefined') {
+    if (!pendingNodesByKey.has(key)) {
+      pendingNodesByKey.set(key, new Set());
     }
-    pendingNodesByText.get(trimmed)!.add(node);
-    void fetchGoogleTranslateEn(trimmed, activeLangRef);
+    pendingNodesByKey.get(key)!.add(node);
+    if (!queuedSet.has(key)) {
+      queuedSet.add(key);
+      queueEn.push(key);
+      void processEnQueue();
+    }
   }
 
   return raw;
 };
 
-const applyTranslationToTree = (
-  root: Node,
-  lang: ResolvedLang,
-  activeLangRef: { current: ResolvedLang }
-) => {
+const applyTranslationToTree = (root: Node, lang: ResolvedLang) => {
   if (isApplying) return;
   isApplying = true;
 
@@ -164,7 +188,7 @@ const applyTranslationToTree = (
           originalTextMap.set(node, node.nodeValue || '');
         }
         const orig = originalTextMap.get(node) || '';
-        const target = translateImmediate(orig, lang, node, activeLangRef);
+        const target = translateImmediate(orig, lang, node);
         if (node.nodeValue !== target) {
           node.nodeValue = target;
         }
@@ -204,20 +228,19 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const resolvedLang: ResolvedLang = mode;
 
   useEffect(() => {
-    const activeLangRef = { current: resolvedLang };
+    currentActiveLang = resolvedLang;
     document.documentElement.lang = resolvedLang;
     if (typeof document === 'undefined' || !document.body) return;
 
-    applyTranslationToTree(document.body, resolvedLang, activeLangRef);
+    applyTranslationToTree(document.body, resolvedLang);
 
-    // Observer toute mutation React (changement de page, modals, onglets, ScolaBot)
     const observer = new MutationObserver((mutations) => {
       if (isApplying) return;
       for (const m of mutations) {
         if (m.type === 'childList') {
           m.addedNodes.forEach((added) => {
             if (added.nodeType === Node.ELEMENT_NODE || added.nodeType === Node.TEXT_NODE) {
-              applyTranslationToTree(added, resolvedLang, activeLangRef);
+              applyTranslationToTree(added, resolvedLang);
             }
           });
         }
@@ -225,10 +248,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
 
     observer.observe(document.body, { childList: true, subtree: true });
-    return () => {
-      activeLangRef.current = 'fr';
-      observer.disconnect();
-    };
+    return () => observer.disconnect();
   }, [resolvedLang]);
 
   const setMode = (next: LangMode) => {
