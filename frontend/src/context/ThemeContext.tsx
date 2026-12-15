@@ -77,3 +77,14 @@ export const useTheme = (): ThemeContextValue => {
   if (!ctx) throw new Error('useTheme doit être utilisé dans ThemeProvider');
   return ctx;
 };
+
+export const useOptionalTheme = (): ThemeContextValue => {
+  const ctx = useContext(ThemeContext);
+  if (ctx) return ctx;
+  return {
+    mode: 'auto',
+    resolvedTheme: 'light',
+    setMode: () => {},
+    cycleMode: () => {},
+  };
+};

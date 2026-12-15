@@ -128,6 +128,14 @@ html.dark body {
   color: #eef1fb;
 }
 
+html.dark .scolaris-brand-panel {
+  background: linear-gradient(145deg, #0d1238 0%, #161e5e 56%, #2329A8 100%);
+}
+
+html.dark .scolaris-brand-panel::after {
+  background: radial-gradient(circle, rgba(255, 102, 36, 0.24) 0%, rgba(238, 155, 41, 0.1) 45%, transparent 72%);
+}
+
 /* Surfaces claires -> surfaces sombres cohérentes */
 html.dark .bg-white,
 html.dark .bg-white\/95,
@@ -194,10 +202,15 @@ html.dark .text-\[\#2329A8\] {
 
 html.dark .text-\[\#4e546d\],
 html.dark .text-\[\#5a607a\],
+html.dark .text-\[\#3d3a55\],
 html.dark .text-\[\#7c746e\],
 html.dark .text-slate-600,
 html.dark .text-slate-500 {
   color: #a4add1 !important;
+}
+
+html.dark .text-\[\#d94e12\] {
+  color: #ff9b73 !important;
 }
 
 html.dark .text-\[\#848aa3\],
@@ -217,6 +230,14 @@ html.dark textarea {
 html.dark input::placeholder,
 html.dark textarea::placeholder {
   color: #6e78a3 !important;
+}
+
+html.dark input:-webkit-autofill,
+html.dark input:-webkit-autofill:hover,
+html.dark input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #eef1fb !important;
+  -webkit-box-shadow: 0 0 0px 1000px #0e132b inset !important;
+  transition: background-color 5000s ease-in-out 0s;
 }
 
 /* Survols */
