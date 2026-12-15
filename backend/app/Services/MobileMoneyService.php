@@ -25,6 +25,31 @@ class MobileMoneyService
         return (string) env('MOBILE_MONEY_PROVIDER', 'sandbox');
     }
 
+    public function saspayEnv(): string
+    {
+        $envMode = strtolower((string) env('SASPAY_ENV', 'sandbox'));
+
+        return ($envMode === 'live' || $envMode === 'production') ? 'live' : 'sandbox';
+    }
+
+    public function saspayApiKey(): string
+    {
+        if ($this->saspayEnv() === 'live') {
+            return trim((string) (env('SASPAY_LIVE_API_KEY') ?: env('SASPAY_API_KEY', '')));
+        }
+
+        return trim((string) (env('SASPAY_SANDBOX_API_KEY') ?: env('SASPAY_API_KEY', '')));
+    }
+
+    public function saspayWebhookSecret(): string
+    {
+        if ($this->saspayEnv() === 'live') {
+            return trim((string) (env('SASPAY_LIVE_WEBHOOK_SECRET') ?: env('SASPAY_WEBHOOK_SECRET') ?: env('MOBILE_MONEY_WEBHOOK_SECRET', '')));
+        }
+
+        return trim((string) (env('SASPAY_SANDBOX_WEBHOOK_SECRET') ?: env('SASPAY_WEBHOOK_SECRET') ?: env('MOBILE_MONEY_WEBHOOK_SECRET', '')));
+    }
+
     public function saspayBaseUrl(): string
     {
         $custom = trim((string) env('SASPAY_BASE_URL', ''));
@@ -32,9 +57,7 @@ class MobileMoneyService
             return rtrim($custom, '/');
         }
 
-        $envMode = strtolower((string) env('SASPAY_ENV', 'sandbox'));
-
-        return $envMode === 'live' || $envMode === 'production'
+        return $this->saspayEnv() === 'live'
             ? 'https://api.saspay.me/api/v1'
             : 'https://sandbox-api.saspay.me/api/v1';
     }
@@ -66,7 +89,7 @@ class MobileMoneyService
         $rawResponse = null;
 
         if ($provider === 'saspay') {
-            $apiKey = trim((string) env('SASPAY_API_KEY', ''));
+            $apiKey = $this->saspayApiKey();
             if ($apiKey === '') {
                 throw ValidationException::withMessages([
                     'provider' => ['La clé API SasPay (SASPAY_API_KEY) n\'est pas configurée sur le serveur.'],
@@ -144,7 +167,7 @@ class MobileMoneyService
             return $tx;
         }
 
-        $apiKey = trim((string) env('SASPAY_API_KEY', ''));
+        $apiKey = $this->saspayApiKey();
         if ($apiKey === '') {
             return $tx;
         }
@@ -244,7 +267,7 @@ class MobileMoneyService
      */
     public function verifierSignatureWebhook(string $rawPayload, ?string $signature): bool
     {
-        $secret = trim((string) (env('SASPAY_WEBHOOK_SECRET') ?: env('MOBILE_MONEY_WEBHOOK_SECRET', '')));
+        $secret = $this->saspayWebhookSecret();
         if ($secret === '') {
             return $this->providerActif() === 'sandbox';
         }
