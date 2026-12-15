@@ -18,6 +18,12 @@ class TransactionMobileMoney extends Model
         'celtiis_cash' => 'Celtiis Cash',
     ];
 
+    public const SASPAY_NETWORKS = [
+        'mtn_momo' => 'mtn_bj',
+        'moov_money' => 'moov_bj',
+        'celtiis_cash' => 'celtiis_bj',
+    ];
+
     protected $fillable = [
         'etablissement_id',
         'annee_scolaire_id',
@@ -26,11 +32,13 @@ class TransactionMobileMoney extends Model
         'echeance_id',
         'paiement_id',
         'reference',
+        'provider_transaction_id',
         'provider',
         'operateur',
         'telephone',
         'montant_fcfa',
         'statut',
+        'checkout_url',
         'payload_webhook',
         'confirme_le',
     ];

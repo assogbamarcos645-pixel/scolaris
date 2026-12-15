@@ -54,11 +54,12 @@ class MobileMoneyController extends Controller
             (int) $validated['montant_fcfa'],
             $validated['operateur'],
             $validated['telephone'],
-            isset($validated['echeance_id']) ? (int) $validated['echeance_id'] : null
+            isset($validated['echeance_id']) ? (int) $validated['echeance_id'] : null,
+            $user->email
         );
 
         return response()->json([
-            'message' => 'Demande de paiement Mobile Money initiée. Validez sur votre téléphone.',
+            'message' => 'Demande de paiement Mobile Money initiée via '.($tx->provider === 'saspay' ? 'SasPay' : 'le mode démo').'. Validez sur votre téléphone.',
             'data' => $this->formater($tx),
         ], 201);
     }
@@ -69,19 +70,20 @@ class MobileMoneyController extends Controller
     public function statut(Request $request, string $reference): JsonResponse
     {
         $tx = $this->resoudreTransactionParent($request, $reference);
+        $tx = $this->mobileMoneyService->verifierStatutSaspay($tx);
 
         return response()->json(['data' => $this->formater($tx)]);
     }
 
     /**
      * POST /api/parent/paiements/mobile-money/{reference}/simuler-confirmation
-     * Actif uniquement en mode sandbox pour les démonstrations sans débit réel.
+     * Actif uniquement en mode sandbox local pour les démonstrations sans débit réel.
      */
     public function simulerConfirmation(Request $request, string $reference): JsonResponse
     {
         if ($this->mobileMoneyService->providerActif() !== 'sandbox') {
             return response()->json([
-                'message' => 'La simulation est désactivée en mode production.',
+                'message' => 'La simulation locale est désactivée lorsque SasPay est actif.',
             ], 403);
         }
 
@@ -96,35 +98,52 @@ class MobileMoneyController extends Controller
 
     /**
      * POST /api/webhooks/mobile-money
-     * Webhook signé HMAC-SHA256 (FedaPay / Kkiapay) — strictement idempotent.
+     * Webhook signé HMAC-SHA256 compatible SasPay ({ event, data: { id, reference, status } })
+     * et format direct ({ reference, statut }) — strictement idempotent.
      */
     public function webhook(Request $request): JsonResponse
     {
         $raw = $request->getContent();
-        $signature = $request->header('X-Scolaris-Signature') ?? $request->header('X-Webhook-Signature');
+        $signature = $request->header('X-SasPay-Signature')
+            ?? $request->header('X-Scolaris-Signature')
+            ?? $request->header('X-Webhook-Signature');
 
         if (! $this->mobileMoneyService->verifierSignatureWebhook($raw, $signature)) {
             return response()->json(['message' => 'Signature webhook invalide.'], 401);
         }
 
-        $validated = $request->validate([
-            'reference' => ['required', 'string', 'max:64'],
-            'statut' => ['required', 'string', Rule::in(['reussie', 'echouee', 'annulee'])],
-        ]);
+        $event = strtolower((string) $request->input('event', ''));
+        $data = is_array($request->input('data')) ? $request->input('data') : [];
+
+        $providerTxId = $data['id'] ?? $request->input('transaction_id');
+        $reference = $data['reference'] ?? $request->input('reference');
 
         $tx = TransactionMobileMoney::withoutGlobalScopes()
-            ->where('reference', $validated['reference'])
+            ->when($providerTxId, fn ($q) => $q->where('provider_transaction_id', (string) $providerTxId))
+            ->when(! $providerTxId && $reference, fn ($q) => $q->where('reference', (string) $reference))
             ->first();
+
+        if (! $tx && $reference) {
+            $tx = TransactionMobileMoney::withoutGlobalScopes()
+                ->where('reference', (string) $reference)
+                ->first();
+        }
 
         if (! $tx) {
             return response()->json(['message' => 'Transaction introuvable.'], 404);
         }
 
-        if ($validated['statut'] === 'reussie') {
+        $statusRaw = strtoupper((string) ($data['status'] ?? $request->input('statut', '')));
+        $isSuccess = $event === 'transaction.success'
+            || in_array($statusRaw, ['SUCCESS', 'SUCCESSFUL', 'COMPLETED', 'REUSSIE'], true);
+        $isFailed = $event === 'transaction.failed'
+            || in_array($statusRaw, ['FAILED', 'ECHOUEE', 'CANCELLED', 'CANCELED', 'ANNULEE'], true);
+
+        if ($isSuccess) {
             $tx = $this->mobileMoneyService->confirmer($tx, $request->all());
-        } elseif ($tx->statut === 'en_attente') {
+        } elseif ($isFailed && $tx->statut === 'en_attente') {
             $tx->update([
-                'statut' => $validated['statut'],
+                'statut' => in_array($statusRaw, ['CANCELLED', 'CANCELED', 'ANNULEE'], true) ? 'annulee' : 'echouee',
                 'payload_webhook' => $request->all(),
             ]);
         }
@@ -151,12 +170,14 @@ class MobileMoneyController extends Controller
         return [
             'id' => $tx->id,
             'reference' => $tx->reference,
+            'provider_transaction_id' => $tx->provider_transaction_id,
             'provider' => $tx->provider,
             'operateur' => $tx->operateur,
             'operateur_libelle' => TransactionMobileMoney::OPERATEURS[$tx->operateur] ?? $tx->operateur,
             'telephone' => $tx->telephone,
             'montant_fcfa' => (int) $tx->montant_fcfa,
             'statut' => $tx->statut,
+            'checkout_url' => $tx->checkout_url,
             'paiement_id' => $tx->paiement_id,
             'lien_recu_pdf' => $tx->paiement_id ? "/api/paiements/{$tx->paiement_id}/recu" : null,
             'confirme_le' => $tx->confirme_le?->toIso8601String(),

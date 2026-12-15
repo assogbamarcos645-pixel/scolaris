@@ -378,6 +378,48 @@ export const ParentFinancesPage: React.FC = () => {
               </div>
             </div>
 
+            {momoTx.checkout_url && momoTx.statut === 'en_attente' && (
+              <a
+                href={momoTx.checkout_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block w-full text-center py-2.5 px-4 rounded-lg bg-[#2329A8] hover:bg-[#1a1f82] text-white font-semibold"
+              >
+                Ouvrir la page de paiement SasPay
+              </a>
+            )}
+
+            {momoTx.statut === 'en_attente' && momoTx.provider === 'saspay' && (
+              <Button
+                variant="primary"
+                className="w-full"
+                isLoading={momoLoading}
+                onClick={async () => {
+                  setMomoLoading(true);
+                  try {
+                    const res = await api.get(`/parent/paiements/mobile-money/${momoTx.reference}`);
+                    const updated = res.data?.data;
+                    setMomoTx(updated);
+                    if (updated?.statut === 'reussie') {
+                      success('Paiement SasPay confirmé ! Votre reçu PDF est prêt.');
+                      queryClient.invalidateQueries({ queryKey: ['situation-financiere-enfant'] });
+                      queryClient.invalidateQueries({ queryKey: ['dashboard-parent'] });
+                    } else if (updated?.statut === 'echouee' || updated?.statut === 'annulee') {
+                      toastError('Le paiement SasPay n\'a pas abouti.');
+                    } else {
+                      success('Toujours en attente de validation sur votre téléphone.');
+                    }
+                  } catch (err: any) {
+                    toastError(err?.message || 'Impossible de vérifier le statut SasPay.');
+                  } finally {
+                    setMomoLoading(false);
+                  }
+                }}
+              >
+                Vérifier le statut du paiement (SasPay)
+              </Button>
+            )}
+
             {momoTx.statut === 'en_attente' && momoTx.provider === 'sandbox' && (
               <Button
                 className="w-full bg-[#FF6624] hover:bg-[#d94e12] text-white border-none"
