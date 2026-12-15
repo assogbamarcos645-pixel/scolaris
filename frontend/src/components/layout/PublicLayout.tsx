@@ -305,8 +305,12 @@ export const PublicLayout: React.FC = () => {
 
         <div className="border-t border-white/10">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[12px] text-white/45">
-            <span>&copy; {new Date().getFullYear()} Scolaris Bénin. Tous droits réservés.</span>
-            <span>Conforme à l&apos;arrêté n°029/MESTFP du 6 mai 2024</span>
+            <span>&copy; {new Date().getFullYear()} Scolaris Bénin — Conforme à l&apos;arrêté MESTFP 2024. Tous droits réservés.</span>
+            <div className="flex items-center gap-4">
+              <Link to="/a-propos" className="hover:text-white transition-colors">Mentions légales</Link>
+              <span>&middot;</span>
+              <Link to="/faq" className="hover:text-white transition-colors">Confidentialité</Link>
+            </div>
           </div>
         </div>
       </footer>

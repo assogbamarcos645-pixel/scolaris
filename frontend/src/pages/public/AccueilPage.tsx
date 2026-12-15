@@ -4,7 +4,6 @@ import {
   ArrowRight,
   ArrowLeft,
   Check,
-  X,
   QrCode,
   ShieldCheck,
   Bot,
@@ -105,40 +104,44 @@ const AVEC_SCOLARIS = [
 
 const QUATRE_ESPACES = [
   {
+    id: 'direction' as const,
     surtitre: 'DIRECTION & ADMINISTRATION',
+    badgeClass: 'bg-[#e6f0ff] text-[#1e3a8a] dark:bg-[#1e2d66] dark:text-[#93c5fd]',
+    topBg: 'bg-gradient-to-b from-[#e8f2ff] to-[#f4f8ff] dark:from-[#16204d] dark:to-[#13193b]',
     titre: 'Piloter l\'établissement',
-    desc: 'Inscriptions, pré-inscriptions, caisse FCFA, dépenses, vacations RH, conseil de classe et éditions PDF officielles.',
+    desc: 'Effectifs, classes, enseignants, élèves, droits d\'accès, caisse FCFA, vacations RH et éditions officielles.',
     cta: 'Espace administration',
     to: '/connexion',
-    photo: '/images/benin-montaigne-cotonou.jpg',
-    alt: 'Cour d\'un établissement scolaire au Bénin',
   },
   {
+    id: 'enseignant' as const,
     surtitre: 'ENSEIGNANTS',
+    badgeClass: 'bg-[#f1eaff] text-[#5b21b6] dark:bg-[#2a1f52] dark:text-[#c4b5fd]',
+    topBg: 'bg-gradient-to-b from-[#f4effb] to-[#faf8fe] dark:from-[#201944] dark:to-[#171536]',
     titre: 'Travailler depuis son téléphone',
-    desc: 'Saisie des notes avec virgule, appel en classe, cahier de texte, emploi du temps et suivi des heures de vacation.',
+    desc: 'Saisie des notes avec virgule, appel en classe, cahier de texte, emploi du temps et heures de vacation.',
     cta: 'Espace enseignants',
     to: '/connexion',
-    photo: '/images/benin-ecole-229.jpg',
-    alt: 'Enseignants et élèves dans une classe au Bénin',
   },
   {
+    id: 'parent' as const,
     surtitre: 'PARENTS',
+    badgeClass: 'bg-[#fef3c7] text-[#92400e] dark:bg-[#3b2912] dark:text-[#fcd34d]',
+    topBg: 'bg-gradient-to-b from-[#fff5dc] to-[#fffaf0] dark:from-[#2c2214] dark:to-[#1c1a2e]',
     titre: 'Suivre la scolarité de son enfant',
-    desc: 'Résultats en direct, alertes d\'absence, téléchargement des bulletins PDF et paiement Mobile Money sécurisé.',
+    desc: 'Résultats en direct, alertes d\'absence, bulletins PDF et paiement Mobile Money (MTN, Moov, Celtiis).',
     cta: 'Espace parents',
     to: '/connexion',
-    photo: '/images/benin-notre-dame-cour.jpg',
-    alt: 'Établissement scolaire béninois',
   },
   {
+    id: 'eleve' as const,
     surtitre: 'ÉLÈVES',
+    badgeClass: 'bg-[#dcfce7] text-[#166534] dark:bg-[#123326] dark:text-[#86efac]',
+    topBg: 'bg-gradient-to-b from-[#e7f9ef] to-[#f4fcf8] dark:from-[#132b24] dark:to-[#121933]',
     titre: 'Consulter ses notes et réviser',
-    desc: 'Moyennes par matière, emploi du temps hebdomadaire, devoirs à faire, bulletins et accompagnement ScolaBot IA.',
+    desc: 'Moyennes par matière, emploi du temps, devoirs à rendre, bulletins et assistant ScolaBot IA.',
     cta: 'Espace élève',
     to: '/connexion',
-    photo: '/images/benin-eleves-uniforme-2.jpg',
-    alt: 'Élèves en uniforme scolaire au Bénin',
   },
 ];
 
@@ -394,17 +397,17 @@ export const AccueilPage: React.FC = () => {
                 </a>
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-[13px] text-white/70">
-                <span className="inline-flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5 text-[#EE9B29]" />
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-[12.5px] text-white/75">
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <Smartphone className="w-3.5 h-3.5 text-[#EE9B29]" />
                   Ordinateur, tablette et téléphone
                 </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5 text-[#EE9B29]" />
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <Calendar className="w-3.5 h-3.5 text-[#EE9B29]" />
                   Trimestres ou semestres
                 </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5 text-[#EE9B29]" />
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <Lock className="w-3.5 h-3.5 text-[#EE9B29]" />
                   Accès protégés par profil
                 </span>
               </div>
@@ -412,27 +415,27 @@ export const AccueilPage: React.FC = () => {
 
             {/* Colonne droite : Fenêtre desktop légèrement inclinée + iPhone superposé */}
             <div className="lg:col-span-6 relative lg:pl-4">
-              <div className="relative pt-6 pb-8">
-                {/* Fenêtre navigateur inclinée */}
-                <div className="rounded-2xl border border-white/20 bg-white text-[#181b2e] overflow-hidden scolaris-elev-mockup lg:rotate-[-1.2deg]">
-                  <div className="px-4 py-2.5 bg-[#f4f6fb] border-b border-[#e5e9f2] flex items-center justify-between">
+              <div className="relative pt-2 pb-10">
+                {/* Fenêtre navigateur inclinée (surfaces explicitement claires même en mode sombre) */}
+                <div className="rounded-2xl border border-white/20 !bg-white !text-[#181b2e] overflow-hidden scolaris-elev-mockup lg:rotate-[-1.2deg]">
+                  <div className="px-4 py-2.5 !bg-[#f4f6fb] border-b border-[#e5e9f2] flex items-center justify-between">
                     <div className="flex items-center gap-1.5">
                       <span className="w-2.5 h-2.5 rounded-full bg-[#ef4444]/80" />
                       <span className="w-2.5 h-2.5 rounded-full bg-[#EE9B29]/90" />
                       <span className="w-2.5 h-2.5 rounded-full bg-[#10b981]/80" />
                     </div>
-                    <div className="px-3 py-0.5 rounded-md bg-white border border-[#e5e9f2] text-[10px] font-mono text-[#5a607a]">
+                    <div className="px-3 py-0.5 rounded-md !bg-white border border-[#e5e9f2] text-[10px] font-mono !text-[#5a607a]">
                       scolaris.bj/direction/accueil
                     </div>
-                    <span className="text-[10px] font-bold text-[#2329A8]">Bénin</span>
+                    <span className="text-[10px] font-bold !text-[#2329A8]">Bénin</span>
                   </div>
 
                   {/* Deux cartes de promotions avec grands donuts multicolores façon Scolaria */}
-                  <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#f8faff]">
-                    <div className="rounded-xl bg-white border border-[#edf0f7] p-4 space-y-3">
+                  <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-4 !bg-[#f8faff]">
+                    <div className="rounded-xl !bg-white border border-[#edf0f7] p-4 space-y-3">
                       <div className="flex items-center justify-between">
-                        <p className="text-xs font-bold text-[#181b2e]">Promotion 6ème</p>
-                        <span className="px-2 py-0.5 rounded-full bg-[#eef2ff] text-[#2329A8] text-[10px] font-bold">
+                        <p className="text-xs font-bold !text-[#181b2e]">Promotion 6ème</p>
+                        <span className="px-2 py-0.5 rounded-full !bg-[#eef2ff] !text-[#2329A8] text-[10px] font-bold">
                           5 classes
                         </span>
                       </div>
@@ -447,20 +450,20 @@ export const AccueilPage: React.FC = () => {
                       </div>
                       <div className="space-y-1 text-[10.5px]">
                         <div className="flex justify-between">
-                          <span className="text-[#5a607a]">#1 6ème M A</span>
-                          <span className="font-bold text-[#181b2e] tabular-nums">13,14/20</span>
+                          <span className="!text-[#5a607a]">#1 6ème M A</span>
+                          <span className="font-bold !text-[#181b2e] tabular-nums">13,14/20</span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-[#5a607a]">#2 6ème M B</span>
-                          <span className="font-bold text-[#181b2e] tabular-nums">12,48/20</span>
+                          <span className="!text-[#5a607a]">#2 6ème M B</span>
+                          <span className="font-bold !text-[#181b2e] tabular-nums">12,48/20</span>
                         </div>
                       </div>
                     </div>
 
-                    <div className="rounded-xl bg-white border border-[#edf0f7] p-4 space-y-3">
+                    <div className="rounded-xl !bg-white border border-[#edf0f7] p-4 space-y-3">
                       <div className="flex items-center justify-between">
-                        <p className="text-xs font-bold text-[#181b2e]">Promotion 5ème</p>
-                        <span className="px-2 py-0.5 rounded-full bg-[#eef2ff] text-[#2329A8] text-[10px] font-bold">
+                        <p className="text-xs font-bold !text-[#181b2e]">Promotion 5ème</p>
+                        <span className="px-2 py-0.5 rounded-full !bg-[#eef2ff] !text-[#2329A8] text-[10px] font-bold">
                           5 classes
                         </span>
                       </div>
@@ -475,16 +478,16 @@ export const AccueilPage: React.FC = () => {
                       </div>
                       <div className="space-y-1 text-[10.5px]">
                         <div className="flex justify-between">
-                          <span className="text-[#5a607a]">#1 5ème M B</span>
-                          <span className="font-bold text-[#181b2e] tabular-nums">12,36/20</span>
+                          <span className="!text-[#5a607a]">#1 5ème M B</span>
+                          <span className="font-bold !text-[#181b2e] tabular-nums">12,36/20</span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-[#5a607a]">#2 5ème M D</span>
-                          <span className="font-bold text-[#181b2e] tabular-nums">11,78/20</span>
+                          <span className="!text-[#5a607a]">#2 5ème M D</span>
+                          <span className="font-bold !text-[#181b2e] tabular-nums">11,78/20</span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-[#5a607a]">#3 5ème M A</span>
-                          <span className="font-bold text-[#181b2e] tabular-nums">11,20/20</span>
+                          <span className="!text-[#5a607a]">#3 5ème M A</span>
+                          <span className="font-bold !text-[#181b2e] tabular-nums">11,20/20</span>
                         </div>
                       </div>
                     </div>
@@ -492,8 +495,8 @@ export const AccueilPage: React.FC = () => {
                 </div>
 
                 {/* iPhone superposé avec encoche et switches iOS (style Scolaria exact) */}
-                <div className="mt-4 sm:mt-0 sm:absolute sm:-bottom-4 sm:left-2 w-full sm:w-[228px] rounded-[28px] border-[5px] border-[#111428] bg-white text-[#181b2e] overflow-hidden scolaris-elev-mockup">
-                  <div className="pt-2 pb-1.5 px-4 bg-white flex items-center justify-between text-[10px] font-bold text-[#181b2e]">
+                <div className="mt-4 sm:mt-0 sm:absolute sm:-bottom-4 sm:left-2 w-full sm:w-[228px] rounded-[28px] border-[5px] border-[#111428] !bg-white !text-[#181b2e] overflow-hidden scolaris-elev-mockup">
+                  <div className="pt-2 pb-1.5 px-4 !bg-white flex items-center justify-between text-[10px] font-bold !text-[#181b2e]">
                     <span>08:20</span>
                     <span className="w-14 h-3.5 rounded-full bg-[#111428]" />
                     <span>4G 82%</span>
@@ -503,11 +506,11 @@ export const AccueilPage: React.FC = () => {
                       <span className="w-6 h-6 rounded-lg bg-[#2329A8] text-white flex items-center justify-center">
                         <GraduationCap className="w-3.5 h-3.5" />
                       </span>
-                      <span className="text-xs font-extrabold text-[#181b2e]">Scolaris</span>
+                      <span className="text-xs font-extrabold !text-[#181b2e]">Scolaris</span>
                     </div>
-                    <span className="text-[10px] font-bold text-[#355CF5]">Appel 6ème A</span>
+                    <span className="text-[10px] font-bold !text-[#355CF5]">Appel 6ème A</span>
                   </div>
-                  <div className="p-3 space-y-2.5 text-[11px]">
+                  <div className="p-3 space-y-2.5 text-[11px] !bg-white">
                     {[
                       { nom: 'Mireille DOSSOU', mat: '26A003', on: true },
                       { nom: 'Rodrigue GBAGUIDI', mat: '26A004', on: true },
@@ -515,8 +518,8 @@ export const AccueilPage: React.FC = () => {
                     ].map((el) => (
                       <div key={el.mat} className="flex items-center justify-between">
                         <div>
-                          <p className="font-semibold text-[#181b2e] leading-tight">{el.nom}</p>
-                          <p className="text-[9.5px] text-[#7c839e] font-mono">— {el.mat}</p>
+                          <p className="font-semibold !text-[#181b2e] leading-tight">{el.nom}</p>
+                          <p className="text-[9.5px] !text-[#7c839e] font-mono">— {el.mat}</p>
                         </div>
                         <div
                           className={cn(
@@ -531,12 +534,12 @@ export const AccueilPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* 3 Pastilles flottantes autour du mockup */}
-                <div className="hidden sm:flex items-center gap-2 absolute -top-1 right-2 px-3.5 py-2 rounded-full bg-white text-[#181b2e] text-[11.5px] font-semibold scolaris-elev-pill scolaris-float">
+                {/* Pastilles flottantes autour du mockup */}
+                <div className="hidden sm:flex items-center gap-2 absolute -top-2 right-2 px-3.5 py-2 rounded-full !bg-white !text-[#181b2e] text-[11.5px] font-semibold scolaris-elev-pill scolaris-float">
                   <span className="w-2 h-2 rounded-full bg-[#10b981]" />
                   Notes enregistrées · Mathématiques · 6ème A
                 </div>
-                <div className="hidden sm:flex items-center gap-2 absolute -bottom-3 right-0 px-3.5 py-2 rounded-full bg-white text-[#181b2e] text-[11.5px] font-semibold scolaris-elev-pill scolaris-float-delayed">
+                <div className="hidden sm:flex items-center gap-2 absolute -bottom-3 right-0 px-3.5 py-2 rounded-full !bg-white !text-[#181b2e] text-[11.5px] font-semibold scolaris-elev-pill scolaris-float-delayed">
                   <span className="w-2 h-2 rounded-full bg-[#FF6624]" />
                   Versement Mobile Money · Reçu imprimé
                 </div>
@@ -544,6 +547,8 @@ export const AccueilPage: React.FC = () => {
             </div>
           </div>
         </div>
+        {/* Fondu doux vers la section Marquee */}
+        <div className="h-10 bg-gradient-to-b from-transparent to-[#f6f8fc]/15 pointer-events-none" />
       </section>
 
       {/* ================================================================
@@ -568,94 +573,101 @@ export const AccueilPage: React.FC = () => {
           </div>
         </div>
 
-        {/* 4 Cartes KPI blanches aérées avec ombre douce */}
+        {/* 4 Cartes KPI blanches aérées avec ombre douce (apparition simultanée sans escalier) */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {KPIS.map((kpi, i) => (
-              <ScrollReveal key={kpi.valeur} delay={i * 70}>
-                <div className="h-full rounded-2xl bg-white dark:bg-[#141a3a] p-7 sm:p-8 scolaris-elev-card">
-                  <p className="font-display text-5xl font-extrabold text-[#2329A8] dark:text-[#93c5fd] tracking-tight tabular-nums">
-                    {kpi.valeur}
-                  </p>
-                  <p className="mt-4 text-[14px] text-[#5a607a] dark:text-[#b4bddf] leading-relaxed">
-                    {kpi.legende}
-                  </p>
-                </div>
-              </ScrollReveal>
+            {KPIS.map((kpi) => (
+              <div
+                key={kpi.valeur}
+                className="h-full rounded-2xl bg-white dark:bg-[#141a3a] p-7 sm:p-8 scolaris-elev-card"
+              >
+                <p className="font-display text-5xl font-extrabold text-[#2329A8] dark:text-[#93c5fd] tracking-tight tabular-nums">
+                  {kpi.valeur}
+                </p>
+                <p className="mt-4 text-[14px] text-[#5a607a] dark:text-[#b4bddf] leading-relaxed">
+                  {kpi.legende}
+                </p>
+              </div>
             ))}
           </div>
         </div>
       </section>
 
       {/* ================================================================
-          3. QU'EST-CE QUE SCOLARIS ? + COMPARATIF SANS / AVEC
+          3. QU'EST-CE QUE SCOLARIS ? — LAYOUT ASYMÉTRIQUE EXACT SCOLARIA
          ================================================================ */}
       <section className="py-20 lg:py-28 bg-white dark:bg-[#0b0e20]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <ScrollReveal>
-            <div className="max-w-3xl">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start">
+            {/* Colonne gauche : Eyebrow + H2 surligné + 3 paragraphes */}
+            <div className="lg:col-span-6">
               <div className="flex items-center gap-3 text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#2329A8] dark:text-[#93c5fd]">
                 <span className="w-7 h-[2px] bg-[#2329A8] dark:bg-[#93c5fd]" />
                 <span>Qu&apos;est-ce que Scolaris ?</span>
               </div>
-              <h2 className="mt-3 font-display text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-[#181b2e] dark:text-white leading-[1.12]">
-                Le logiciel qui gère toute la vie scolaire au Bénin.
+              <h2 className="mt-3 font-display text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#181b2e] dark:text-white leading-[1.12]">
+                Le logiciel qui gère{' '}
+                <span className="scolaris-highlight">toute la vie scolaire.</span>
               </h2>
-              <div className="mt-5 space-y-3 text-[15.5px] text-[#5a607a] dark:text-[#b4bddf] leading-relaxed">
+              <div className="mt-6 space-y-4 text-[15.5px] text-[#5a607a] dark:text-[#b4bddf] leading-relaxed">
                 <p>
-                  Scolaris fonctionne en ligne, sans logiciel lourd à installer ni serveur à acheter.
-                  Chaque école primaire, collège ou lycée béninois dispose de sa base dédiée et
-                  sécurisée, avec tout son historique conservé d&apos;une année scolaire à l&apos;autre.
+                  Scolaris est un logiciel de gestion scolaire en ligne, conçu spécialement pour les{' '}
+                  <strong className="text-[#181b2e] dark:text-white font-semibold">
+                    écoles primaires, collèges et lycées du Bénin
+                  </strong>
+                  . Il rassemble dans une seule plateforme tout ce qu&apos;un établissement gère au fil
+                  de l&apos;année : inscriptions, pré-inscriptions, classes, emplois du temps, notes,
+                  bulletins officiels MESTFP 2024, absences, scolarité FCFA / Mobile Money,
+                  vacations RH et examens blancs.
                 </p>
                 <p>
-                  Les coefficients officiels de l&apos;arrêté MESTFP 2024, les 14 séries du lycée, le
-                  cycle primaire CI–CM2 et les paiements FCFA / Mobile Money sont intégrés dès le
-                  premier jour.
+                  Chaque acteur dispose de son propre espace. La{' '}
+                  <strong className="text-[#181b2e] dark:text-white font-semibold">
+                    direction et les services administratifs
+                  </strong>{' '}
+                  pilotent l&apos;établissement depuis un ordinateur ; les{' '}
+                  <strong className="text-[#181b2e] dark:text-white font-semibold">enseignants</strong>{' '}
+                  travaillent depuis leur téléphone ; les{' '}
+                  <strong className="text-[#181b2e] dark:text-white font-semibold">
+                    parents et élèves
+                  </strong>{' '}
+                  suivent les résultats en direct, sans ressaisie ni calcul à la main.
+                </p>
+                <p>
+                  Scolaris ne s&apos;installe pas sur vos ordinateurs : il fonctionne dans un navigateur
+                  internet. Chaque établissement dispose de son espace sécurisé et isolé, et
+                  l&apos;historique de toutes les années scolaires reste consultable.
                 </p>
               </div>
             </div>
-          </ScrollReveal>
 
-          <div className="mt-12 grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <ScrollReveal>
-              <div className="h-full rounded-2xl border border-[#f2d6cc] dark:border-[#4b2a2a] bg-[#fffaf8] dark:bg-[#1a131c] p-7 sm:p-9">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#c2410c] dark:text-[#fb923c]">
+            {/* Colonne droite : 2 cartes empilées (Sans = gris doux, Avec = bleu nuit plein décalé à droite) */}
+            <div className="lg:col-span-6 space-y-5">
+              <div className="rounded-3xl bg-[#f5f4f6] dark:bg-[#171b36] p-7 sm:p-8">
+                <p className="font-display text-base font-bold text-[#181b2e] dark:text-white">
                   Sans Scolaris
                 </p>
-                <h3 className="mt-1.5 font-display text-xl font-bold text-[#181b2e] dark:text-white">
-                  Calculs manuels et dossiers dispersés
-                </h3>
-                <ul className="mt-6 space-y-3.5">
+                <ul className="mt-5 space-y-3">
                   {SANS_SCOLARIS.map((item) => (
                     <li
                       key={item}
-                      className="flex items-start gap-3 text-[14px] text-[#5a607a] dark:text-[#c7bfd0]"
+                      className="flex items-start gap-3 text-[13.5px] text-[#5a607a] dark:text-[#b4bddf]"
                     >
-                      <span className="mt-0.5 w-5 h-5 rounded-full bg-[#fee2e2] dark:bg-[#3f1d1d] text-[#dc2626] flex items-center justify-center flex-shrink-0">
-                        <X className="w-3 h-3" />
+                      <span className="mt-0.5 w-5 h-5 rounded-full bg-[#e6e1e8] dark:bg-[#262c52] text-[#6d6475] dark:text-[#9ea7cc] flex items-center justify-center flex-shrink-0">
+                        <ArrowRight className="w-3 h-3" />
                       </span>
                       <span>{item}</span>
                     </li>
                   ))}
                 </ul>
               </div>
-            </ScrollReveal>
 
-            <ScrollReveal delay={100}>
-              <div className="h-full rounded-2xl border border-[#cdd9ff] dark:border-[#2a3b8c] bg-[#f5f8ff] dark:bg-[#11183b] p-7 sm:p-9">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#2329A8] dark:text-[#93c5fd]">
-                  Avec Scolaris
-                </p>
-                <h3 className="mt-1.5 font-display text-xl font-bold text-[#181b2e] dark:text-white">
-                  Tout est relié, automatique et vérifiable
-                </h3>
-                <ul className="mt-6 space-y-3.5">
+              <div className="lg:ml-6 rounded-3xl bg-[#16206b] text-white p-7 sm:p-8 scolaris-elev-mockup">
+                <p className="font-display text-base font-bold text-white">Avec Scolaris</p>
+                <ul className="mt-5 space-y-3">
                   {AVEC_SCOLARIS.map((item) => (
-                    <li
-                      key={item}
-                      className="flex items-start gap-3 text-[14px] text-[#181b2e] dark:text-[#e2e7ff]"
-                    >
-                      <span className="mt-0.5 w-5 h-5 rounded-full bg-[#2329A8] text-white flex items-center justify-center flex-shrink-0">
+                    <li key={item} className="flex items-start gap-3 text-[13.5px] text-white/90">
+                      <span className="mt-0.5 w-5 h-5 rounded-md bg-white/15 text-white flex items-center justify-center flex-shrink-0">
                         <Check className="w-3 h-3" />
                       </span>
                       <span>{item}</span>
@@ -663,68 +675,144 @@ export const AccueilPage: React.FC = () => {
                   ))}
                 </ul>
               </div>
-            </ScrollReveal>
+            </div>
           </div>
         </div>
       </section>
 
       {/* ================================================================
-          4. QUATRE ESPACES, UNE SEULE PLATEFORME (FOND #f6f8fc)
+          4. QUATRE ESPACES — CARTES MOCKUP SUR FOND PASTEL (STYLE EXACT SCOLARIA)
          ================================================================ */}
       <section className="py-20 lg:py-28 bg-[#f6f8fc] dark:bg-[#0f142e]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <ScrollReveal>
-            <div className="text-center max-w-2xl mx-auto">
-              <div className="inline-flex items-center gap-3 text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#2329A8] dark:text-[#93c5fd]">
-                <span className="w-6 h-[2px] bg-[#2329A8] dark:bg-[#93c5fd]" />
-                <span>Quatre espaces, une seule plateforme</span>
-                <span className="w-6 h-[2px] bg-[#2329A8] dark:bg-[#93c5fd]" />
-              </div>
-              <h2 className="mt-3 font-display text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-[#181b2e] dark:text-white">
-                Chacun voit ce qui le concerne,{' '}
-                <span className="px-2 py-0.5 rounded-md bg-[#355CF5]/12 dark:bg-[#355CF5]/30 text-[#181b2e] dark:text-white">
-                  rien de plus.
-                </span>
-              </h2>
-              <p className="mt-4 text-[15.5px] text-[#5a607a] dark:text-[#b4bddf]">
-                Direction, censeur, surveillant, enseignants, parents et élèves disposent chacun
-                d&apos;un accès dédié avec des permissions strictes.
-              </p>
+          <div className="text-center max-w-2xl mx-auto">
+            <div className="inline-flex items-center gap-3 text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#2329A8] dark:text-[#93c5fd]">
+              <span className="w-6 h-[2px] bg-[#2329A8] dark:bg-[#93c5fd]" />
+              <span>Quatre espaces, une seule plateforme</span>
+              <span className="w-6 h-[2px] bg-[#2329A8] dark:bg-[#93c5fd]" />
             </div>
-          </ScrollReveal>
+            <h2 className="mt-3 font-display text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#181b2e] dark:text-white leading-[1.12]">
+              Chacun voit ce qui le concerne,{' '}
+              <span className="scolaris-highlight">rien de plus.</span>
+            </h2>
+            <p className="mt-4 text-[15.5px] text-[#5a607a] dark:text-[#b4bddf]">
+              La direction pilote, les enseignants saisissent depuis leur téléphone, les parents et
+              élèves suivent. Les mêmes données, à jour pour tous, sans ressaisie.
+            </p>
+          </div>
 
           <div className="mt-14 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {QUATRE_ESPACES.map((espace, i) => (
-              <ScrollReveal key={espace.surtitre} delay={i * 75}>
-                <Link
-                  to={espace.to}
-                  className="group flex flex-col h-full rounded-2xl bg-white dark:bg-[#141a3a] overflow-hidden scolaris-elev-card transition-transform hover:-translate-y-1"
-                >
-                  <div className="h-44 overflow-hidden bg-[#eef2ff] dark:bg-[#1b224a]">
-                    <img
-                      src={espace.photo}
-                      alt={espace.alt}
-                      loading="lazy"
-                      className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500"
-                    />
-                  </div>
-                  <div className="p-6 flex-1 flex flex-col">
-                    <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#355CF5] dark:text-[#93c5fd]">
-                      {espace.surtitre}
-                    </p>
-                    <h3 className="mt-1.5 font-display text-lg font-bold text-[#181b2e] dark:text-white">
-                      {espace.titre}
-                    </h3>
-                    <p className="mt-2 text-[13.5px] text-[#5a607a] dark:text-[#b4bddf] leading-relaxed flex-1">
-                      {espace.desc}
-                    </p>
-                    <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-[#2329A8] dark:text-[#93c5fd] group-hover:gap-2.5 transition-all">
-                      {espace.cta}
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </span>
-                  </div>
-                </Link>
-              </ScrollReveal>
+            {QUATRE_ESPACES.map((espace) => (
+              <Link
+                key={espace.id}
+                to={espace.to}
+                className="group flex flex-col h-full rounded-2xl bg-white dark:bg-[#141a3a] overflow-hidden scolaris-elev-card transition-transform hover:-translate-y-1"
+              >
+                {/* Zone visuelle pastel avec mockup UI miniature (exactement comme Scolaria) */}
+                <div className={cn('h-48 px-4 pt-5 flex items-end justify-center overflow-hidden', espace.topBg)}>
+                  {espace.id === 'direction' && (
+                    <div className="w-full rounded-t-xl border border-b-0 border-[#dce4f4] !bg-white p-3 text-[#181b2e] scolaris-elev-card">
+                      <div className="flex items-center justify-between text-[9px] font-bold text-[#2329A8] border-b border-[#edf0f7] pb-1.5">
+                        <span>Tableau de bord</span>
+                        <span className="px-1.5 py-0.5 rounded bg-[#eef2ff] text-[8px]">2025-2026</span>
+                      </div>
+                      <div className="mt-2 grid grid-cols-3 gap-1.5 text-center">
+                        <div className="p-1.5 rounded bg-[#f6f8fc]">
+                          <p className="text-[11px] font-extrabold text-[#181b2e] tabular-nums">1 248</p>
+                          <p className="text-[8px] text-[#5a607a]">Élèves</p>
+                        </div>
+                        <div className="p-1.5 rounded bg-[#f6f8fc]">
+                          <p className="text-[11px] font-extrabold text-[#2329A8] tabular-nums">62</p>
+                          <p className="text-[8px] text-[#5a607a]">Profs</p>
+                        </div>
+                        <div className="p-1.5 rounded bg-[#f6f8fc]">
+                          <p className="text-[11px] font-extrabold text-[#FF6624] tabular-nums">30</p>
+                          <p className="text-[8px] text-[#5a607a]">Classes</p>
+                        </div>
+                      </div>
+                      <div className="mt-2 h-2 rounded-full bg-[#eef2ff] overflow-hidden flex">
+                        <div className="w-[52%] bg-[#355CF5]" />
+                        <div className="w-[48%] bg-[#FF6624]" />
+                      </div>
+                    </div>
+                  )}
+
+                  {espace.id === 'enseignant' && (
+                    <div className="w-[168px] rounded-t-[22px] border-[3px] border-b-0 border-[#181b2e] !bg-white overflow-hidden scolaris-elev-card">
+                      <div className="pt-1.5 pb-1 px-3 flex items-center justify-between text-[8px] font-bold text-[#181b2e]">
+                        <span>08:30</span>
+                        <span className="w-8 h-2 rounded-full bg-[#181b2e]" />
+                        <span>4G</span>
+                      </div>
+                      <div className="mx-2 mt-1 rounded-xl bg-[#16206b] text-white p-2.5 space-y-1.5">
+                        <p className="text-[10px] font-bold leading-tight">Bonjour, Daniel KOFFI</p>
+                        <div className="px-2 py-1 rounded bg-white text-[#181b2e] text-[8.5px] font-semibold">
+                          Saisir les notes
+                        </div>
+                        <div className="px-2 py-1 rounded bg-white/15 text-white text-[8.5px] font-medium">
+                          Appel · 3ème M A
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {espace.id === 'parent' && (
+                    <div className="w-[168px] rounded-t-[22px] border-[3px] border-b-0 border-[#181b2e] !bg-white overflow-hidden scolaris-elev-card">
+                      <div className="py-2 px-3 bg-[#2329A8] text-white text-[9px] font-bold">
+                        Notes de ADANDE Clarisse
+                      </div>
+                      <div className="p-2.5 space-y-1.5 text-[9px] text-[#181b2e]">
+                        <div className="flex items-center justify-between px-2 py-1.5 rounded-lg bg-[#f6f8fc]">
+                          <span className="font-semibold">1er Trimestre</span>
+                          <span className="font-bold text-[#2329A8]">14,96/20</span>
+                        </div>
+                        <div className="flex items-center justify-between px-2 py-1.5 rounded-lg bg-[#f6f8fc]">
+                          <span className="font-semibold">Scolarité FCFA</span>
+                          <span className="font-bold text-[#15803d]">Soldé</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {espace.id === 'eleve' && (
+                    <div className="w-[168px] rounded-t-[22px] border-[3px] border-b-0 border-[#181b2e] !bg-white overflow-hidden scolaris-elev-card">
+                      <div className="py-2 px-3 bg-[#090d2e] text-white text-[9px] font-bold flex items-center justify-between">
+                        <span>Mon espace élève</span>
+                        <span className="text-[#EE9B29]">3ème A</span>
+                      </div>
+                      <div className="p-2.5 space-y-1.5 text-[9px] text-[#181b2e]">
+                        <div className="px-2 py-1.5 rounded-lg bg-[#eef2ff] font-semibold text-[#2329A8]">
+                          Devoir Maths · Demain
+                        </div>
+                        <div className="px-2 py-1.5 rounded-lg bg-[#f0fdf4] font-semibold text-[#15803d]">
+                          ScolaBot IA disponible
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="p-6 flex-1 flex flex-col">
+                  <span
+                    className={cn(
+                      'inline-block self-start px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider',
+                      espace.badgeClass
+                    )}
+                  >
+                    {espace.surtitre}
+                  </span>
+                  <h3 className="mt-3 font-display text-lg font-bold text-[#181b2e] dark:text-white">
+                    {espace.titre}
+                  </h3>
+                  <p className="mt-2 text-[13.5px] text-[#5a607a] dark:text-[#b4bddf] leading-relaxed flex-1">
+                    {espace.desc}
+                  </p>
+                  <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-[#2329A8] dark:text-[#93c5fd] group-hover:gap-2.5 transition-all">
+                    {espace.cta}
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+              </Link>
             ))}
           </div>
 
@@ -733,7 +821,7 @@ export const AccueilPage: React.FC = () => {
               to="/pre-inscription/DEMO-LYCEE"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white dark:bg-[#141a3a] text-xs font-bold text-[#2329A8] dark:text-[#93c5fd] scolaris-elev-pill hover:text-[#FF6624] transition-colors"
             >
-              Tester la pré-inscription en ligne (DEMO-LYCEE)
+              Découvrir le portail de pré-inscription en ligne
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
@@ -745,24 +833,20 @@ export const AccueilPage: React.FC = () => {
          ================================================================ */}
       <section id="modules" className="py-20 lg:py-28 bg-white dark:bg-[#0b0e20]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <ScrollReveal>
-            <div className="text-center max-w-2xl mx-auto">
-              <div className="inline-flex items-center gap-3 text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#2329A8] dark:text-[#93c5fd]">
-                <span className="w-6 h-[2px] bg-[#2329A8] dark:bg-[#93c5fd]" />
-                <span>Le logiciel en action</span>
-                <span className="w-6 h-[2px] bg-[#2329A8] dark:bg-[#93c5fd]" />
-              </div>
-              <h2 className="mt-3 font-display text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-[#181b2e] dark:text-white">
-                Toute l&apos;année scolaire, module par{' '}
-                <span className="px-2 py-0.5 rounded-md bg-[#355CF5]/12 dark:bg-[#355CF5]/30">
-                  module.
-                </span>
-              </h2>
-              <p className="mt-4 text-[15.5px] text-[#5a607a] dark:text-[#b4bddf]">
-                Des écrans réels du logiciel, avec un établissement béninois de démonstration.
-              </p>
+          <div className="text-center max-w-2xl mx-auto">
+            <div className="inline-flex items-center gap-3 text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#2329A8] dark:text-[#93c5fd]">
+              <span className="w-6 h-[2px] bg-[#2329A8] dark:bg-[#93c5fd]" />
+              <span>Le logiciel en action</span>
+              <span className="w-6 h-[2px] bg-[#2329A8] dark:bg-[#93c5fd]" />
             </div>
-          </ScrollReveal>
+            <h2 className="mt-3 font-display text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#181b2e] dark:text-white">
+              Toute l&apos;année scolaire, module par{' '}
+              <span className="scolaris-highlight">module.</span>
+            </h2>
+            <p className="mt-4 text-[15.5px] text-[#5a607a] dark:text-[#b4bddf]">
+              Des écrans réels du logiciel, avec un établissement béninois de démonstration.
+            </p>
+          </div>
 
           <div className="mt-14 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
             {/* Gauche : 6 onglets empilés (actif = carte blanche élevée, inactifs = épurés sans bordure) */}
@@ -778,7 +862,7 @@ export const AccueilPage: React.FC = () => {
                     className={cn(
                       'w-full text-left flex items-start gap-4 p-4 rounded-2xl transition-all',
                       isActive
-                        ? 'bg-white dark:bg-[#151c42] scolaris-elev-card border-b-[3px] border-b-[#2329A8] dark:border-b-[#EE9B29]'
+                        ? 'bg-white dark:bg-[#151c42] scolaris-elev-card'
                         : 'bg-transparent hover:bg-[#f6f8fc] dark:hover:bg-[#121736]'
                     )}
                   >

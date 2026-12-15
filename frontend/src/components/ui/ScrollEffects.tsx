@@ -82,7 +82,7 @@ export const BackToTopButton: React.FC = () => {
       title="Retour en haut"
       data-no-translate="true"
       className={cn(
-        'fixed bottom-6 right-6 z-40 w-12 h-12 rounded-full bg-[#2329A8] hover:bg-[#FF6624] text-white border-2 border-white/30 flex items-center justify-center transition-all duration-300',
+        'fixed bottom-24 right-6 z-30 w-11 h-11 rounded-full bg-[#2329A8] hover:bg-[#FF6624] text-white border border-white/25 flex items-center justify-center transition-all duration-300 scolaris-elev-pill',
         visible
           ? 'opacity-100 translate-y-0 pointer-events-auto'
           : 'opacity-0 translate-y-6 pointer-events-none'
@@ -117,7 +117,7 @@ export const ScrollReveal: React.FC<{
           observer.disconnect();
         }
       },
-      { threshold: 0.14, rootMargin: '0px 0px -50px 0px' }
+      { threshold: 0.04, rootMargin: '0px 0px 40px 0px' }
     );
     observer.observe(ref.current);
     return () => observer.disconnect();
