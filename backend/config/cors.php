@@ -4,7 +4,8 @@ $defaultOrigins = [
     'http://localhost:5173',
     'http://localhost:3000',
     'http://127.0.0.1:5173',
-    'https://frontend-h7hn0nqo1-assogbamarcos645-pixels-projects.vercel.app',
+    'https://scolaris.vercel.app',
+    'https://frontend-theta-beryl-a19s09spwr.vercel.app',
 ];
 
 if ($frontendUrl = env('FRONTEND_URL')) {

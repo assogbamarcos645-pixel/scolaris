@@ -42,11 +42,11 @@ services:
       - key: APP_URL
         value: https://scolaris-5iox.onrender.com
       - key: FRONTEND_URL
-        value: https://frontend-h7hn0nqo1-assogbamarcos645-pixels-projects.vercel.app
+        value: https://scolaris.vercel.app
       - key: CORS_ALLOWED_ORIGINS
-        value: https://frontend-h7hn0nqo1-assogbamarcos645-pixels-projects.vercel.app,http://localhost:5173
+        value: https://scolaris.vercel.app,https://frontend-theta-beryl-a19s09spwr.vercel.app,http://localhost:5173
       - key: SANCTUM_STATEFUL_DOMAINS
-        value: frontend-h7hn0nqo1-assogbamarcos645-pixels-projects.vercel.app,localhost:5173
+        value: scolaris.vercel.app,frontend-theta-beryl-a19s09spwr.vercel.app,localhost:5173
       # Variables secrètes ou de base de données à renseigner dans le dashboard Render :
       # - APP_KEY (généré avec php artisan key:generate --show)
       # - DB_HOST (hôte PostgreSQL Neon / Supabase)
