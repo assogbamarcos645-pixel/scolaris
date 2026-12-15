@@ -74,6 +74,32 @@
   pointer-events: none;
 }
 
+@keyframes scolarisFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes scolarisFloatDelayed {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.scolaris-float {
+  animation: scolarisFloat 6s ease-in-out infinite;
+}
+
+.scolaris-float-delayed {
+  animation: scolarisFloatDelayed 7s ease-in-out 1.2s infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

@@ -65,26 +65,30 @@ export const AProposPage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
-            <figure className="md:col-span-7 rounded-2xl overflow-hidden border border-[#ded2ca] bg-white">
-              <img
-                src="/images/benin-notre-dame-cotonou.jpg"
-                alt="Cours Secondaire Notre-Dame des Apôtres à Gbégamey, Cotonou"
-                className="w-full h-64 sm:h-72 object-cover"
-                loading="lazy"
-              />
+            <figure className="group md:col-span-7 rounded-2xl overflow-hidden border border-[#ded2ca] bg-white transition-transform duration-300 hover:-translate-y-1">
+              <div className="overflow-hidden">
+                <img
+                  src="/images/benin-eleves-uniforme-1.jpg"
+                  alt="Élèves béninois en uniforme kaki traversant le lac Nokoué vers leur école"
+                  className="w-full h-64 sm:h-72 object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  loading="lazy"
+                />
+              </div>
               <figcaption className="px-4 py-2 text-[11px] text-[#5a607a] border-t border-[#ece3dd]">
-                Cours Secondaire Notre-Dame des Apôtres · Gbégamey, Cotonou
+                Élèves en uniforme · Lac Nokoué / Ganvié, Bénin
               </figcaption>
             </figure>
-            <figure className="md:col-span-5 rounded-2xl overflow-hidden border border-[#ded2ca] bg-white">
-              <img
-                src="/images/benin-pehunco-lycee.jpg"
-                alt="Salles de classe du lycée de Péhunco au Bénin"
-                className="w-full h-64 sm:h-72 object-cover"
-                loading="lazy"
-              />
+            <figure className="group md:col-span-5 rounded-2xl overflow-hidden border border-[#ded2ca] bg-white transition-transform duration-300 hover:-translate-y-1">
+              <div className="overflow-hidden">
+                <img
+                  src="/images/benin-notre-dame-cotonou.jpg"
+                  alt="Collège privé Cours Secondaire Notre-Dame des Apôtres à Gbégamey, Cotonou"
+                  className="w-full h-64 sm:h-72 object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  loading="lazy"
+                />
+              </div>
               <figcaption className="px-4 py-2 text-[11px] text-[#5a607a] border-t border-[#ece3dd]">
-                Lycée de Péhunco · Atacora, Bénin
+                Collège privé Notre-Dame des Apôtres · Gbégamey, Cotonou
               </figcaption>
             </figure>
           </div>

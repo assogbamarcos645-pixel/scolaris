@@ -82,13 +82,15 @@ export const FaqPage: React.FC = () => {
             </div>
           </div>
 
-          <figure className="lg:col-span-5 rounded-xl overflow-hidden border border-[#ded2ca] bg-white">
-            <img
-              src="/images/benin-lycee-toffa.jpg"
-              alt="Lycée de Jeunes Filles Toffa 1er à Porto-Novo"
-              className="w-full h-52 object-cover"
-              loading="lazy"
-            />
+          <figure className="scolaris-float group lg:col-span-5 rounded-xl overflow-hidden border border-[#ded2ca] bg-white">
+            <div className="overflow-hidden">
+              <img
+                src="/images/benin-lycee-toffa.jpg"
+                alt="Lycée de Jeunes Filles Toffa 1er à Porto-Novo"
+                className="w-full h-52 object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                loading="lazy"
+              />
+            </div>
             <figcaption className="px-4 py-2 text-[11px] text-[#5a607a] border-t border-[#ece3dd]">
               Lycée Toffa 1er · Porto-Novo, Bénin
             </figcaption>

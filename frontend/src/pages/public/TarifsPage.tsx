@@ -94,15 +94,17 @@ export const TarifsPage: React.FC = () => {
               Évaluez la plateforme gratuitement sur un établissement de démonstration, puis recevez un devis transparent calibré sur votre nombre d&apos;élèves et les modules retenus.
             </p>
           </div>
-          <figure className="lg:col-span-5 rounded-xl overflow-hidden border border-[#ded2ca] bg-white">
-            <img
-              src="/images/benin-montaigne-cotonou.jpg"
-              alt="Façade d'un établissement scolaire à Cotonou, Bénin"
-              className="w-full h-56 object-cover"
-              loading="lazy"
-            />
+          <figure className="scolaris-float group lg:col-span-5 rounded-xl overflow-hidden border border-[#ded2ca] bg-white">
+            <div className="overflow-hidden">
+              <img
+                src="/images/benin-lycee-houffon-1.jpg"
+                alt="Lycée Houffon Foyer des Jeunes Filles d'Abomey, Bénin"
+                className="w-full h-56 object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                loading="lazy"
+              />
+            </div>
             <figcaption className="px-4 py-2 text-[11px] text-[#5a607a] border-t border-[#ece3dd]">
-              Établissement scolaire · Cotonou, Bénin
+              Lycée Houffon · Abomey, Zou, Bénin
             </figcaption>
           </figure>
         </div>

@@ -144,26 +144,30 @@ export const FonctionnalitesPage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
-            <figure className="rounded-xl overflow-hidden border border-[#ded2ca] bg-white">
-              <img
-                src="/images/benin-segbeya-info.jpg"
-                alt="Salle informatique du CEG Sègbèya à Cotonou"
-                className="w-full h-56 object-cover"
-                loading="lazy"
-              />
+            <figure className="group rounded-xl overflow-hidden border border-[#ded2ca] bg-white transition-transform duration-300 hover:-translate-y-1">
+              <div className="overflow-hidden">
+                <img
+                  src="/images/benin-segbeya-info.jpg"
+                  alt="Salle informatique du CEG Sègbèya à Cotonou"
+                  className="w-full h-56 object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  loading="lazy"
+                />
+              </div>
               <figcaption className="px-4 py-2 text-[11px] text-[#5a607a] border-t border-[#ece3dd]">
                 Salle informatique · CEG Sègbèya, Cotonou
               </figcaption>
             </figure>
-            <figure className="rounded-xl overflow-hidden border border-[#ded2ca] bg-white">
-              <img
-                src="/images/benin-terminale-d.jpg"
-                alt="Salle de classe de Terminale D à Azovè, Bénin"
-                className="w-full h-56 object-cover"
-                loading="lazy"
-              />
+            <figure className="group rounded-xl overflow-hidden border border-[#ded2ca] bg-white transition-transform duration-300 hover:-translate-y-1">
+              <div className="overflow-hidden">
+                <img
+                  src="/images/benin-terminale-d.jpg"
+                  alt="Salle de classe de Terminale D au Complexe Scolaire Catholique d'Azovè"
+                  className="w-full h-56 object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  loading="lazy"
+                />
+              </div>
               <figcaption className="px-4 py-2 text-[11px] text-[#5a607a] border-t border-[#ece3dd]">
-                Salle de classe de Terminale D · Azovè, Bénin
+                Collège privé Catholique d&apos;Azovè · Terminale D, Couffo
               </figcaption>
             </figure>
           </div>
