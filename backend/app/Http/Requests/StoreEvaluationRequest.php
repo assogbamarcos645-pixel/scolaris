@@ -25,9 +25,28 @@ class StoreEvaluationRequest extends FormRequest
         $type = $this->input('type');
 
         return [
-            'type' => ['required', 'string', Rule::enum(TypeEvaluation::class)],
+            'type' => [
+                'required',
+                'string',
+                Rule::enum(TypeEvaluation::class),
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if ($value === TypeEvaluation::COMPOSITION->value && $this->filled('classe_id')) {
+                        $classe = \App\Models\Classe::withoutGlobalScopes()
+                            ->with(['niveau' => fn ($q) => $q->withoutGlobalScopes()])
+                            ->find((int) $this->input('classe_id'));
+                        $libelleNiveau = strtoupper(trim((string) ($classe?->niveau?->libelle ?? '')));
+                        if (! in_array($libelleNiveau, ['CI', 'CP', 'CE1', 'CE2', 'CM1', 'CM2'], true)) {
+                            $fail('Le type composition est réservé aux classes du cycle primaire (CI à CM2).');
+                        }
+                    }
+                },
+            ],
             'periode_id' => [
-                Rule::requiredIf(fn () => in_array($type, [TypeEvaluation::INTERROGATION->value, TypeEvaluation::DEVOIR->value])),
+                Rule::requiredIf(fn () => in_array($type, [
+                    TypeEvaluation::INTERROGATION->value,
+                    TypeEvaluation::DEVOIR->value,
+                    TypeEvaluation::COMPOSITION->value,
+                ])),
                 'nullable',
                 'integer',
                 Rule::prohibitedIf(fn () => $type === TypeEvaluation::EXAMEN_BLANC->value),
@@ -36,7 +55,11 @@ class StoreEvaluationRequest extends FormRequest
                 Rule::requiredIf(fn () => $type === TypeEvaluation::EXAMEN_BLANC->value),
                 'nullable',
                 'integer',
-                Rule::prohibitedIf(fn () => in_array($type, [TypeEvaluation::INTERROGATION->value, TypeEvaluation::DEVOIR->value])),
+                Rule::prohibitedIf(fn () => in_array($type, [
+                    TypeEvaluation::INTERROGATION->value,
+                    TypeEvaluation::DEVOIR->value,
+                    TypeEvaluation::COMPOSITION->value,
+                ])),
             ],
             'classe_id' => ['required', 'integer'],
             'matiere_id' => ['required', 'integer'],

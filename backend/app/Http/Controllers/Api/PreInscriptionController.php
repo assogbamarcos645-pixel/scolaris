@@ -31,7 +31,7 @@ class PreInscriptionController extends Controller
         $niveaux = Niveau::withoutGlobalScopes()
             ->where('etablissement_id', $etab->id)
             ->orderBy('ordre')
-            ->get(['id', 'libelle', 'cycle']);
+            ->get(['id', 'libelle', 'ordre']);
 
         return response()->json([
             'data' => [

@@ -175,7 +175,6 @@ class CirculaireController extends Controller
                 Niveau::create([
                     'etablissement_id' => $etabId,
                     'libelle' => $n['libelle'],
-                    'cycle' => 'primaire',
                     'ordre' => $n['ordre'],
                 ]);
                 $crees++;
