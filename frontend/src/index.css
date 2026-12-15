@@ -104,6 +104,31 @@
   animation: scolarisFloatDelayed 7s ease-in-out 1.2s infinite;
 }
 
+@keyframes scolarisMarquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.scolaris-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: scolarisMarquee 32s linear infinite;
+}
+
+.scolaris-marquee-track:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scolaris-marquee-track {
+    animation: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
