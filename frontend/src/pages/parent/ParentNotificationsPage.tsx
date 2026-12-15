@@ -134,7 +134,13 @@ export const ParentNotificationsPage: React.FC = () => {
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold text-slate-900">{message}</span>
                       <Badge variant={!isRead ? 'info' : 'neutral'}>
-                        {type}
+                        {({
+                          bulletin_publie: 'Bulletin publié',
+                          absence_seuil: 'Alerte absences',
+                          relance_paiement: 'Relance scolarité',
+                          paiement_recu: 'Paiement reçu',
+                          evaluation_publiee: 'Notes publiées',
+                        } as Record<string, string>)[type] || type.replace(/_/g, ' ')}
                       </Badge>
                     </div>
 

@@ -159,7 +159,9 @@ export const AppLayout: React.FC = () => {
     return [];
   }, [user, hasPermission]);
 
-  const currentNav = navItems.find((item) => item.path === location.pathname) || navItems[0];
+  const currentNav = location.pathname.endsWith('/securite')
+    ? { label: 'Sécurité & 2FA', path: location.pathname, icon: <Shield className="w-4 h-4" /> }
+    : navItems.find((item) => item.path === location.pathname) || navItems[0];
 
   const filteredCommands = useMemo(() => {
     const q = commandQuery.trim().toLowerCase();

@@ -67,7 +67,7 @@ export const VerifierDocumentPage: React.FC = () => {
             </div>
 
             <div className="pt-4 border-t border-[#F2E7E1] flex justify-center">
-              <Link to="/connexion">
+              <Link to="/">
                 <Button variant="outline" size="sm">
                   <ArrowLeft className="w-3.5 h-3.5" />
                   Retour à l&apos;accueil

@@ -293,6 +293,7 @@ export const SecuritePage: React.FC = () => {
           <Input
             label="Mot de passe actuel"
             type="password"
+            autoComplete="current-password"
             required
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
@@ -300,6 +301,7 @@ export const SecuritePage: React.FC = () => {
           <Input
             label="Nouveau mot de passe (min. 8 caractères)"
             type="password"
+            autoComplete="new-password"
             required
             minLength={8}
             value={newPassword}
@@ -308,6 +310,7 @@ export const SecuritePage: React.FC = () => {
           <Input
             label="Confirmer le nouveau mot de passe"
             type="password"
+            autoComplete="new-password"
             required
             minLength={8}
             value={confirmNewPassword}
