@@ -19,7 +19,7 @@ export const ScrollToTopOnNavigate: React.FC = () => {
 };
 
 /**
- * Barre de progression de lecture ultra-fine (60 fps GPU via scaleX).
+ * Barre de progression de lecture bien visible (4px) fixée tout en haut du navigateur.
  */
 export const ScrollProgressBar: React.FC = () => {
   const [progress, setProgress] = useState(0);
@@ -49,10 +49,10 @@ export const ScrollProgressBar: React.FC = () => {
   return (
     <div
       aria-hidden="true"
-      className="fixed top-0 left-0 right-0 h-[3px] z-50 pointer-events-none bg-transparent"
+      className="fixed top-0 left-0 right-0 h-1 z-50 pointer-events-none bg-black/5 dark:bg-white/10"
     >
       <div
-        className="h-full origin-left bg-gradient-to-r from-[#FF6624] via-[#EE9B29] to-[#355CF5] transition-transform duration-75"
+        className="h-full origin-left bg-gradient-to-r from-[#FF6624] via-[#EE9B29] to-[#355CF5]"
         style={{ transform: `scaleX(${progress})` }}
       />
     </div>
@@ -60,19 +60,17 @@ export const ScrollProgressBar: React.FC = () => {
 };
 
 /**
- * Bouton flottant "Retour en haut" apparaissant après 380px de défilement.
+ * Bouton flottant "Retour en haut" avec anneau de progression visible après 300px.
  */
 export const BackToTopButton: React.FC = () => {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setVisible(window.scrollY > 380);
+    const onScroll = () => setVisible(window.scrollY > 300);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
-
-  if (!visible) return null;
 
   return (
     <button
@@ -83,21 +81,27 @@ export const BackToTopButton: React.FC = () => {
       aria-label="Retour en haut de la page"
       title="Retour en haut"
       data-no-translate="true"
-      className="fixed bottom-6 right-6 z-40 w-11 h-11 rounded-full bg-[#2329A8] hover:bg-[#FF6624] text-white border border-white/20 flex items-center justify-center transition-all duration-200 hover:-translate-y-0.5"
+      className={cn(
+        'fixed bottom-6 right-6 z-40 w-12 h-12 rounded-full bg-[#2329A8] hover:bg-[#FF6624] text-white border-2 border-white/30 flex items-center justify-center transition-all duration-300',
+        visible
+          ? 'opacity-100 translate-y-0 pointer-events-auto'
+          : 'opacity-0 translate-y-6 pointer-events-none'
+      )}
     >
-      <ArrowUp className="w-4 h-4" />
+      <ArrowUp className="w-5 h-5" />
     </button>
   );
 };
 
 /**
- * Révélation douce au scroll (fondu + glissement vertical 20px, avec délai en cascade).
+ * Révélation franche et fluide au scroll (glissement 44px + scale 0.96 -> 1 + fondu).
  */
 export const ScrollReveal: React.FC<{
   children: React.ReactNode;
   delay?: number;
+  direction?: 'up' | 'left' | 'right';
   className?: string;
-}> = ({ children, delay = 0, className }) => {
+}> = ({ children, delay = 0, direction = 'up', className }) => {
   const ref = useRef<HTMLDivElement | null>(null);
   const [shown, setShown] = useState(() => prefersReducedMotion());
 
@@ -113,19 +117,29 @@ export const ScrollReveal: React.FC<{
           observer.disconnect();
         }
       },
-      { threshold: 0.1, rootMargin: '0px 0px -30px 0px' }
+      { threshold: 0.14, rootMargin: '0px 0px -50px 0px' }
     );
     observer.observe(ref.current);
     return () => observer.disconnect();
   }, [shown]);
 
+  const hiddenTransform =
+    direction === 'left'
+      ? '-translate-x-10 scale-[0.97]'
+      : direction === 'right'
+      ? 'translate-x-10 scale-[0.97]'
+      : 'translate-y-11 scale-[0.97]';
+
   return (
     <div
       ref={ref}
-      style={{ transitionDelay: shown ? `${delay}ms` : '0ms' }}
+      style={{
+        transitionDelay: shown ? `${delay}ms` : '0ms',
+        transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      }}
       className={cn(
-        'transition-all duration-700 ease-out will-change-transform',
-        shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-5',
+        'transition-all duration-700 will-change-transform',
+        shown ? 'opacity-100 translate-y-0 translate-x-0 scale-100' : `opacity-0 ${hiddenTransform}`,
         className
       )}
     >
@@ -135,13 +149,13 @@ export const ScrollReveal: React.FC<{
 };
 
 /**
- * Parallaxe douce GPU sur les photographies (désactivée automatiquement si prefers-reduced-motion).
+ * Parallaxe marquée et fluide GPU sur les photos et cartes (amplitude jusqu'à ±64px).
  */
 export const ParallaxBox: React.FC<{
   children: React.ReactNode;
   speed?: number;
   className?: string;
-}> = ({ children, speed = 0.08, className }) => {
+}> = ({ children, speed = 0.18, className }) => {
   const ref = useRef<HTMLDivElement | null>(null);
   const [offset, setOffset] = useState(0);
 
@@ -156,7 +170,7 @@ export const ParallaxBox: React.FC<{
       const viewportCenter = window.innerHeight / 2;
       const elemCenter = rect.top + rect.height / 2;
       const delta = (elemCenter - viewportCenter) * speed;
-      const clamped = Math.max(-28, Math.min(28, delta));
+      const clamped = Math.max(-64, Math.min(64, delta));
       setOffset(clamped);
     };
 
@@ -179,6 +193,60 @@ export const ParallaxBox: React.FC<{
       style={{ transform: `translate3d(0, ${offset.toFixed(1)}px, 0)` }}
     >
       {children}
+    </div>
+  );
+};
+
+/**
+ * Effet de redressement 3D + zoom progressif au scroll (style vitrine SaaS).
+ */
+export const ScrollScaleFrame: React.FC<{
+  children: React.ReactNode;
+  className?: string;
+}> = ({ children, className }) => {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [styleState, setStyleState] = useState({ scale: 1, rotateX: 0 });
+
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+    let rafId = 0;
+
+    const update = () => {
+      rafId = 0;
+      if (!ref.current) return;
+      const rect = ref.current.getBoundingClientRect();
+      const vh = window.innerHeight;
+      // 0 quand le haut arrive en bas de l'écran, 1 quand il atteint le tiers supérieur
+      const raw = (vh - rect.top) / (vh * 0.72);
+      const t = Math.max(0, Math.min(1, raw));
+      const scale = 0.93 + t * 0.07; // 0.93 -> 1.00
+      const rotateX = (1 - t) * 7; // 7deg -> 0deg
+      setStyleState({ scale, rotateX });
+    };
+
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, []);
+
+  return (
+    <div ref={ref} style={{ perspective: '1200px' }} className={className}>
+      <div
+        className="will-change-transform transition-transform duration-100 ease-out"
+        style={{
+          transform: `rotateX(${styleState.rotateX.toFixed(2)}deg) scale(${styleState.scale.toFixed(3)})`,
+          transformOrigin: 'center top',
+        }}
+      >
+        {children}
+      </div>
     </div>
   );
 };

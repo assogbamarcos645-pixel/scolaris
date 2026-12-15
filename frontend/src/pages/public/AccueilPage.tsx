@@ -10,7 +10,7 @@ import {
   Lock,
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
-import { ScrollReveal, ParallaxBox } from '../../components/ui/ScrollEffects';
+import { ScrollReveal, ParallaxBox, ScrollScaleFrame } from '../../components/ui/ScrollEffects';
 
 type PreviewTab = 'direction' | 'notes' | 'parent' | 'scolabot';
 
@@ -109,8 +109,8 @@ export const AccueilPage: React.FC = () => {
             </div>
 
             <div className="lg:col-span-6 relative pb-10 sm:pb-12">
-              {/* Photo principale avec parallaxe douce */}
-              <ParallaxBox speed={-0.06}>
+              {/* Photo principale avec parallaxe marquée */}
+              <ParallaxBox speed={-0.14}>
                 <figure className="scolaris-float group rounded-2xl overflow-hidden border border-[#ded2ca] bg-white">
                   <div className="overflow-hidden">
                     <img
@@ -127,8 +127,8 @@ export const AccueilPage: React.FC = () => {
                 </figure>
               </ParallaxBox>
 
-              {/* Vignette flottante superposée (parallaxe inversée) */}
-              <ParallaxBox speed={0.09} className="hidden sm:block absolute -bottom-2 -left-6 w-60">
+              {/* Vignette flottante superposée (parallaxe inversée prononcée) */}
+              <ParallaxBox speed={0.22} className="hidden sm:block absolute -bottom-2 -left-6 w-60">
                 <figure className="scolaris-float-delayed group rounded-xl overflow-hidden border-2 border-white bg-white ring-1 ring-[#ded2ca]">
                   <div className="overflow-hidden">
                     <img
@@ -146,8 +146,9 @@ export const AccueilPage: React.FC = () => {
             </div>
           </div>
 
-          {/* APERÇU INTERACTIF DU PRODUIT (FENÊTRE APPLICATIVE) */}
-          <div className="mt-14 rounded-2xl bg-white border border-[#ded2ca] shadow-[0_24px_60px_-25px_rgba(24,27,46,0.18)] overflow-hidden">
+          {/* APERÇU INTERACTIF DU PRODUIT AVEC REDRESSEMENT 3D AU SCROLL */}
+          <ScrollScaleFrame className="mt-14">
+          <div className="rounded-2xl bg-white border border-[#ded2ca] shadow-[0_24px_60px_-25px_rgba(24,27,46,0.18)] overflow-hidden">
             {/* Barre de fenêtre + onglets métier */}
             <div className="px-4 sm:px-6 py-3 bg-[#f7f2ee] border-b border-[#ece3dd] flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
@@ -348,6 +349,7 @@ export const AccueilPage: React.FC = () => {
               )}
             </div>
           </div>
+          </ScrollScaleFrame>
         </div>
       </section>
 
@@ -518,7 +520,7 @@ export const AccueilPage: React.FC = () => {
       {/* 4. AUTHENTICITÉ DOCUMENTAIRE & QR CODE */}
       <section className="bg-[#faf6f3] border-y border-[#ece3dd] py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-          <div className="lg:col-span-6">
+          <ScrollReveal direction="left" className="lg:col-span-6">
             <div className="bg-white rounded-2xl border border-[#ded2ca] p-6 sm:p-8 shadow-sm space-y-5">
               <div className="flex items-start justify-between border-b border-[#ece3dd] pb-4">
                 <div>
@@ -557,9 +559,9 @@ export const AccueilPage: React.FC = () => {
                 </div>
               </div>
             </div>
-          </div>
+          </ScrollReveal>
 
-          <div className="lg:col-span-6 space-y-4">
+          <ScrollReveal direction="right" delay={120} className="lg:col-span-6 space-y-4">
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#FF6624]">
               Zéro falsification
             </p>
@@ -583,7 +585,7 @@ export const AccueilPage: React.FC = () => {
                 Double authentification (2FA) pour protéger les comptes de direction
               </li>
             </ul>
-          </div>
+          </ScrollReveal>
         </div>
       </section>
 
