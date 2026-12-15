@@ -98,9 +98,11 @@ export const AppLayout: React.FC = () => {
       }
       if (hasPermission('classes.gerer', 'pedagogie.gerer')) {
         items.push({ label: 'Classes & Affectations', path: '/directeur/classes', icon: <School className="w-4 h-4" />, keywords: 'matieres enseignants prof' });
+        items.push({ label: 'Emploi du temps & Devoirs', path: '/directeur/emploi-du-temps', icon: <Calendar className="w-4 h-4" />, keywords: 'planning cours cahier texte' });
       }
       if (hasPermission('pedagogie.gerer')) {
         items.push({ label: 'Bulletins', path: '/directeur/bulletins', icon: <FileText className="w-4 h-4" />, keywords: 'notes moyennes pdf' });
+        items.push({ label: 'Conseil de Classe', path: '/directeur/conseil-classe', icon: <Award className="w-4 h-4" />, keywords: 'deliberations mentions felicitations' });
       }
       if (hasPermission('vie_scolaire.gerer', 'discipline.gerer')) {
         items.push({ label: 'Vie scolaire & Discipline', path: '/directeur/assiduite', icon: <CalendarCheck className="w-4 h-4" />, keywords: 'absences retards faits' });
@@ -122,6 +124,7 @@ export const AppLayout: React.FC = () => {
         { label: 'Tableau de bord', path: '/enseignant', icon: <LayoutDashboard className="w-4 h-4" />, keywords: 'accueil kpi' },
         { label: 'ScolaBot', path: '/enseignant/scolabot', icon: <Bot className="w-4 h-4" />, keywords: 'ia assistant' },
         { label: 'Mes Classes', path: '/enseignant/classes', icon: <School className="w-4 h-4" />, keywords: 'affectations matieres' },
+        { label: 'Emploi du temps & Devoirs', path: '/enseignant/emploi-du-temps', icon: <Calendar className="w-4 h-4" />, keywords: 'planning cahier texte' },
         { label: 'Évaluations', path: '/enseignant/evaluations', icon: <Award className="w-4 h-4" />, keywords: 'devoirs interrogations' },
         { label: 'Saisie des Notes', path: '/enseignant/notes', icon: <GraduationCap className="w-4 h-4" />, keywords: 'grille moyenne' },
         { label: 'Appel de Classe', path: '/enseignant/appel', icon: <CalendarCheck className="w-4 h-4" />, keywords: 'absences retards' },
@@ -134,6 +137,7 @@ export const AppLayout: React.FC = () => {
         { label: 'Mes Enfants', path: '/parent', icon: <LayoutDashboard className="w-4 h-4" />, keywords: 'accueil tableau bord' },
         { label: 'ScolaBot', path: '/parent/scolabot', icon: <Bot className="w-4 h-4" />, keywords: 'ia assistant' },
         { label: 'Bulletins', path: '/parent/bulletins', icon: <FileText className="w-4 h-4" />, keywords: 'notes pdf moyennes' },
+        { label: 'Emploi du temps & Devoirs', path: '/parent/emploi-du-temps', icon: <Calendar className="w-4 h-4" />, keywords: 'cours planning cahier texte' },
         { label: 'Absences & Retards', path: '/parent/assiduite', icon: <CalendarCheck className="w-4 h-4" />, keywords: 'assiduite' },
         { label: 'Finances & Frais', path: '/parent/finances', icon: <CreditCard className="w-4 h-4" />, keywords: 'scolarite fcfa recus' },
         { label: 'Notifications', path: '/parent/notifications', icon: <Bell className="w-4 h-4" />, keywords: 'alertes messages' },
@@ -146,6 +150,7 @@ export const AppLayout: React.FC = () => {
         { label: 'ScolaBot', path: '/eleve/scolabot', icon: <Bot className="w-4 h-4" />, keywords: 'ia revisions aide' },
         { label: 'Mes Notes', path: '/eleve/notes', icon: <GraduationCap className="w-4 h-4" />, keywords: 'devoirs interrogations' },
         { label: 'Mes Bulletins', path: '/eleve/bulletins', icon: <FileText className="w-4 h-4" />, keywords: 'moyenne pdf rang' },
+        { label: 'Emploi du temps & Devoirs', path: '/eleve/emploi-du-temps', icon: <Calendar className="w-4 h-4" />, keywords: 'cours planning cahier texte' },
         { label: 'Mes Absences', path: '/eleve/assiduite', icon: <CalendarCheck className="w-4 h-4" />, keywords: 'retards assiduite' },
         { label: 'Mon Profil', path: '/eleve/profil', icon: <UserIcon className="w-4 h-4" />, keywords: 'matricule classe' },
       ];

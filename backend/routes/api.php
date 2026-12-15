@@ -5,7 +5,10 @@ use App\Http\Controllers\Api\AffectationController;
 use App\Http\Controllers\Api\AnneeScolaireController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BulletinController;
+use App\Http\Controllers\Api\CahierTexteController;
 use App\Http\Controllers\Api\ClasseController;
+use App\Http\Controllers\Api\ConseilClasseController;
+use App\Http\Controllers\Api\EmploiDuTempsController;
 use App\Http\Controllers\Api\ContactController;
 use App\Http\Controllers\Api\DashboardDirecteurController;
 use App\Http\Controllers\Api\DashboardEleveController;
@@ -13,6 +16,7 @@ use App\Http\Controllers\Api\DashboardEnseignantController;
 use App\Http\Controllers\Api\DashboardParentController;
 use App\Http\Controllers\Api\DocumentController;
 use App\Http\Controllers\Api\EleveController;
+use App\Http\Controllers\Api\EleveImportCartesController;
 use App\Http\Controllers\Api\ElevePhotoController;
 use App\Http\Controllers\Api\EnseignantController;
 use App\Http\Controllers\Api\EtablissementController;
@@ -25,6 +29,7 @@ use App\Http\Controllers\Api\FinanceController;
 use App\Http\Controllers\Api\FraisController;
 use App\Http\Controllers\Api\InscriptionController;
 use App\Http\Controllers\Api\MatiereController;
+use App\Http\Controllers\Api\MobileMoneyController;
 use App\Http\Controllers\Api\MoyenneController;
 use App\Http\Controllers\Api\NiveauController;
 use App\Http\Controllers\Api\NoteController;
@@ -49,6 +54,7 @@ Route::post('/2fa/verify', [TwoFactorController::class, 'verify'])->middleware('
 $throttleVerification = app()->environment('testing') ? '30,1' : env('THROTTLE_VERIFICATION', '120,1');
 $throttleExports = app()->environment('testing') ? '120,1' : env('THROTTLE_EXPORTS', '20,1');
 Route::get('/verification/{token}', [VerificationController::class, 'verifier'])->middleware("throttle:{$throttleVerification}");
+Route::post('/webhooks/mobile-money', [MobileMoneyController::class, 'webhook'])->middleware('throttle:120,1');
 
 Route::middleware('auth:sanctum')->group(function () use ($throttleExports) {
     Route::get('/me', [AuthController::class, 'me']);
@@ -84,6 +90,10 @@ Route::middleware('auth:sanctum')->group(function () use ($throttleExports) {
         Route::put('etablissement/notifications', [EtablissementNotificationController::class, 'update']);
         Route::post('etablissement/logo', [EtablissementLogoController::class, 'store']);
         Route::delete('etablissement/logo', [EtablissementLogoController::class, 'destroy']);
+        Route::post('etablissement/cachet', [EtablissementLogoController::class, 'storeCachet']);
+        Route::delete('etablissement/cachet', [EtablissementLogoController::class, 'destroyCachet']);
+        Route::post('etablissement/signature', [EtablissementLogoController::class, 'storeSignature']);
+        Route::delete('etablissement/signature', [EtablissementLogoController::class, 'destroySignature']);
         Route::get('notifications/statistiques', [NotificationController::class, 'statistiques']);
     });
 
@@ -293,10 +303,13 @@ Route::middleware('auth:sanctum')->group(function () use ($throttleExports) {
         Route::delete('eleves/{eleve}/faits/{fait}', [FaitEleveController::class, 'destroy']);
     });
 
-    // 17. Tableau de bord Parent
+    // 17. Tableau de bord Parent & Paiements Mobile Money
     Route::middleware('role:parent')->group(function () {
         Route::get('dashboard/parent', [DashboardParentController::class, 'index']);
         Route::get('dashboard/parent/enfants/{eleve}', [DashboardParentController::class, 'enfant']);
+        Route::post('parent/paiements/mobile-money/initier', [MobileMoneyController::class, 'initier']);
+        Route::get('parent/paiements/mobile-money/{reference}', [MobileMoneyController::class, 'statut']);
+        Route::post('parent/paiements/mobile-money/{reference}/simuler-confirmation', [MobileMoneyController::class, 'simulerConfirmation']);
     });
 
     // 17b. Espace Élève (rôle eleve uniquement)
@@ -320,5 +333,32 @@ Route::middleware('auth:sanctum')->group(function () use ($throttleExports) {
         Route::get('conversations/{conversation}', [ScolaBotController::class, 'show']);
         Route::post('messages', [ScolaBotController::class, 'envoyer'])->middleware('throttle:60,1');
         Route::delete('conversations/{conversation}', [ScolaBotController::class, 'destroy']);
+    });
+
+    // 20. Emploi du temps & Cahier de texte numérique
+    Route::get('emploi-du-temps', [\App\Http\Controllers\Api\EmploiDuTempsController::class, 'index']);
+    Route::get('cahier-texte', [CahierTexteController::class, 'index']);
+
+    Route::middleware('permission:classes.gerer,pedagogie.gerer')->group(function () {
+        Route::post('emploi-du-temps', [\App\Http\Controllers\Api\EmploiDuTempsController::class, 'store']);
+        Route::delete('emploi-du-temps/{creneau}', [\App\Http\Controllers\Api\EmploiDuTempsController::class, 'destroy']);
+    });
+
+    Route::middleware('permission:notes.saisir,pedagogie.gerer')->group(function () {
+        Route::post('cahier-texte', [CahierTexteController::class, 'store']);
+        Route::delete('cahier-texte/{cahierTexte}', [CahierTexteController::class, 'destroy']);
+    });
+
+    // 21. Mode Conseil de Classe (Pédagogie / Direction)
+    Route::middleware('permission:pedagogie.gerer')->group(function () {
+        Route::get('conseil-classe', [ConseilClasseController::class, 'show']);
+        Route::post('conseil-classe/enregistrer', [ConseilClasseController::class, 'enregistrer']);
+    });
+
+    // 22. Import CSV élèves en masse & Planche de cartes scolaires PDF A4
+    Route::middleware('permission:eleves.gerer')->group(function () use ($throttleExports) {
+        Route::post('eleves/import-csv', [EleveImportCartesController::class, 'importCsv']);
+        Route::get('classes/{classe}/cartes-scolaires/pdf', [EleveImportCartesController::class, 'plancheCartesPdf'])
+            ->middleware("throttle:{$throttleExports}");
     });
 });

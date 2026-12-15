@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { api } from '../../lib/api';
+import { Modal } from '../../components/ui/Modal';
+import { Input } from '../../components/ui/Input';
 import {
   parentService,
   ParentDashboardData,
@@ -32,7 +35,14 @@ export const ParentFinancesPage: React.FC = () => {
 
   const [selectedEnfantId, setSelectedEnfantId] = useState<number | null>(null);
   const [downloadingRecuId, setDownloadingRecuId] = useState<number | null>(null);
-  const { error: toastError } = useToast();
+  const [momoOpen, setMomoOpen] = useState(false);
+  const [momoOperateur, setMomoOperateur] = useState<'mtn_momo' | 'moov_money' | 'celtiis_cash'>('mtn_momo');
+  const [momoTelephone, setMomoTelephone] = useState('+229 01 ');
+  const [momoMontant, setMomoMontant] = useState('');
+  const [momoLoading, setMomoLoading] = useState(false);
+  const [momoTx, setMomoTx] = useState<any | null>(null);
+  const { success, error: toastError } = useToast();
+  const queryClient = useQueryClient();
 
   const enfants = dashboardData?.enfants || [];
 
@@ -86,11 +96,25 @@ export const ParentFinancesPage: React.FC = () => {
       {/* En-tête */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-900 tracking-tight">Frais de Scolarité & Paiements</h2>
+          <h2 className="text-xl font-bold text-slate-900 tracking-tight">Frais de Scolarité &amp; Paiements</h2>
           <p className="text-xs text-slate-500 mt-1">
-            Consultez les échéances de paiement, le reste à payer et téléchargez vos reçus officiels.
+            Consultez les échéances de paiement, réglez par Mobile Money et téléchargez vos reçus officiels.
           </p>
         </div>
+        {selectedEnfantId && (totaux?.total_solde ?? 0) > 0 && (
+          <Button
+            size="sm"
+            onClick={() => {
+              setMomoTx(null);
+              setMomoMontant(String(totaux?.total_solde || 25000));
+              setMomoOpen(true);
+            }}
+            className="bg-[#FF6624] hover:bg-[#d94e12] text-white border-none"
+          >
+            <CreditCard className="w-4 h-4" />
+            Payer par Mobile Money
+          </Button>
+        )}
       </div>
 
       {/* Sélecteur d'enfant */}
@@ -251,6 +275,150 @@ export const ParentFinancesPage: React.FC = () => {
           </div>
         )}
       </Card>
+
+      {/* Modal Paiement Mobile Money (MTN MoMo / Moov Money / Celtiis Cash) */}
+      <Modal
+        isOpen={momoOpen}
+        onClose={() => setMomoOpen(false)}
+        title="Paiement Mobile Money (FCFA)"
+      >
+        {!momoTx ? (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!selectedEnfantId) return;
+              setMomoLoading(true);
+              try {
+                const res = await api.post('/parent/paiements/mobile-money/initier', {
+                  eleve_id: selectedEnfantId,
+                  montant_fcfa: Number(momoMontant),
+                  operateur: momoOperateur,
+                  telephone: momoTelephone.trim(),
+                });
+                setMomoTx(res.data?.data);
+                success(res.data?.message || 'Transaction Mobile Money initiée.');
+              } catch (err: any) {
+                toastError(err?.message || 'Impossible d\'initier le paiement.');
+              } finally {
+                setMomoLoading(false);
+              }
+            }}
+            className="space-y-4"
+          >
+            <div>
+              <label className="block text-xs font-semibold mb-1.5">Opérateur Mobile Money *</label>
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { id: 'mtn_momo', label: 'MTN MoMo' },
+                  { id: 'moov_money', label: 'Moov Money' },
+                  { id: 'celtiis_cash', label: 'Celtiis Cash' },
+                ].map((op) => (
+                  <button
+                    key={op.id}
+                    type="button"
+                    onClick={() => setMomoOperateur(op.id as any)}
+                    className={`py-2.5 px-2 rounded-xl text-xs font-bold border transition-colors ${
+                      momoOperateur === op.id
+                        ? 'bg-[#2329A8] text-white border-[#2329A8]'
+                        : 'bg-[#faf6f3] dark:bg-[#1a2147] text-[#181b2e] dark:text-[#eef1fb] border-[#e5d8d0] dark:border-[#252d5c]'
+                    }`}
+                  >
+                    {op.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <Input
+              label="Numéro Mobile Money (Bénin) *"
+              placeholder="+229 01 97 XX XX XX"
+              value={momoTelephone}
+              onChange={(e) => setMomoTelephone(e.target.value)}
+              required
+            />
+
+            <Input
+              label="Montant à régler (FCFA) *"
+              type="number"
+              min={500}
+              value={momoMontant}
+              onChange={(e) => setMomoMontant(e.target.value)}
+              required
+            />
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setMomoOpen(false)}>
+                Annuler
+              </Button>
+              <Button type="submit" isLoading={momoLoading}>
+                Envoyer la demande de paiement
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <div className="space-y-4 text-xs">
+            <div className="p-4 rounded-xl bg-[#faf6f3] dark:bg-[#1a2147] border border-[#e5d8d0] dark:border-[#252d5c] space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-[#5a607a]">Référence :</span>
+                <span className="font-mono font-bold text-[#2329A8] dark:text-[#8aa4ff]">{momoTx.reference}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-[#5a607a]">Opérateur :</span>
+                <span className="font-semibold">{momoTx.operateur_libelle} ({momoTx.telephone})</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-[#5a607a]">Montant :</span>
+                <span className="font-bold text-[#181b2e] dark:text-white">{formatFCFA(momoTx.montant_fcfa)}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-[#5a607a]">Statut :</span>
+                <Badge variant={momoTx.statut === 'reussie' ? 'success' : 'warning'}>
+                  {momoTx.statut === 'reussie' ? 'Confirmé' : 'En attente de validation téléphone'}
+                </Badge>
+              </div>
+            </div>
+
+            {momoTx.statut === 'en_attente' && momoTx.provider === 'sandbox' && (
+              <Button
+                className="w-full bg-[#FF6624] hover:bg-[#d94e12] text-white border-none"
+                isLoading={momoLoading}
+                onClick={async () => {
+                  setMomoLoading(true);
+                  try {
+                    const res = await api.post(`/parent/paiements/mobile-money/${momoTx.reference}/simuler-confirmation`);
+                    setMomoTx(res.data?.data);
+                    success(res.data?.message || 'Paiement confirmé !');
+                    queryClient.invalidateQueries({ queryKey: ['situation-financiere-enfant'] });
+                    queryClient.invalidateQueries({ queryKey: ['dashboard-parent'] });
+                  } catch (err: any) {
+                    toastError(err?.message || 'Erreur lors de la confirmation.');
+                  } finally {
+                    setMomoLoading(false);
+                  }
+                }}
+              >
+                Simuler la validation sur le téléphone (Mode Démo)
+              </Button>
+            )}
+
+            {momoTx.statut === 'reussie' && momoTx.paiement_id && (
+              <Button
+                className="w-full"
+                onClick={() => handleDownloadRecu(momoTx.paiement_id, momoTx.reference)}
+              >
+                <Download className="w-4 h-4" />
+                Télécharger mon reçu PDF officiel
+              </Button>
+            )}
+
+            <div className="flex justify-end">
+              <Button variant="outline" size="sm" onClick={() => setMomoOpen(false)}>
+                Fermer
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 };

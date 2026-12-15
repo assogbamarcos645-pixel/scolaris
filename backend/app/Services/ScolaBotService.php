@@ -313,6 +313,93 @@ class ScolaBotService
             ], $q);
         }
 
+        // A2. Emploi du temps / prochain cours
+        if (preg_match('/\b(emploi du temps|cours|horaire|prochain cours|planning)\b/', $q)) {
+            $classeId = $data['eleve']['classe']['id'] ?? null;
+            if (! $classeId) {
+                return [
+                    'intention' => 'eleve_emploi_du_temps',
+                    'contenu' => 'Aucune classe active n\'est associée à ton dossier pour consulter l\'emploi du temps.',
+                    'donnees' => ['source' => 'Emploi du temps Scolaris'],
+                ];
+            }
+            $creneaux = \App\Models\CreneauEmploiDuTemps::withoutGlobalScopes()
+                ->where('classe_id', $classeId)
+                ->whereNull('deleted_at')
+                ->with(['matiere' => fn ($m) => $m->withoutGlobalScopes()])
+                ->orderBy('jour_semaine')
+                ->orderBy('heure_debut')
+                ->limit(10)
+                ->get();
+
+            if ($creneaux->isEmpty()) {
+                return [
+                    'intention' => 'eleve_emploi_du_temps',
+                    'contenu' => 'L\'emploi du temps de ta classe n\'a pas encore été publié par l\'établissement.',
+                    'donnees' => ['source' => 'Emploi du temps Scolaris'],
+                ];
+            }
+
+            $lignesEdt = $creneaux->map(fn ($c) => [
+                'jour' => \App\Models\CreneauEmploiDuTemps::JOURS[$c->jour_semaine] ?? (string) $c->jour_semaine,
+                'horaire' => "{$c->heure_debut} - {$c->heure_fin}",
+                'matiere' => $c->matiere?->libelle ?? '-',
+                'salle' => $c->salle ?? '-',
+            ])->values()->all();
+
+            return [
+                'intention' => 'eleve_emploi_du_temps',
+                'contenu' => "Voici les créneaux programmés pour ta classe ({$data['eleve']['classe']['libelle']}) :",
+                'donnees' => [
+                    'source' => 'Emploi du temps Scolaris',
+                    'colonnes' => ['Jour', 'Horaire', 'Matière', 'Salle'],
+                    'lignes' => $lignesEdt,
+                ],
+            ];
+        }
+
+        // A3. Devoirs / Cahier de texte
+        if (preg_match('/\b(devoir|devoirs|cahier de texte|exercice|travail a faire)\b/', $q)
+            && ! preg_match('/\b(moyenne|note|notes)\b/', $q)
+        ) {
+            $classeId = $data['eleve']['classe']['id'] ?? null;
+            $devoirs = $classeId
+                ? \App\Models\CahierTexte::withoutGlobalScopes()
+                    ->where('classe_id', $classeId)
+                    ->where('publie', true)
+                    ->whereNotNull('devoirs')
+                    ->where('devoirs', '!=', '')
+                    ->whereNull('deleted_at')
+                    ->with(['matiere' => fn ($m) => $m->withoutGlobalScopes()])
+                    ->orderByDesc('date_seance')
+                    ->limit(8)
+                    ->get()
+                : collect();
+
+            if ($devoirs->isEmpty()) {
+                return [
+                    'intention' => 'eleve_devoirs',
+                    'contenu' => 'Aucun devoir à faire n\'est actuellement enregistré dans le cahier de texte de ta classe.',
+                    'donnees' => ['source' => 'Cahier de texte Scolaris'],
+                ];
+            }
+
+            return [
+                'intention' => 'eleve_devoirs',
+                'contenu' => "Tu as {$devoirs->count()} devoir(s) enregistré(s) dans le cahier de texte :",
+                'donnees' => [
+                    'source' => 'Cahier de texte Scolaris',
+                    'colonnes' => ['Matière', 'Séance', 'Devoir à faire', 'Échéance'],
+                    'lignes' => $devoirs->map(fn ($ct) => [
+                        'matiere' => $ct->matiere?->libelle ?? '-',
+                        'seance' => $ct->titre,
+                        'devoir' => $ct->devoirs,
+                        'echeance' => $ct->date_limite_devoir?->format('d/m/Y') ?? '-',
+                    ])->values()->all(),
+                ],
+            ];
+        }
+
         // B. Absences & retards
         if (preg_match('/\b(absence|absences|absent|retard|retards|assiduite)\b/', $q)) {
             $ass = $data['assiduite'];

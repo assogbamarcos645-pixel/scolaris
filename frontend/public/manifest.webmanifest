@@ -1,0 +1,20 @@
+{
+  "name": "Scolaris — Gestion Scolaire",
+  "short_name": "Scolaris",
+  "description": "La gestion scolaire, simplement. Bulletins, notes, scolarité FCFA, emploi du temps et ScolaBot.",
+  "start_url": "/connexion",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0b0e20",
+  "theme_color": "#2329A8",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

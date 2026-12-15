@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { directeurService } from '../../services/directeurService';
+import { api } from '../../lib/api';
+import { downloadBlob } from '../../utils/download';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Modal } from '../../components/ui/Modal';
@@ -313,10 +315,29 @@ export const ClassesPage: React.FC = () => {
               title={`Affectations - ${selectedClasse.libelle}`}
               subtitle="Enseignants affectés et matières dispensées"
               action={
-                <Button variant="primary" size="sm" onClick={() => setIsAffectationModalOpen(true)}>
-                  <Plus className="w-3.5 h-3.5" />
-                  Nouvelle Affectation
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={async () => {
+                      try {
+                        const res = await api.get(`/classes/${selectedClasse.id}/cartes-scolaires/pdf`, {
+                          responseType: 'blob',
+                        });
+                        downloadBlob(res, `cartes-scolaires-${selectedClasse.libelle}.pdf`);
+                        success('Planche de cartes scolaires PDF téléchargée.');
+                      } catch (err: any) {
+                        toastError(err?.message || 'Erreur lors de la génération des cartes.');
+                      }
+                    }}
+                  >
+                    Cartes scolaires PDF
+                  </Button>
+                  <Button variant="primary" size="sm" onClick={() => setIsAffectationModalOpen(true)}>
+                    <Plus className="w-3.5 h-3.5" />
+                    Nouvelle Affectation
+                  </Button>
+                </div>
               }
             >
               <div className="space-y-3">

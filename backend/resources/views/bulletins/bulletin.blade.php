@@ -366,8 +366,18 @@
             </td>
             <td>
                 <strong>Le Chef d'Établissement</strong>
-                <div class="signature-space"></div>
-                <span>Sceau et Signature</span>
+                @php
+                    $etabPdf = \App\Models\Etablissement::find($bulletin->etablissement_id);
+                @endphp
+                <div class="signature-space" style="position: relative; height: 54px; text-align: center;">
+                    @if($etabPdf && $etabPdf->cachet_url)
+                        <img src="{{ $etabPdf->cachet_url }}" alt="Cachet" style="max-height: 50px; max-width: 75px; vertical-align: middle; margin-right: 4px; opacity: 0.9;">
+                    @endif
+                    @if($etabPdf && $etabPdf->signature_url)
+                        <img src="{{ $etabPdf->signature_url }}" alt="Signature" style="max-height: 46px; max-width: 90px; vertical-align: middle;">
+                    @endif
+                </div>
+                <span>{{ ($etabPdf && $etabPdf->signataire_nom) ? $etabPdf->signataire_nom : 'Sceau et Signature' }}</span>
             </td>
         </tr>
     </table>

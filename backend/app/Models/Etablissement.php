@@ -26,6 +26,11 @@ class Etablissement extends Model
         'email',
         'logo_data',
         'logo_mime',
+        'cachet_data',
+        'cachet_mime',
+        'signature_data',
+        'signature_mime',
+        'signataire_nom',
         'actif',
         'conduite_incluse',
         'seuil_passage',
@@ -42,6 +47,10 @@ class Etablissement extends Model
     protected $hidden = [
         'logo_data',
         'logo_mime',
+        'cachet_data',
+        'cachet_mime',
+        'signature_data',
+        'signature_mime',
     ];
 
     /**
@@ -51,6 +60,8 @@ class Etablissement extends Model
      */
     protected $appends = [
         'logo_url',
+        'cachet_url',
+        'signature_url',
     ];
 
     /**
@@ -63,6 +74,24 @@ class Etablissement extends Model
         }
 
         return "data:{$this->logo_mime};base64,{$this->logo_data}";
+    }
+
+    public function getCachetUrlAttribute(): ?string
+    {
+        if (empty($this->cachet_data) || empty($this->cachet_mime)) {
+            return null;
+        }
+
+        return "data:{$this->cachet_mime};base64,{$this->cachet_data}";
+    }
+
+    public function getSignatureUrlAttribute(): ?string
+    {
+        if (empty($this->signature_data) || empty($this->signature_mime)) {
+            return null;
+        }
+
+        return "data:{$this->signature_mime};base64,{$this->signature_data}";
     }
 
     /**

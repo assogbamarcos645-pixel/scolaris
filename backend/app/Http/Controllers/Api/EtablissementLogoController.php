@@ -90,6 +90,111 @@ class EtablissementLogoController extends Controller
     }
 
     /**
+     * POST /api/etablissement/cachet
+     */
+    public function storeCachet(Request $request, ?Etablissement $etablissement = null): JsonResponse
+    {
+        return $this->storeImageChamp($request, $etablissement, 'cachet', 'cachet_data', 'cachet_mime', 'cachet_url', 'Cachet officiel enregistré avec succès.');
+    }
+
+    /**
+     * DELETE /api/etablissement/cachet
+     */
+    public function destroyCachet(Request $request, ?Etablissement $etablissement = null): JsonResponse
+    {
+        $cible = $etablissement ?? $request->user()?->etablissement;
+        if (! $cible) {
+            abort(404, 'Établissement introuvable.');
+        }
+
+        $cible->update(['cachet_data' => null, 'cachet_mime' => null]);
+
+        return response()->json([
+            'message' => 'Cachet officiel supprimé.',
+            'data' => ['cachet_url' => null],
+        ]);
+    }
+
+    /**
+     * POST /api/etablissement/signature
+     */
+    public function storeSignature(Request $request, ?Etablissement $etablissement = null): JsonResponse
+    {
+        $cible = $etablissement ?? $request->user()?->etablissement;
+        if ($cible && $request->filled('signataire_nom')) {
+            $cible->update(['signataire_nom' => trim((string) $request->input('signataire_nom'))]);
+        }
+
+        return $this->storeImageChamp($request, $etablissement, 'signature', 'signature_data', 'signature_mime', 'signature_url', 'Signature du chef d\'établissement enregistrée avec succès.');
+    }
+
+    /**
+     * DELETE /api/etablissement/signature
+     */
+    public function destroySignature(Request $request, ?Etablissement $etablissement = null): JsonResponse
+    {
+        $cible = $etablissement ?? $request->user()?->etablissement;
+        if (! $cible) {
+            abort(404, 'Établissement introuvable.');
+        }
+
+        $cible->update(['signature_data' => null, 'signature_mime' => null]);
+
+        return response()->json([
+            'message' => 'Signature supprimée.',
+            'data' => ['signature_url' => null],
+        ]);
+    }
+
+    private function storeImageChamp(
+        Request $request,
+        ?Etablissement $etablissement,
+        string $inputKey,
+        string $dataCol,
+        string $mimeCol,
+        string $urlAttr,
+        string $successMessage
+    ): JsonResponse {
+        $cible = $etablissement ?? $request->user()?->etablissement;
+        if (! $cible) {
+            abort(404, 'Établissement introuvable.');
+        }
+
+        $validated = $request->validate([
+            $inputKey => ['required', 'file', 'mimes:png,jpg,jpeg,webp', 'max:512'],
+        ]);
+
+        /** @var \Illuminate\Http\UploadedFile $file */
+        $file = $validated[$inputKey];
+        $mime = $file->getMimeType() ?: 'image/png';
+        $rawContent = file_get_contents($file->getRealPath());
+        if ($rawContent === false) {
+            abort(422, 'Impossible de lire le fichier téléversé.');
+        }
+
+        if (function_exists('imagecreatefromstring')) {
+            $resized = $this->redimensionnerSiNecessaire($rawContent, $mime);
+            if ($resized !== null) {
+                [$rawContent, $mime] = $resized;
+            }
+        }
+
+        $cible->update([
+            $dataCol => base64_encode($rawContent),
+            $mimeCol => $mime,
+        ]);
+
+        return response()->json([
+            'message' => $successMessage,
+            'data' => [
+                'etablissement_id' => $cible->id,
+                $urlAttr => $cible->fresh()->{$urlAttr},
+                'signataire_nom' => $cible->fresh()->signataire_nom,
+            ],
+        ]);
+    }
+
+    /**
      * Redimensionne l'image à 400x400 max en préservant la transparence PNG/WEBP.
      *
      * @return array{0: string, 1: string}|null

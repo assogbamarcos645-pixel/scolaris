@@ -38,6 +38,12 @@ const ClassesPage = lazy(() =>
 const BulletinsPage = lazy(() =>
   import('./pages/directeur/BulletinsPage').then((m) => ({ default: m.BulletinsPage }))
 );
+const ConseilClassePage = lazy(() =>
+  import('./pages/directeur/ConseilClassePage').then((m) => ({ default: m.ConseilClassePage }))
+);
+const EmploiDuTempsPage = lazy(() =>
+  import('./pages/pedagogie/EmploiDuTempsPage').then((m) => ({ default: m.EmploiDuTempsPage }))
+);
 const FinancesPage = lazy(() =>
   import('./pages/directeur/FinancesPage').then((m) => ({ default: m.FinancesPage }))
 );
@@ -232,6 +238,22 @@ export const App: React.FC = () => {
                     }
                   />
                   <Route
+                    path="conseil-classe"
+                    element={
+                      <RequirePermission permissions={['pedagogie.gerer']}>
+                        <ConseilClassePage />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="emploi-du-temps"
+                    element={
+                      <RequirePermission permissions={['classes.gerer', 'pedagogie.gerer']}>
+                        <EmploiDuTempsPage />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
                     path="assiduite"
                     element={
                       <RequirePermission permissions={['vie_scolaire.gerer', 'discipline.gerer']}>
@@ -279,6 +301,7 @@ export const App: React.FC = () => {
                 >
                   <Route index element={<EnseignantDashboardPage />} />
                   <Route path="classes" element={<MesClassesPage />} />
+                  <Route path="emploi-du-temps" element={<EmploiDuTempsPage />} />
                   <Route path="evaluations" element={<EvaluationsPage />} />
                   <Route path="notes" element={<SaisieNotesPage />} />
                   <Route path="appel" element={<AppelClassePage />} />
@@ -302,6 +325,7 @@ export const App: React.FC = () => {
                 >
                   <Route index element={<ParentDashboardPage />} />
                   <Route path="bulletins" element={<ParentBulletinsPage />} />
+                  <Route path="emploi-du-temps" element={<EmploiDuTempsPage />} />
                   <Route path="assiduite" element={<ParentAssiduitePage />} />
                   <Route path="finances" element={<ParentFinancesPage />} />
                   <Route path="notifications" element={<ParentNotificationsPage />} />
@@ -322,6 +346,7 @@ export const App: React.FC = () => {
                   <Route index element={<EleveDashboardPage />} />
                   <Route path="notes" element={<EleveNotesPage />} />
                   <Route path="bulletins" element={<EleveBulletinsPage />} />
+                  <Route path="emploi-du-temps" element={<EmploiDuTempsPage />} />
                   <Route path="assiduite" element={<EleveAssiduitePage />} />
                   <Route path="profil" element={<EleveProfilPage />} />
                   <Route path="scolabot" element={<ScolaBotPage />} />

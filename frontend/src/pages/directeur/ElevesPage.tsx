@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { directeurService } from '../../services/directeurService';
+import { api } from '../../lib/api';
 import { Table, Column } from '../../components/ui/Table';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -407,10 +408,41 @@ export const ElevesPage: React.FC = () => {
             Répertoire scolaire, fiches modifiables, filiations, photos et suivi des faits actuels.
           </p>
         </div>
-        <Button variant="primary" size="sm" onClick={openCreateModal}>
-          <Plus className="w-3.5 h-3.5" />
-          Nouvel Élève
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#e5d8d0] dark:border-[#252d5c] bg-white dark:bg-[#121733] text-[#181b2e] dark:text-white hover:border-[#355CF5] cursor-pointer transition-colors">
+            <Download className="w-3.5 h-3.5 text-[#355CF5]" />
+            <span>Importer CSV</span>
+            <input
+              type="file"
+              accept=".csv,text/csv"
+              className="hidden"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const fd = new FormData();
+                fd.append('fichier', file);
+                try {
+                  const res = await api.post('/eleves/import-csv', fd, {
+                    headers: { 'Content-Type': 'multipart/form-data' },
+                  });
+                  const d = res.data?.data;
+                  success(
+                    `${d?.importes_count ?? 0} élève(s) importé(s)${d?.erreurs_count ? ` · ${d.erreurs_count} ligne(s) ignorée(s)` : ''}.`
+                  );
+                  queryClient.invalidateQueries({ queryKey: ['eleves'] });
+                } catch (err: any) {
+                  toastError(err?.message || 'Erreur lors de l\'import CSV.');
+                } finally {
+                  e.target.value = '';
+                }
+              }}
+            />
+          </label>
+          <Button variant="primary" size="sm" onClick={openCreateModal}>
+            <Plus className="w-3.5 h-3.5" />
+            Nouvel Élève
+          </Button>
+        </div>
       </div>
 
       {/* Barre de recherche */}
