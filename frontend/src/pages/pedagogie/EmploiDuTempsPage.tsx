@@ -19,7 +19,8 @@ import { Spinner } from '../../components/ui/Spinner';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { useToast } from '../../components/ui/Toast';
 import { formatDate } from '../../utils/formatters';
-import { Calendar, BookOpen, Plus, Trash2, Clock, MapPin, User } from 'lucide-react';
+import { Calendar, BookOpen, Plus, Trash2, Clock, MapPin, User, Wand2 } from 'lucide-react';
+import { api } from '../../lib/api';
 
 const JOURS = [
   { id: 1, label: 'Lundi' },
@@ -207,14 +208,40 @@ export const EmploiDuTempsPage: React.FC = () => {
         actions={
           <>
             {canEditEdt && activeTab === 'edt' && (
-              <Button
-                size="sm"
-                onClick={() => setIsEdtModalOpen(true)}
-                className="bg-[#FF6624] hover:bg-[#d94e12] text-white border-none"
-              >
-                <Plus className="w-4 h-4" />
-                Ajouter un créneau
-              </Button>
+              <>
+                {selectedClasseId && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    isLoading={saving}
+                    onClick={async () => {
+                      setSaving(true);
+                      try {
+                        const res = await api.post('/emploi-du-temps/generer-auto', {
+                          classe_id: Number(selectedClasseId),
+                        });
+                        success(res.data?.message || 'Emploi du temps généré automatiquement.');
+                        queryClient.invalidateQueries({ queryKey: ['emploi-du-temps'] });
+                      } catch (err: any) {
+                        toastError(err?.message || 'Génération automatique impossible.');
+                      } finally {
+                        setSaving(false);
+                      }
+                    }}
+                  >
+                    <Wand2 className="w-3.5 h-3.5 text-[#355CF5]" />
+                    Générer automatiquement
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  onClick={() => setIsEdtModalOpen(true)}
+                  className="bg-[#FF6624] hover:bg-[#d94e12] text-white border-none"
+                >
+                  <Plus className="w-4 h-4" />
+                  Ajouter un créneau
+                </Button>
+              </>
             )}
             {canEditCahier && activeTab === 'cahier' && (
               <Button

@@ -44,6 +44,21 @@ const ConseilClassePage = lazy(() =>
 const EmploiDuTempsPage = lazy(() =>
   import('./pages/pedagogie/EmploiDuTempsPage').then((m) => ({ default: m.EmploiDuTempsPage }))
 );
+const RhVacationsPage = lazy(() =>
+  import('./pages/directeur/RhVacationsPage').then((m) => ({ default: m.RhVacationsPage }))
+);
+const DepensesBudgetPage = lazy(() =>
+  import('./pages/directeur/DepensesBudgetPage').then((m) => ({ default: m.DepensesBudgetPage }))
+);
+const PreInscriptionsPage = lazy(() =>
+  import('./pages/directeur/PreInscriptionsPage').then((m) => ({ default: m.PreInscriptionsPage }))
+);
+const PreInscriptionPage = lazy(() =>
+  import('./pages/public/PreInscriptionPage').then((m) => ({ default: m.PreInscriptionPage }))
+);
+const CirculairesPage = lazy(() =>
+  import('./pages/communication/CirculairesPage').then((m) => ({ default: m.CirculairesPage }))
+);
 const FinancesPage = lazy(() =>
   import('./pages/directeur/FinancesPage').then((m) => ({ default: m.FinancesPage }))
 );
@@ -270,6 +285,31 @@ export const App: React.FC = () => {
                     }
                   />
                   <Route
+                    path="depenses"
+                    element={
+                      <RequirePermission permissions={['finances.gerer']}>
+                        <DepensesBudgetPage />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="rh"
+                    element={
+                      <RequirePermission permissions={['finances.gerer', 'personnel.gerer']}>
+                        <RhVacationsPage />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="pre-inscriptions"
+                    element={
+                      <RequirePermission permissions={['eleves.gerer']}>
+                        <PreInscriptionsPage />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route path="circulaires" element={<CirculairesPage />} />
+                  <Route
                     path="personnel"
                     element={
                       <RequirePermission permissions={['personnel.gerer']}>
@@ -302,6 +342,7 @@ export const App: React.FC = () => {
                   <Route index element={<EnseignantDashboardPage />} />
                   <Route path="classes" element={<MesClassesPage />} />
                   <Route path="emploi-du-temps" element={<EmploiDuTempsPage />} />
+                  <Route path="circulaires" element={<CirculairesPage />} />
                   <Route path="evaluations" element={<EvaluationsPage />} />
                   <Route path="notes" element={<SaisieNotesPage />} />
                   <Route path="appel" element={<AppelClassePage />} />
@@ -313,6 +354,8 @@ export const App: React.FC = () => {
 
                 {/* Route publique de vérification de document par QR Code */}
                 <Route path="/verifier/:jeton" element={<VerifierDocumentPage />} />
+                {/* Route publique de pré-inscription en ligne par établissement */}
+                <Route path="/pre-inscription/:code" element={<PreInscriptionPage />} />
 
                 {/* Zone protégée Parent */}
                 <Route
@@ -329,6 +372,7 @@ export const App: React.FC = () => {
                   <Route path="assiduite" element={<ParentAssiduitePage />} />
                   <Route path="finances" element={<ParentFinancesPage />} />
                   <Route path="notifications" element={<ParentNotificationsPage />} />
+                  <Route path="circulaires" element={<CirculairesPage />} />
                   <Route path="scolabot" element={<ScolaBotPage />} />
                   <Route path="securite" element={<SecuritePage />} />
                   <Route path="*" element={<Page404 />} />
@@ -349,6 +393,7 @@ export const App: React.FC = () => {
                   <Route path="emploi-du-temps" element={<EmploiDuTempsPage />} />
                   <Route path="assiduite" element={<EleveAssiduitePage />} />
                   <Route path="profil" element={<EleveProfilPage />} />
+                  <Route path="circulaires" element={<CirculairesPage />} />
                   <Route path="scolabot" element={<ScolaBotPage />} />
                   <Route path="securite" element={<SecuritePage />} />
                   <Route path="*" element={<Page404 />} />

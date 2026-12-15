@@ -6,8 +6,10 @@ use App\Http\Controllers\Api\AnneeScolaireController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BulletinController;
 use App\Http\Controllers\Api\CahierTexteController;
+use App\Http\Controllers\Api\CirculaireController;
 use App\Http\Controllers\Api\ClasseController;
 use App\Http\Controllers\Api\ConseilClasseController;
+use App\Http\Controllers\Api\DepenseBudgetController;
 use App\Http\Controllers\Api\EmploiDuTempsController;
 use App\Http\Controllers\Api\ContactController;
 use App\Http\Controllers\Api\DashboardDirecteurController;
@@ -37,9 +39,11 @@ use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PaiementController;
 use App\Http\Controllers\Api\ParentController;
 use App\Http\Controllers\Api\PersonnelController;
+use App\Http\Controllers\Api\PreInscriptionController;
 use App\Http\Controllers\Api\ReferentielBeninController;
 use App\Http\Controllers\Api\RelanceController;
 use App\Http\Controllers\Api\RemiseController;
+use App\Http\Controllers\Api\RhEnseignantController;
 use App\Http\Controllers\Api\ScolaBotController;
 use App\Http\Controllers\Api\SessionExamenBlancController;
 use App\Http\Controllers\Api\TwoFactorController;
@@ -55,6 +59,8 @@ $throttleVerification = app()->environment('testing') ? '30,1' : env('THROTTLE_V
 $throttleExports = app()->environment('testing') ? '120,1' : env('THROTTLE_EXPORTS', '20,1');
 Route::get('/verification/{token}', [VerificationController::class, 'verifier'])->middleware("throttle:{$throttleVerification}");
 Route::post('/webhooks/mobile-money', [MobileMoneyController::class, 'webhook'])->middleware('throttle:120,1');
+Route::get('/public/etablissements/{code}', [PreInscriptionController::class, 'infoEtablissement'])->middleware('throttle:60,1');
+Route::post('/public/pre-inscriptions/{code}', [PreInscriptionController::class, 'soumettre'])->middleware('throttle:15,1');
 
 Route::middleware('auth:sanctum')->group(function () use ($throttleExports) {
     Route::get('/me', [AuthController::class, 'me']);
@@ -341,7 +347,9 @@ Route::middleware('auth:sanctum')->group(function () use ($throttleExports) {
 
     Route::middleware('permission:classes.gerer,pedagogie.gerer')->group(function () {
         Route::post('emploi-du-temps', [\App\Http\Controllers\Api\EmploiDuTempsController::class, 'store']);
+        Route::post('emploi-du-temps/generer-auto', [\App\Http\Controllers\Api\EmploiDuTempsController::class, 'genererAuto']);
         Route::delete('emploi-du-temps/{creneau}', [\App\Http\Controllers\Api\EmploiDuTempsController::class, 'destroy']);
+        Route::post('niveaux/initialiser-primaire', [CirculaireController::class, 'initialiserPrimaire']);
     });
 
     Route::middleware('permission:notes.saisir,pedagogie.gerer')->group(function () {
@@ -361,5 +369,34 @@ Route::middleware('auth:sanctum')->group(function () use ($throttleExports) {
         Route::post('eleves/import-csv', [EleveImportCartesController::class, 'importCsv']);
         Route::get('classes/{classe}/cartes-scolaires/pdf', [EleveImportCartesController::class, 'plancheCartesPdf'])
             ->middleware("throttle:{$throttleExports}");
+        Route::get('pre-inscriptions', [PreInscriptionController::class, 'index']);
+        Route::post('pre-inscriptions/{preInscription}/valider', [PreInscriptionController::class, 'valider']);
+        Route::post('pre-inscriptions/{preInscription}/refuser', [PreInscriptionController::class, 'refuser']);
+    });
+
+    // 23. RH, Vacations & États de paie Enseignants (FCFA + PDF)
+    Route::middleware('permission:finances.gerer,personnel.gerer')->group(function () use ($throttleExports) {
+        Route::get('rh/contrats', [RhEnseignantController::class, 'contrats']);
+        Route::post('rh/contrats', [RhEnseignantController::class, 'storeContrat']);
+        Route::get('rh/heures', [RhEnseignantController::class, 'heures']);
+        Route::post('rh/heures', [RhEnseignantController::class, 'storeHeure']);
+        Route::post('rh/heures/{pointage}/valider', [RhEnseignantController::class, 'validerHeure']);
+        Route::get('rh/etat-paie', [RhEnseignantController::class, 'etatPaie']);
+        Route::get('rh/etat-paie/pdf', [RhEnseignantController::class, 'etatPaiePdf'])->middleware("throttle:{$throttleExports}");
+    });
+
+    // 24. Dépenses & Budget de l'établissement (FCFA)
+    Route::middleware('permission:finances.gerer')->group(function () {
+        Route::get('depenses', [DepenseBudgetController::class, 'index']);
+        Route::post('depenses', [DepenseBudgetController::class, 'store']);
+        Route::delete('depenses/{depense}', [DepenseBudgetController::class, 'destroy']);
+        Route::put('budgets', [DepenseBudgetController::class, 'updateBudgets']);
+    });
+
+    // 25. Circulaires officielles de la Direction
+    Route::get('circulaires', [CirculaireController::class, 'index']);
+    Route::middleware('permission:parametres.gerer,eleves.gerer,pedagogie.gerer')->group(function () {
+        Route::post('circulaires', [CirculaireController::class, 'store']);
+        Route::delete('circulaires/{circulaire}', [CirculaireController::class, 'destroy']);
     });
 });

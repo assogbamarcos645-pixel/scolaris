@@ -182,6 +182,91 @@ class EmploiDuTempsController extends Controller
         return response()->json(['message' => 'Créneau supprimé de l\'emploi du temps.']);
     }
 
+    /**
+     * POST /api/emploi-du-temps/generer-auto
+     * Génère automatiquement des créneaux sans conflit (classe / enseignant) pour une classe à partir de ses affectations.
+     */
+    public function genererAuto(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'classe_id' => ['required', 'integer', 'exists:classes,id'],
+            'reinitialiser' => ['sometimes', 'boolean'],
+        ]);
+
+        $user = $request->user();
+        $classe = Classe::withoutGlobalScopes()->findOrFail($validated['classe_id']);
+        $etabId = (int) $classe->etablissement_id;
+
+        if (! $user->hasRole(Role::ADMIN) && (int) $user->etablissement_id !== $etabId) {
+            return response()->json(['message' => 'Accès refusé pour cette classe.'], 403);
+        }
+
+        if ($request->boolean('reinitialiser')) {
+            CreneauEmploiDuTemps::withoutGlobalScopes()
+                ->where('classe_id', $classe->id)
+                ->where('annee_scolaire_id', $classe->annee_scolaire_id)
+                ->delete();
+        }
+
+        $affectations = \App\Models\Affectation::withoutGlobalScopes()
+            ->where('classe_id', $classe->id)
+            ->where('annee_scolaire_id', $classe->annee_scolaire_id)
+            ->get();
+
+        if ($affectations->isEmpty()) {
+            return response()->json([
+                'message' => 'Aucune affectation enseignant/matière trouvée pour cette classe.',
+            ], 422);
+        }
+
+        $plages = [
+            ['08:00', '10:00'],
+            ['10:15', '12:15'],
+            ['15:00', '17:00'],
+        ];
+
+        $crees = 0;
+        foreach ($affectations as $aff) {
+            $place = false;
+            for ($jour = 1; $jour <= 5 && ! $place; $jour++) {
+                foreach ($plages as [$debut, $fin]) {
+                    $conflit = $this->detecterConflit(
+                        $etabId,
+                        (int) $classe->annee_scolaire_id,
+                        (int) $classe->id,
+                        $aff->enseignant_id ? (int) $aff->enseignant_id : null,
+                        $jour,
+                        $debut,
+                        $fin,
+                        null
+                    );
+
+                    if (! $conflit) {
+                        CreneauEmploiDuTemps::create([
+                            'etablissement_id' => $etabId,
+                            'annee_scolaire_id' => $classe->annee_scolaire_id,
+                            'classe_id' => $classe->id,
+                            'matiere_id' => $aff->matiere_id,
+                            'enseignant_id' => $aff->enseignant_id,
+                            'jour_semaine' => $jour,
+                            'heure_debut' => $debut,
+                            'heure_fin' => $fin,
+                            'salle' => $classe->libelle,
+                        ]);
+                        $crees++;
+                        $place = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        return response()->json([
+            'message' => "{$crees} créneau(x) généré(s) automatiquement sans conflit pour {$classe->libelle}.",
+            'data' => ['creneaux_crees' => $crees],
+        ], 201);
+    }
+
     protected function detecterConflit(
         int $etabId,
         int $anneeId,

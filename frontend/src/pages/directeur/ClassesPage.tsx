@@ -243,6 +243,21 @@ export const ClassesPage: React.FC = () => {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button
+            variant="outline"
+            size="sm"
+            onClick={async () => {
+              try {
+                const res = await api.post('/niveaux/initialiser-primaire');
+                success(res.data?.message || 'Cycle Primaire (CI → CM2) initialisé.');
+                queryClient.invalidateQueries({ queryKey: ['niveaux'] });
+              } catch (err: any) {
+                toastError(err?.message || 'Erreur lors de l\'initialisation du cycle Primaire.');
+              }
+            }}
+          >
+            Cycle Primaire (CI–CM2)
+          </Button>
+          <Button
             variant="secondary"
             size="sm"
             onClick={handleAppliquerGrilleBenin}

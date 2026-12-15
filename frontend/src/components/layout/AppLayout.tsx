@@ -25,6 +25,10 @@ import {
   Bot,
   Search,
   ChevronRight,
+  Briefcase,
+  Wallet,
+  Megaphone,
+  UserPlus,
 } from 'lucide-react';
 import { ScolaBotDrawer } from '../scolabot/ScolaBotDrawer';
 import { cn } from '../../utils/cn';
@@ -92,6 +96,7 @@ export const AppLayout: React.FC = () => {
       ];
       if (hasPermission('eleves.gerer')) {
         items.push({ label: 'Élèves', path: '/directeur/eleves', icon: <Users className="w-4 h-4" />, keywords: 'apprenants matricule fiche' });
+        items.push({ label: 'Pré-inscriptions', path: '/directeur/pre-inscriptions', icon: <UserPlus className="w-4 h-4" />, keywords: 'admissions en ligne dossier' });
       }
       if (hasPermission('inscriptions.gerer')) {
         items.push({ label: 'Inscriptions', path: '/directeur/inscriptions', icon: <ClipboardList className="w-4 h-4" />, keywords: 'reinscription classe' });
@@ -109,7 +114,12 @@ export const AppLayout: React.FC = () => {
       }
       if (hasPermission('finances.gerer')) {
         items.push({ label: 'Finances & Frais', path: '/directeur/finances', icon: <CreditCard className="w-4 h-4" />, keywords: 'scolarite fcfa paiements impayes' });
+        items.push({ label: 'Dépenses & Budget', path: '/directeur/depenses', icon: <Wallet className="w-4 h-4" />, keywords: 'charges sbee soneb tresorerie' });
       }
+      if (hasPermission('finances.gerer', 'personnel.gerer')) {
+        items.push({ label: 'RH & Vacations', path: '/directeur/rh', icon: <Briefcase className="w-4 h-4" />, keywords: 'contrats paie heures enseignants' });
+      }
+      items.push({ label: 'Circulaires', path: '/directeur/circulaires', icon: <Megaphone className="w-4 h-4" />, keywords: 'annonces communication' });
       if (hasPermission('personnel.gerer')) {
         items.push({ label: 'Équipe & Rôles', path: '/directeur/personnel', icon: <Shield className="w-4 h-4" />, keywords: 'censeur surveillant prefet' });
       }
@@ -129,6 +139,7 @@ export const AppLayout: React.FC = () => {
         { label: 'Saisie des Notes', path: '/enseignant/notes', icon: <GraduationCap className="w-4 h-4" />, keywords: 'grille moyenne' },
         { label: 'Appel de Classe', path: '/enseignant/appel', icon: <CalendarCheck className="w-4 h-4" />, keywords: 'absences retards' },
         { label: 'Examens Blancs', path: '/enseignant/examens-blancs', icon: <FileText className="w-4 h-4" />, keywords: 'bepc bac' },
+        { label: 'Circulaires', path: '/enseignant/circulaires', icon: <Megaphone className="w-4 h-4" />, keywords: 'annonces direction' },
       ];
     }
 
@@ -141,6 +152,7 @@ export const AppLayout: React.FC = () => {
         { label: 'Absences & Retards', path: '/parent/assiduite', icon: <CalendarCheck className="w-4 h-4" />, keywords: 'assiduite' },
         { label: 'Finances & Frais', path: '/parent/finances', icon: <CreditCard className="w-4 h-4" />, keywords: 'scolarite fcfa recus' },
         { label: 'Notifications', path: '/parent/notifications', icon: <Bell className="w-4 h-4" />, keywords: 'alertes messages' },
+        { label: 'Circulaires', path: '/parent/circulaires', icon: <Megaphone className="w-4 h-4" />, keywords: 'annonces ecole' },
       ];
     }
 
@@ -153,6 +165,7 @@ export const AppLayout: React.FC = () => {
         { label: 'Emploi du temps & Devoirs', path: '/eleve/emploi-du-temps', icon: <Calendar className="w-4 h-4" />, keywords: 'cours planning cahier texte' },
         { label: 'Mes Absences', path: '/eleve/assiduite', icon: <CalendarCheck className="w-4 h-4" />, keywords: 'retards assiduite' },
         { label: 'Mon Profil', path: '/eleve/profil', icon: <UserIcon className="w-4 h-4" />, keywords: 'matricule classe' },
+        { label: 'Circulaires', path: '/eleve/circulaires', icon: <Megaphone className="w-4 h-4" />, keywords: 'annonces ecole' },
       ];
     }
 
