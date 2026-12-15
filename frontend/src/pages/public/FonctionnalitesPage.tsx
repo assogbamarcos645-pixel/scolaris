@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check } from 'lucide-react';
 import { cn } from '../../utils/cn';
+import { ScrollReveal } from '../../components/ui/ScrollEffects';
 
 type Categorie = 'Tous' | 'Pédagogie' | 'Scolarité' | 'Finances' | 'Familles & IA';
 
@@ -176,23 +177,25 @@ export const FonctionnalitesPage: React.FC = () => {
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-10">
-          {visibles.map((mod) => (
-            <div key={mod.numero} className="border-t border-[#ece3dd] pt-6 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-xs font-bold text-[#FF6624]">{mod.numero}</span>
-                <span className="text-[11px] font-semibold text-[#5a607a]">{mod.categorie}</span>
+          {visibles.map((mod, idx) => (
+            <ScrollReveal key={mod.numero} delay={(idx % 2) * 80}>
+              <div className="border-t border-[#ece3dd] pt-6 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs font-bold text-[#FF6624]">{mod.numero}</span>
+                  <span className="text-[11px] font-semibold text-[#5a607a]">{mod.categorie}</span>
+                </div>
+                <h2 className="font-display text-xl font-bold text-[#181b2e]">{mod.titre}</h2>
+                <p className="text-sm text-[#5a607a] leading-relaxed">{mod.description}</p>
+                <ul className="pt-2 space-y-1.5">
+                  {mod.details.map((d) => (
+                    <li key={d} className="flex items-center gap-2 text-xs font-medium text-[#181b2e]">
+                      <Check className="w-3.5 h-3.5 text-[#355CF5] flex-shrink-0" />
+                      <span>{d}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <h2 className="font-display text-xl font-bold text-[#181b2e]">{mod.titre}</h2>
-              <p className="text-sm text-[#5a607a] leading-relaxed">{mod.description}</p>
-              <ul className="pt-2 space-y-1.5">
-                {mod.details.map((d) => (
-                  <li key={d} className="flex items-center gap-2 text-xs font-medium text-[#181b2e]">
-                    <Check className="w-3.5 h-3.5 text-[#355CF5] flex-shrink-0" />
-                    <span>{d}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            </ScrollReveal>
           ))}
         </div>
 

@@ -10,6 +10,7 @@ import {
   Lock,
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
+import { ScrollReveal, ParallaxBox } from '../../components/ui/ScrollEffects';
 
 type PreviewTab = 'direction' | 'notes' | 'parent' | 'scolabot';
 
@@ -108,36 +109,40 @@ export const AccueilPage: React.FC = () => {
             </div>
 
             <div className="lg:col-span-6 relative pb-10 sm:pb-12">
-              {/* Photo principale flottante */}
-              <figure className="scolaris-float group rounded-2xl overflow-hidden border border-[#ded2ca] bg-white">
-                <div className="overflow-hidden">
-                  <img
-                    src="/images/benin-montaigne-cotonou.jpg"
-                    alt="Façade moderne d'un établissement scolaire privé à Cotonou, Bénin"
-                    className="w-full aspect-[16/10] object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                    loading="eager"
-                  />
-                </div>
-                <figcaption className="px-4 py-2.5 bg-white border-t border-[#ece3dd] flex items-center justify-between text-[11px] text-[#5a607a]">
-                  <span>Établissement privé · Cotonou, Bénin</span>
-                  <span className="font-semibold text-[#2329A8]">14 séries MESTFP 2024</span>
-                </figcaption>
-              </figure>
+              {/* Photo principale avec parallaxe douce */}
+              <ParallaxBox speed={-0.06}>
+                <figure className="scolaris-float group rounded-2xl overflow-hidden border border-[#ded2ca] bg-white">
+                  <div className="overflow-hidden">
+                    <img
+                      src="/images/benin-montaigne-cotonou.jpg"
+                      alt="Façade moderne d'un établissement scolaire privé à Cotonou, Bénin"
+                      className="w-full aspect-[16/10] object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                      loading="eager"
+                    />
+                  </div>
+                  <figcaption className="px-4 py-2.5 bg-white border-t border-[#ece3dd] flex items-center justify-between text-[11px] text-[#5a607a]">
+                    <span>Établissement privé · Cotonou, Bénin</span>
+                    <span className="font-semibold text-[#2329A8]">14 séries MESTFP 2024</span>
+                  </figcaption>
+                </figure>
+              </ParallaxBox>
 
-              {/* Vignette flottante superposée (photo 2 unique) */}
-              <figure className="scolaris-float-delayed group hidden sm:block absolute -bottom-2 -left-6 w-60 rounded-xl overflow-hidden border-2 border-white bg-white ring-1 ring-[#ded2ca]">
-                <div className="overflow-hidden">
-                  <img
-                    src="/images/benin-ecole-229.jpg"
-                    alt="Jeunes apprenants béninois travaillant sur ordinateurs portables à Cotonou"
-                    className="w-full aspect-[16/10] object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                    loading="eager"
-                  />
-                </div>
-                <figcaption className="px-3 py-2 bg-white text-[10px] font-semibold text-[#181b2e] border-t border-[#ece3dd]">
-                  Formation numérique · Cotonou
-                </figcaption>
-              </figure>
+              {/* Vignette flottante superposée (parallaxe inversée) */}
+              <ParallaxBox speed={0.09} className="hidden sm:block absolute -bottom-2 -left-6 w-60">
+                <figure className="scolaris-float-delayed group rounded-xl overflow-hidden border-2 border-white bg-white ring-1 ring-[#ded2ca]">
+                  <div className="overflow-hidden">
+                    <img
+                      src="/images/benin-ecole-229.jpg"
+                      alt="Jeunes apprenants béninois travaillant sur ordinateurs portables à Cotonou"
+                      className="w-full aspect-[16/10] object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                      loading="eager"
+                    />
+                  </div>
+                  <figcaption className="px-3 py-2 bg-white text-[10px] font-semibold text-[#181b2e] border-t border-[#ece3dd]">
+                    Formation numérique · Cotonou
+                  </figcaption>
+                </figure>
+              </ParallaxBox>
             </div>
           </div>
 
@@ -390,25 +395,27 @@ export const AccueilPage: React.FC = () => {
           </div>
 
           <div className="lg:col-span-8 divide-y divide-[#ece3dd] border-t border-b border-[#ece3dd]">
-            {ROLES_METIERS.map((bloc) => (
-              <div key={bloc.numero} className="py-8 grid grid-cols-1 sm:grid-cols-12 gap-4">
-                <div className="sm:col-span-3">
-                  <span className="font-mono text-xs font-bold text-[#FF6624]">{bloc.numero}</span>
-                  <p className="text-xs font-bold text-[#2329A8] mt-1">{bloc.role}</p>
-                </div>
-                <div className="sm:col-span-9 space-y-3">
-                  <h3 className="font-display text-lg font-bold text-[#181b2e]">{bloc.titre}</h3>
-                  <p className="text-sm text-[#5a607a] leading-relaxed">{bloc.description}</p>
-                  <div className="flex flex-wrap gap-x-5 gap-y-1.5 pt-1">
-                    {bloc.points.map((pt) => (
-                      <span key={pt} className="inline-flex items-center gap-1.5 text-xs font-medium text-[#181b2e]">
-                        <Check className="w-3.5 h-3.5 text-[#355CF5]" />
-                        {pt}
-                      </span>
-                    ))}
+            {ROLES_METIERS.map((bloc, idx) => (
+              <ScrollReveal key={bloc.numero} delay={idx * 70}>
+                <div className="py-8 grid grid-cols-1 sm:grid-cols-12 gap-4">
+                  <div className="sm:col-span-3">
+                    <span className="font-mono text-xs font-bold text-[#FF6624]">{bloc.numero}</span>
+                    <p className="text-xs font-bold text-[#2329A8] mt-1">{bloc.role}</p>
+                  </div>
+                  <div className="sm:col-span-9 space-y-3">
+                    <h3 className="font-display text-lg font-bold text-[#181b2e]">{bloc.titre}</h3>
+                    <p className="text-sm text-[#5a607a] leading-relaxed">{bloc.description}</p>
+                    <div className="flex flex-wrap gap-x-5 gap-y-1.5 pt-1">
+                      {bloc.points.map((pt) => (
+                        <span key={pt} className="inline-flex items-center gap-1.5 text-xs font-medium text-[#181b2e]">
+                          <Check className="w-3.5 h-3.5 text-[#355CF5]" />
+                          {pt}
+                        </span>
+                      ))}
+                    </div>
                   </div>
                 </div>
-              </div>
+              </ScrollReveal>
             ))}
           </div>
         </div>
@@ -426,77 +433,85 @@ export const AccueilPage: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <figure className="group rounded-2xl overflow-hidden border border-[#ece3dd] bg-white transition-transform duration-300 hover:-translate-y-1.5">
-            <div className="overflow-hidden">
-              <img
-                src="/images/benin-eleves-uniforme-2.jpg"
-                alt="Élèves béninois en uniforme kaki en chemin vers leur établissement scolaire"
-                className="w-full aspect-[4/3] object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                loading="lazy"
-              />
-            </div>
-            <figcaption className="p-4 flex items-center justify-between gap-2 border-t border-[#ece3dd]">
-              <div>
-                <p className="font-display text-sm font-bold text-[#181b2e]">Élèves en uniforme kaki</p>
-                <p className="text-xs text-[#5a607a]">République du Bénin · Suivi scolaire &amp; assiduité</p>
+          <ScrollReveal delay={0}>
+            <figure className="group rounded-2xl overflow-hidden border border-[#ece3dd] bg-white transition-transform duration-300 hover:-translate-y-1.5">
+              <div className="overflow-hidden">
+                <img
+                  src="/images/benin-eleves-uniforme-2.jpg"
+                  alt="Élèves béninois en uniforme kaki en chemin vers leur établissement scolaire"
+                  className="w-full aspect-[4/3] object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  loading="lazy"
+                />
               </div>
-              <span className="text-[11px] font-semibold text-[#FF6624]">Apprenants</span>
-            </figcaption>
-          </figure>
+              <figcaption className="p-4 flex items-center justify-between gap-2 border-t border-[#ece3dd]">
+                <div>
+                  <p className="font-display text-sm font-bold text-[#181b2e]">Élèves en uniforme kaki</p>
+                  <p className="text-xs text-[#5a607a]">République du Bénin · Suivi scolaire &amp; assiduité</p>
+                </div>
+                <span className="text-[11px] font-semibold text-[#FF6624]">Apprenants</span>
+              </figcaption>
+            </figure>
+          </ScrollReveal>
 
-          <figure className="group rounded-2xl overflow-hidden border border-[#ece3dd] bg-white transition-transform duration-300 hover:-translate-y-1.5">
-            <div className="overflow-hidden">
-              <img
-                src="/images/benin-notre-dame-cour.jpg"
-                alt="Cours Secondaire Privé Notre-Dame des Apôtres de Cotonou"
-                className="w-full aspect-[4/3] object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                loading="lazy"
-              />
-            </div>
-            <figcaption className="p-4 flex items-center justify-between gap-2 border-t border-[#ece3dd]">
-              <div>
-                <p className="font-display text-sm font-bold text-[#181b2e]">Cours Secondaire Notre-Dame</p>
-                <p className="text-xs text-[#5a607a]">Cotonou · Collège &amp; Lycée privé</p>
+          <ScrollReveal delay={100}>
+            <figure className="group rounded-2xl overflow-hidden border border-[#ece3dd] bg-white transition-transform duration-300 hover:-translate-y-1.5">
+              <div className="overflow-hidden">
+                <img
+                  src="/images/benin-notre-dame-cour.jpg"
+                  alt="Cours Secondaire Privé Notre-Dame des Apôtres de Cotonou"
+                  className="w-full aspect-[4/3] object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  loading="lazy"
+                />
               </div>
-              <span className="text-[11px] font-semibold text-[#2329A8]">Privé</span>
-            </figcaption>
-          </figure>
+              <figcaption className="p-4 flex items-center justify-between gap-2 border-t border-[#ece3dd]">
+                <div>
+                  <p className="font-display text-sm font-bold text-[#181b2e]">Cours Secondaire Notre-Dame</p>
+                  <p className="text-xs text-[#5a607a]">Cotonou · Collège &amp; Lycée privé</p>
+                </div>
+                <span className="text-[11px] font-semibold text-[#2329A8]">Privé</span>
+              </figcaption>
+            </figure>
+          </ScrollReveal>
 
-          <figure className="group rounded-2xl overflow-hidden border border-[#ece3dd] bg-white transition-transform duration-300 hover:-translate-y-1.5">
-            <div className="overflow-hidden">
-              <img
-                src="/images/benin-lycee-behanzin-1.jpg"
-                alt="Lycée Béhanzin de Porto-Novo, République du Bénin"
-                className="w-full aspect-[4/3] object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                loading="lazy"
-              />
-            </div>
-            <figcaption className="p-4 flex items-center justify-between gap-2 border-t border-[#ece3dd]">
-              <div>
-                <p className="font-display text-sm font-bold text-[#181b2e]">Lycée Béhanzin</p>
-                <p className="text-xs text-[#5a607a]">Porto-Novo · Enseignement secondaire public</p>
+          <ScrollReveal delay={160}>
+            <figure className="group rounded-2xl overflow-hidden border border-[#ece3dd] bg-white transition-transform duration-300 hover:-translate-y-1.5">
+              <div className="overflow-hidden">
+                <img
+                  src="/images/benin-lycee-behanzin-1.jpg"
+                  alt="Lycée Béhanzin de Porto-Novo, République du Bénin"
+                  className="w-full aspect-[4/3] object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  loading="lazy"
+                />
               </div>
-              <span className="text-[11px] font-semibold text-[#2329A8]">Public</span>
-            </figcaption>
-          </figure>
+              <figcaption className="p-4 flex items-center justify-between gap-2 border-t border-[#ece3dd]">
+                <div>
+                  <p className="font-display text-sm font-bold text-[#181b2e]">Lycée Béhanzin</p>
+                  <p className="text-xs text-[#5a607a]">Porto-Novo · Enseignement secondaire public</p>
+                </div>
+                <span className="text-[11px] font-semibold text-[#2329A8]">Public</span>
+              </figcaption>
+            </figure>
+          </ScrollReveal>
 
-          <figure className="group rounded-2xl overflow-hidden border border-[#ece3dd] bg-white transition-transform duration-300 hover:-translate-y-1.5">
-            <div className="overflow-hidden">
-              <img
-                src="/images/benin-pehunco-lycee.jpg"
-                alt="Cour et salles de classe du lycée de Péhunco avec le drapeau béninois"
-                className="w-full aspect-[4/3] object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                loading="lazy"
-              />
-            </div>
-            <figcaption className="p-4 flex items-center justify-between gap-2 border-t border-[#ece3dd]">
-              <div>
-                <p className="font-display text-sm font-bold text-[#181b2e]">Lycée de Péhunco</p>
-                <p className="text-xs text-[#5a607a]">Département de l&apos;Atacora · Nord Bénin</p>
+          <ScrollReveal delay={220}>
+            <figure className="group rounded-2xl overflow-hidden border border-[#ece3dd] bg-white transition-transform duration-300 hover:-translate-y-1.5">
+              <div className="overflow-hidden">
+                <img
+                  src="/images/benin-pehunco-lycee.jpg"
+                  alt="Cour et salles de classe du lycée de Péhunco avec le drapeau béninois"
+                  className="w-full aspect-[4/3] object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  loading="lazy"
+                />
               </div>
-              <span className="text-[11px] font-semibold text-[#FF6624]">Atacora</span>
-            </figcaption>
-          </figure>
+              <figcaption className="p-4 flex items-center justify-between gap-2 border-t border-[#ece3dd]">
+                <div>
+                  <p className="font-display text-sm font-bold text-[#181b2e]">Lycée de Péhunco</p>
+                  <p className="text-xs text-[#5a607a]">Département de l&apos;Atacora · Nord Bénin</p>
+                </div>
+                <span className="text-[11px] font-semibold text-[#FF6624]">Atacora</span>
+              </figcaption>
+            </figure>
+          </ScrollReveal>
         </div>
       </section>
 

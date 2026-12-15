@@ -3,6 +3,11 @@ import { Link, NavLink, Outlet } from 'react-router-dom';
 import { Menu, X, ArrowUpRight, Phone, Mail, MapPin } from 'lucide-react';
 import { ScolarisLogo } from '../ui/ScolarisLogo';
 import { ThemeLangControls } from '../ui/ThemeLangControls';
+import {
+  ScrollProgressBar,
+  BackToTopButton,
+  ScrollToTopOnNavigate,
+} from '../ui/ScrollEffects';
 import { useAuth } from '../../context/AuthContext';
 import { cn } from '../../utils/cn';
 
@@ -20,6 +25,8 @@ export const PublicLayout: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-[#181b2e] antialiased selection:bg-[#2329A8] selection:text-white">
+      <ScrollToTopOnNavigate />
+      <ScrollProgressBar />
       {/* Navigation sobre et structurée */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-[#ece3dd]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-6">
@@ -216,6 +223,7 @@ export const PublicLayout: React.FC = () => {
           </div>
         </div>
       </footer>
+      <BackToTopButton />
     </div>
   );
 };

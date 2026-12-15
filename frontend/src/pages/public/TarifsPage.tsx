@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check, Minus } from 'lucide-react';
 import { cn } from '../../utils/cn';
+import { ScrollReveal } from '../../components/ui/ScrollEffects';
 
 const FORMULES = [
   {
@@ -112,16 +113,16 @@ export const TarifsPage: React.FC = () => {
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
-          {FORMULES.map((f) => (
-            <div
-              key={f.nom}
-              className={cn(
-                'rounded-xl p-6 flex flex-col justify-between border',
-                f.highlight
-                  ? 'border-[#2329A8] bg-[#faf6f3] ring-1 ring-[#2329A8]'
-                  : 'border-[#ece3dd] bg-white'
-              )}
-            >
+          {FORMULES.map((f, idx) => (
+            <ScrollReveal key={f.nom} delay={idx * 70} className="flex">
+              <div
+                className={cn(
+                  'w-full rounded-xl p-6 flex flex-col justify-between border',
+                  f.highlight
+                    ? 'border-[#2329A8] bg-[#faf6f3] ring-1 ring-[#2329A8]'
+                    : 'border-[#ece3dd] bg-white'
+                )}
+              >
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="font-display text-lg font-extrabold text-[#181b2e]">{f.nom}</h2>
@@ -160,7 +161,8 @@ export const TarifsPage: React.FC = () => {
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
-            </div>
+              </div>
+            </ScrollReveal>
           ))}
         </div>
 

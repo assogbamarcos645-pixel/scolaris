@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check } from 'lucide-react';
+import { ScrollReveal } from '../../components/ui/ScrollEffects';
 
 const ENGAGEMENTS = [
   {
@@ -160,12 +161,14 @@ export const AProposPage: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {ENGAGEMENTS.map((e) => (
-            <div key={e.numero} className="border-t-2 border-[#2329A8] pt-4 space-y-2">
-              <span className="font-mono text-xs font-bold text-[#FF6624]">{e.numero}</span>
-              <h3 className="font-display text-base font-bold text-[#181b2e]">{e.titre}</h3>
-              <p className="text-xs text-[#5a607a] leading-relaxed">{e.texte}</p>
-            </div>
+          {ENGAGEMENTS.map((e, idx) => (
+            <ScrollReveal key={e.numero} delay={idx * 70}>
+              <div className="border-t-2 border-[#2329A8] pt-4 space-y-2">
+                <span className="font-mono text-xs font-bold text-[#FF6624]">{e.numero}</span>
+                <h3 className="font-display text-base font-bold text-[#181b2e]">{e.titre}</h3>
+                <p className="text-xs text-[#5a607a] leading-relaxed">{e.texte}</p>
+              </div>
+            </ScrollReveal>
           ))}
         </div>
 
