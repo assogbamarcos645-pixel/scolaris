@@ -142,6 +142,31 @@ export const FonctionnalitesPage: React.FC = () => {
               </button>
             ))}
           </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
+            <figure className="rounded-xl overflow-hidden border border-[#ded2ca] bg-white">
+              <img
+                src="/images/benin-segbeya-info.jpg"
+                alt="Salle informatique du CEG Sègbèya à Cotonou"
+                className="w-full h-56 object-cover"
+                loading="lazy"
+              />
+              <figcaption className="px-4 py-2 text-[11px] text-[#5a607a] border-t border-[#ece3dd]">
+                Salle informatique · CEG Sègbèya, Cotonou
+              </figcaption>
+            </figure>
+            <figure className="rounded-xl overflow-hidden border border-[#ded2ca] bg-white">
+              <img
+                src="/images/benin-terminale-d.jpg"
+                alt="Salle de classe de Terminale D à Azovè, Bénin"
+                className="w-full h-56 object-cover"
+                loading="lazy"
+              />
+              <figcaption className="px-4 py-2 text-[11px] text-[#5a607a] border-t border-[#ece3dd]">
+                Salle de classe de Terminale D · Azovè, Bénin
+              </figcaption>
+            </figure>
+          </div>
         </div>
       </section>
 

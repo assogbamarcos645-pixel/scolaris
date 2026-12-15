@@ -110,13 +110,13 @@ export const AccueilPage: React.FC = () => {
             <div className="lg:col-span-6">
               <figure className="rounded-2xl overflow-hidden border border-[#ded2ca] bg-white">
                 <img
-                  src="/images/hero-college-benin.jpg"
-                  alt="Élèves en uniforme dans la cour d'un collège moderne au Bénin"
+                  src="/images/benin-lycee-behanzin-1.jpg"
+                  alt="Lycée Béhanzin de Porto-Novo, République du Bénin"
                   className="w-full aspect-[16/10] object-cover"
                   loading="eager"
                 />
                 <figcaption className="px-4 py-2.5 bg-white border-t border-[#ece3dd] flex items-center justify-between text-[11px] text-[#5a607a]">
-                  <span>Collèges &amp; lycées · De la 6ème à la Terminale</span>
+                  <span>Lycée Béhanzin · Porto-Novo, Bénin</span>
                   <span className="font-semibold text-[#2329A8]">14 séries MESTFP 2024</span>
                 </figcaption>
               </figure>
@@ -396,42 +396,90 @@ export const AccueilPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 3b. VISUELS TERRAIN : EN CLASSE & DIRECTION / PARENTS */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
+      {/* 3b. GALERIE RÉELLE DES ÉTABLISSEMENTS ET CLASSES DU BÉNIN (5 VISUELS HD + 1 HERO = 6 PHOTOS) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 space-y-6">
+        <div className="max-w-2xl space-y-1.5">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#FF6624]">
+            Ancré sur tout le territoire
+          </p>
+          <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#181b2e] tracking-[-0.02em]">
+            Du Sud au Nord du Bénin, conçue pour nos réalités scolaires.
+          </h2>
+        </div>
+
+        {/* Rangée 1 : 2 grandes photographies 4:3 */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <figure className="rounded-2xl overflow-hidden border border-[#ece3dd] bg-white">
             <img
-              src="/images/classe-enseignant-benin.jpg"
-              alt="Enseignant accompagnant des élèves en uniforme dans une salle de classe au Bénin"
+              src="/images/benin-pehunco-lycee.jpg"
+              alt="Cour et bâtiments du lycée de Péhunco avec le drapeau du Bénin"
               className="w-full aspect-[4/3] object-cover"
               loading="lazy"
             />
-            <figcaption className="p-5 space-y-1">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#FF6624]">En classe</p>
-              <p className="font-display text-base font-bold text-[#181b2e]">
-                Saisie rapide des notes et appel quotidien
-              </p>
-              <p className="text-xs text-[#5a607a] leading-relaxed">
-                Les enseignants saisissent leurs interrogations, devoirs et absences directement depuis leur poste ou leur smartphone.
-              </p>
+            <figcaption className="p-4 flex items-center justify-between gap-2 border-t border-[#ece3dd]">
+              <div>
+                <p className="font-display text-sm font-bold text-[#181b2e]">Lycée de Péhunco</p>
+                <p className="text-xs text-[#5a607a]">Département de l&apos;Atacora · Nord Bénin</p>
+              </div>
+              <span className="text-[11px] font-semibold text-[#2329A8]">Second cycle</span>
             </figcaption>
           </figure>
 
           <figure className="rounded-2xl overflow-hidden border border-[#ece3dd] bg-white">
             <img
-              src="/images/direction-parent-benin.jpg"
-              alt="Directeur d'établissement échangeant avec un parent d'élève sur le suivi scolaire"
+              src="/images/benin-segbeya-info.jpg"
+              alt="Salle informatique et classe numérique du CEG Sègbèya à Cotonou"
               className="w-full aspect-[4/3] object-cover"
               loading="lazy"
             />
-            <figcaption className="p-5 space-y-1">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#2329A8]">Direction &amp; Familles</p>
-              <p className="font-display text-base font-bold text-[#181b2e]">
-                Un dialogue apaisé autour de données fiables
-              </p>
-              <p className="text-xs text-[#5a607a] leading-relaxed">
-                Résultats publiés, situation financière en FCFA et suivi disciplinaire partagés en temps réel avec les parents.
-              </p>
+            <figcaption className="p-4 flex items-center justify-between gap-2 border-t border-[#ece3dd]">
+              <div>
+                <p className="font-display text-sm font-bold text-[#181b2e]">Classe numérique · CEG Sègbèya</p>
+                <p className="text-xs text-[#5a607a]">Cotonou · Saisie des notes &amp; bulletins</p>
+              </div>
+              <span className="text-[11px] font-semibold text-[#FF6624]">Numérique</span>
+            </figcaption>
+          </figure>
+        </div>
+
+        {/* Rangée 2 : 3 photographies 4:3 */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <figure className="rounded-2xl overflow-hidden border border-[#ece3dd] bg-white">
+            <img
+              src="/images/benin-lycee-toffa.jpg"
+              alt="Entrée du Lycée de Jeunes Filles Toffa 1er à Porto-Novo"
+              className="w-full aspect-[4/3] object-cover"
+              loading="lazy"
+            />
+            <figcaption className="p-4 border-t border-[#ece3dd]">
+              <p className="font-display text-sm font-bold text-[#181b2e]">Lycée Toffa 1er</p>
+              <p className="text-xs text-[#5a607a] mt-0.5">Porto-Novo · Enseignement secondaire</p>
+            </figcaption>
+          </figure>
+
+          <figure className="rounded-2xl overflow-hidden border border-[#ece3dd] bg-white">
+            <img
+              src="/images/benin-terminale-d.jpg"
+              alt="Salle de classe de Terminale D au Complexe Scolaire Catholique d'Azovè"
+              className="w-full aspect-[4/3] object-cover"
+              loading="lazy"
+            />
+            <figcaption className="p-4 border-t border-[#ece3dd]">
+              <p className="font-display text-sm font-bold text-[#181b2e]">Classe de Terminale D</p>
+              <p className="text-xs text-[#5a607a] mt-0.5">Azovè · Couffo · Série scientifique</p>
+            </figcaption>
+          </figure>
+
+          <figure className="rounded-2xl overflow-hidden border border-[#ece3dd] bg-white">
+            <img
+              src="/images/benin-eleves-pobe.jpg"
+              alt="Élèves béninois en séance d'éducation physique et sportive à Pobè"
+              className="w-full aspect-[4/3] object-cover"
+              loading="lazy"
+            />
+            <figcaption className="p-4 border-t border-[#ece3dd]">
+              <p className="font-display text-sm font-bold text-[#181b2e]">Vie scolaire &amp; EPS</p>
+              <p className="text-xs text-[#5a607a] mt-0.5">Pobè · Plateau · Suivi des apprenants</p>
             </figcaption>
           </figure>
         </div>

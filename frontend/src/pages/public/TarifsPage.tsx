@@ -84,8 +84,8 @@ export const TarifsPage: React.FC = () => {
   return (
     <div>
       <section className="bg-[#faf6f3] border-b border-[#ece3dd] py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl space-y-3">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-7 space-y-3">
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#FF6624]">Tarifs &amp; Devis</p>
             <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-[#181b2e] tracking-[-0.03em] leading-tight">
               Une tarification claire en FCFA, adaptée à votre effectif.
@@ -94,6 +94,17 @@ export const TarifsPage: React.FC = () => {
               Évaluez la plateforme gratuitement sur un établissement de démonstration, puis recevez un devis transparent calibré sur votre nombre d&apos;élèves et les modules retenus.
             </p>
           </div>
+          <figure className="lg:col-span-5 rounded-xl overflow-hidden border border-[#ded2ca] bg-white">
+            <img
+              src="/images/benin-montaigne-cotonou.jpg"
+              alt="Façade d'un établissement scolaire à Cotonou, Bénin"
+              className="w-full h-56 object-cover"
+              loading="lazy"
+            />
+            <figcaption className="px-4 py-2 text-[11px] text-[#5a607a] border-t border-[#ece3dd]">
+              Établissement scolaire · Cotonou, Bénin
+            </figcaption>
+          </figure>
         </div>
       </section>
 

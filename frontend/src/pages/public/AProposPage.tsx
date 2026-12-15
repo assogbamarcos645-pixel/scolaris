@@ -65,22 +65,28 @@ export const AProposPage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
-            <div className="md:col-span-7 rounded-2xl overflow-hidden border border-[#ded2ca] bg-white">
+            <figure className="md:col-span-7 rounded-2xl overflow-hidden border border-[#ded2ca] bg-white">
               <img
-                src="/images/hero-college-benin.jpg"
-                alt="Cour d'un collège moderne et élèves en uniforme au Bénin"
+                src="/images/benin-notre-dame-cotonou.jpg"
+                alt="Cours Secondaire Notre-Dame des Apôtres à Gbégamey, Cotonou"
                 className="w-full h-64 sm:h-72 object-cover"
                 loading="lazy"
               />
-            </div>
-            <div className="md:col-span-5 rounded-2xl overflow-hidden border border-[#ded2ca] bg-white">
+              <figcaption className="px-4 py-2 text-[11px] text-[#5a607a] border-t border-[#ece3dd]">
+                Cours Secondaire Notre-Dame des Apôtres · Gbégamey, Cotonou
+              </figcaption>
+            </figure>
+            <figure className="md:col-span-5 rounded-2xl overflow-hidden border border-[#ded2ca] bg-white">
               <img
-                src="/images/classe-enseignant-benin.jpg"
-                alt="Salle de classe et enseignant au Bénin"
+                src="/images/benin-pehunco-lycee.jpg"
+                alt="Salles de classe du lycée de Péhunco au Bénin"
                 className="w-full h-64 sm:h-72 object-cover"
                 loading="lazy"
               />
-            </div>
+              <figcaption className="px-4 py-2 text-[11px] text-[#5a607a] border-t border-[#ece3dd]">
+                Lycée de Péhunco · Atacora, Bénin
+              </figcaption>
+            </figure>
           </div>
         </div>
       </section>

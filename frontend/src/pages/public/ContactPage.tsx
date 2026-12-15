@@ -84,6 +84,18 @@ export const ContactPage: React.FC = () => {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-1 lg:grid-cols-12 gap-12">
         {/* Coordonnées directes */}
         <div className="lg:col-span-4 space-y-6">
+          <figure className="rounded-xl overflow-hidden border border-[#ece3dd] bg-white">
+            <img
+              src="/images/benin-ceg-nokoue.jpg"
+              alt="Entrée du Collège d'Enseignement Général Le Nokoué à Cotonou"
+              className="w-full h-44 object-cover"
+              loading="lazy"
+            />
+            <figcaption className="px-3.5 py-2 text-[11px] text-[#5a607a] border-t border-[#ece3dd]">
+              CEG Le Nokoué · Cotonou, Bénin
+            </figcaption>
+          </figure>
+
           <div className="space-y-5 divide-y divide-[#ece3dd]">
             <div className="flex items-start gap-3">
               <Phone className="w-4 h-4 text-[#2329A8] mt-1 flex-shrink-0" />

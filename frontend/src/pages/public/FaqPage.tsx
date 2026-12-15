@@ -58,27 +58,41 @@ export const FaqPage: React.FC = () => {
   return (
     <div>
       <section className="bg-[#faf6f3] border-b border-[#ece3dd] py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-          <div className="max-w-3xl space-y-3">
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#FF6624]">FAQ</p>
-            <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-[#181b2e] tracking-[-0.03em] leading-tight">
-              Questions fréquentes.
-            </h1>
-            <p className="text-base text-[#4e546d]">
-              Tout ce qu&apos;il faut savoir sur le déploiement, la conformité MESTFP 2024, les paiements FCFA et la sécurité.
-            </p>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-7 space-y-5">
+            <div className="space-y-3">
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#FF6624]">FAQ</p>
+              <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-[#181b2e] tracking-[-0.03em] leading-tight">
+                Questions fréquentes.
+              </h1>
+              <p className="text-base text-[#4e546d]">
+                Tout ce qu&apos;il faut savoir sur le déploiement, la conformité MESTFP 2024, les paiements FCFA et la sécurité.
+              </p>
+            </div>
+
+            <div className="max-w-md relative">
+              <Search className="w-4 h-4 text-[#848aa3] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Filtrer par mot-clé (paiements, 2FA, parents...)"
+                className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-white border border-[#d6c8bf] text-sm text-[#181b2e] placeholder:text-[#848aa3] focus:outline-none focus:border-[#2329A8]"
+              />
+            </div>
           </div>
 
-          <div className="max-w-md relative">
-            <Search className="w-4 h-4 text-[#848aa3] absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Filtrer par mot-clé (paiements, 2FA, parents...)"
-              className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-white border border-[#d6c8bf] text-sm text-[#181b2e] placeholder:text-[#848aa3] focus:outline-none focus:border-[#2329A8]"
+          <figure className="lg:col-span-5 rounded-xl overflow-hidden border border-[#ded2ca] bg-white">
+            <img
+              src="/images/benin-lycee-toffa.jpg"
+              alt="Lycée de Jeunes Filles Toffa 1er à Porto-Novo"
+              className="w-full h-52 object-cover"
+              loading="lazy"
             />
-          </div>
+            <figcaption className="px-4 py-2 text-[11px] text-[#5a607a] border-t border-[#ece3dd]">
+              Lycée Toffa 1er · Porto-Novo, Bénin
+            </figcaption>
+          </figure>
         </div>
       </section>
 
