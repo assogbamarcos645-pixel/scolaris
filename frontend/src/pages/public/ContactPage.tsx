@@ -4,6 +4,7 @@ import { Phone, Mail, MapPin, MessageCircle, Send, CheckCircle2, Clock } from 'l
 import { api } from '../../lib/api';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
+import { ScrollReveal, ParallaxBox } from '../../components/ui/ScrollEffects';
 
 export const ContactPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -83,20 +84,22 @@ export const ContactPage: React.FC = () => {
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-1 lg:grid-cols-12 gap-12">
         {/* Coordonnées directes */}
-        <div className="lg:col-span-4 space-y-6">
-          <figure className="group rounded-xl overflow-hidden border border-[#ece3dd] bg-white transition-transform duration-300 hover:-translate-y-1">
-            <div className="overflow-hidden">
-              <img
-                src="/images/benin-ceg-nokoue.jpg"
-                alt="Entrée du Collège d'Enseignement Général Le Nokoué à Cotonou"
-                className="w-full h-44 object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                loading="lazy"
-              />
-            </div>
-            <figcaption className="px-3.5 py-2 text-[11px] text-[#5a607a] border-t border-[#ece3dd]">
-              CEG Le Nokoué · Cotonou, Bénin
-            </figcaption>
-          </figure>
+        <ScrollReveal direction="left" className="lg:col-span-4 space-y-6">
+          <ParallaxBox speed={-0.12}>
+            <figure className="group rounded-xl overflow-hidden border border-[#ece3dd] bg-white transition-transform duration-300 hover:-translate-y-1">
+              <div className="overflow-hidden">
+                <img
+                  src="/images/benin-ceg-nokoue.jpg"
+                  alt="Entrée du Collège d'Enseignement Général Le Nokoué à Cotonou"
+                  className="w-full h-44 object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  loading="lazy"
+                />
+              </div>
+              <figcaption className="px-3.5 py-2 text-[11px] text-[#5a607a] border-t border-[#ece3dd]">
+                CEG Le Nokoué · Cotonou, Bénin
+              </figcaption>
+            </figure>
+          </ParallaxBox>
 
           <div className="space-y-5 divide-y divide-[#ece3dd]">
             <div className="flex items-start gap-3">
@@ -146,10 +149,10 @@ export const ContactPage: React.FC = () => {
               </div>
             </div>
           </div>
-        </div>
+        </ScrollReveal>
 
         {/* Formulaire sobre */}
-        <div className="lg:col-span-8">
+        <ScrollReveal direction="right" delay={100} className="lg:col-span-8">
           <div className="rounded-xl border border-[#ece3dd] bg-white p-6 sm:p-8">
             {confirmation ? (
               <div className="py-10 text-center space-y-4">
@@ -257,7 +260,7 @@ export const ContactPage: React.FC = () => {
               </form>
             )}
           </div>
-        </div>
+        </ScrollReveal>
       </section>
     </div>
   );

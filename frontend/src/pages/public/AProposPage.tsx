@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check } from 'lucide-react';
-import { ScrollReveal } from '../../components/ui/ScrollEffects';
+import { ScrollReveal, ParallaxBox, ScrollScaleFrame } from '../../components/ui/ScrollEffects';
 
 const ENGAGEMENTS = [
   {
@@ -66,32 +66,36 @@ export const AProposPage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
-            <figure className="group md:col-span-7 rounded-2xl overflow-hidden border border-[#ded2ca] bg-white transition-transform duration-300 hover:-translate-y-1">
-              <div className="overflow-hidden">
-                <img
-                  src="/images/benin-eleves-uniforme-1.jpg"
-                  alt="Élèves béninois en uniforme kaki traversant le lac Nokoué vers leur école"
-                  className="w-full h-64 sm:h-72 object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                  loading="lazy"
-                />
-              </div>
-              <figcaption className="px-4 py-2 text-[11px] text-[#5a607a] border-t border-[#ece3dd]">
-                Élèves en uniforme · Lac Nokoué / Ganvié, Bénin
-              </figcaption>
-            </figure>
-            <figure className="group md:col-span-5 rounded-2xl overflow-hidden border border-[#ded2ca] bg-white transition-transform duration-300 hover:-translate-y-1">
-              <div className="overflow-hidden">
-                <img
-                  src="/images/benin-notre-dame-cotonou.jpg"
-                  alt="Collège privé Cours Secondaire Notre-Dame des Apôtres à Gbégamey, Cotonou"
-                  className="w-full h-64 sm:h-72 object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                  loading="lazy"
-                />
-              </div>
-              <figcaption className="px-4 py-2 text-[11px] text-[#5a607a] border-t border-[#ece3dd]">
-                Collège privé Notre-Dame des Apôtres · Gbégamey, Cotonou
-              </figcaption>
-            </figure>
+            <ParallaxBox speed={-0.12} className="md:col-span-7">
+              <figure className="group rounded-2xl overflow-hidden border border-[#ded2ca] bg-white transition-transform duration-300 hover:-translate-y-1">
+                <div className="overflow-hidden">
+                  <img
+                    src="/images/benin-eleves-uniforme-1.jpg"
+                    alt="Élèves béninois en uniforme kaki traversant le lac Nokoué vers leur école"
+                    className="w-full h-64 sm:h-72 object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                    loading="lazy"
+                  />
+                </div>
+                <figcaption className="px-4 py-2 text-[11px] text-[#5a607a] border-t border-[#ece3dd]">
+                  Élèves en uniforme · Lac Nokoué / Ganvié, Bénin
+                </figcaption>
+              </figure>
+            </ParallaxBox>
+            <ParallaxBox speed={0.14} className="md:col-span-5">
+              <figure className="group rounded-2xl overflow-hidden border border-[#ded2ca] bg-white transition-transform duration-300 hover:-translate-y-1">
+                <div className="overflow-hidden">
+                  <img
+                    src="/images/benin-notre-dame-cotonou.jpg"
+                    alt="Collège privé Cours Secondaire Notre-Dame des Apôtres à Gbégamey, Cotonou"
+                    className="w-full h-64 sm:h-72 object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                    loading="lazy"
+                  />
+                </div>
+                <figcaption className="px-4 py-2 text-[11px] text-[#5a607a] border-t border-[#ece3dd]">
+                  Collège privé Notre-Dame des Apôtres · Gbégamey, Cotonou
+                </figcaption>
+              </figure>
+            </ParallaxBox>
           </div>
         </div>
       </section>
@@ -99,7 +103,7 @@ export const AProposPage: React.FC = () => {
       {/* Mission & Vision en 2 colonnes à filets */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-b border-[#ece3dd]">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
-          <div className="space-y-3">
+          <ScrollReveal direction="left" className="space-y-3">
             <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#2329A8]">Notre mission</p>
             <h2 className="font-display text-2xl font-extrabold text-[#181b2e]">
               Rendre le pilotage quotidien simple, fiable et traçable.
@@ -107,9 +111,9 @@ export const AProposPage: React.FC = () => {
             <p className="text-sm text-[#5a607a] leading-relaxed">
               Permettre au directeur, au censeur, au surveillant et aux enseignants de consacrer leur énergie à la réussite des élèves plutôt qu&apos;aux recalculs manuels, aux recherches de dossiers et aux relances dispersées.
             </p>
-          </div>
+          </ScrollReveal>
 
-          <div className="space-y-3">
+          <ScrollReveal direction="right" delay={120} className="space-y-3">
             <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#2329A8]">Notre vision</p>
             <h2 className="font-display text-2xl font-extrabold text-[#181b2e]">
               Des établissements connectés, transparents et souverains sur leurs données.
@@ -117,7 +121,7 @@ export const AProposPage: React.FC = () => {
             <p className="text-sm text-[#5a607a] leading-relaxed">
               Généraliser les bulletins et certificats vérifiables par QR code, la transparence financière en FCFA et l&apos;aide à la décision assistée par IA (ScolaBot) dans le respect strict de la vie privée de chaque élève.
             </p>
-          </div>
+          </ScrollReveal>
         </div>
       </section>
 
@@ -130,25 +134,27 @@ export const AProposPage: React.FC = () => {
           </h2>
         </div>
 
-        <div className="border border-[#ece3dd] rounded-xl overflow-hidden">
-          <div className="hidden md:grid md:grid-cols-12 bg-[#faf6f3] border-b border-[#ece3dd] text-[11px] font-bold uppercase tracking-wider text-[#5a607a] px-6 py-3">
-            <div className="col-span-3">Domaine</div>
-            <div className="col-span-4">Gestion classique</div>
-            <div className="col-span-5">Avec Scolaris</div>
-          </div>
-          <div className="divide-y divide-[#ece3dd]">
-            {COMPARATIF.map((row) => (
-              <div key={row.domaine} className="grid grid-cols-1 md:grid-cols-12 gap-4 px-6 py-5 text-sm">
-                <div className="md:col-span-3 font-display font-bold text-[#181b2e]">{row.domaine}</div>
-                <div className="md:col-span-4 text-xs text-[#7c746e] leading-relaxed">{row.sans}</div>
-                <div className="md:col-span-5 text-xs text-[#181b2e] font-medium leading-relaxed flex items-start gap-2">
-                  <Check className="w-4 h-4 text-[#2329A8] flex-shrink-0 mt-0.5" />
-                  <span>{row.avec}</span>
+        <ScrollScaleFrame>
+          <div className="border border-[#ece3dd] rounded-xl overflow-hidden">
+            <div className="hidden md:grid md:grid-cols-12 bg-[#faf6f3] border-b border-[#ece3dd] text-[11px] font-bold uppercase tracking-wider text-[#5a607a] px-6 py-3">
+              <div className="col-span-3">Domaine</div>
+              <div className="col-span-4">Gestion classique</div>
+              <div className="col-span-5">Avec Scolaris</div>
+            </div>
+            <div className="divide-y divide-[#ece3dd]">
+              {COMPARATIF.map((row) => (
+                <div key={row.domaine} className="grid grid-cols-1 md:grid-cols-12 gap-4 px-6 py-5 text-sm">
+                  <div className="md:col-span-3 font-display font-bold text-[#181b2e]">{row.domaine}</div>
+                  <div className="md:col-span-4 text-xs text-[#7c746e] leading-relaxed">{row.sans}</div>
+                  <div className="md:col-span-5 text-xs text-[#181b2e] font-medium leading-relaxed flex items-start gap-2">
+                    <Check className="w-4 h-4 text-[#2329A8] flex-shrink-0 mt-0.5" />
+                    <span>{row.avec}</span>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
+        </ScrollScaleFrame>
       </section>
 
       {/* Valeurs */}

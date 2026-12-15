@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, Search, ArrowRight } from 'lucide-react';
 import { cn } from '../../utils/cn';
+import { ScrollReveal, ParallaxBox } from '../../components/ui/ScrollEffects';
 
 const FAQ_ITEMS = [
   {
@@ -82,19 +83,21 @@ export const FaqPage: React.FC = () => {
             </div>
           </div>
 
-          <figure className="scolaris-float group lg:col-span-5 rounded-xl overflow-hidden border border-[#ded2ca] bg-white">
-            <div className="overflow-hidden">
-              <img
-                src="/images/benin-lycee-toffa.jpg"
-                alt="Lycée de Jeunes Filles Toffa 1er à Porto-Novo"
-                className="w-full h-52 object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                loading="lazy"
-              />
-            </div>
-            <figcaption className="px-4 py-2 text-[11px] text-[#5a607a] border-t border-[#ece3dd]">
-              Lycée Toffa 1er · Porto-Novo, Bénin
-            </figcaption>
-          </figure>
+          <ParallaxBox speed={-0.14} className="lg:col-span-5">
+            <figure className="scolaris-float group rounded-xl overflow-hidden border border-[#ded2ca] bg-white">
+              <div className="overflow-hidden">
+                <img
+                  src="/images/benin-lycee-toffa.jpg"
+                  alt="Lycée de Jeunes Filles Toffa 1er à Porto-Novo"
+                  className="w-full h-52 object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  loading="lazy"
+                />
+              </div>
+              <figcaption className="px-4 py-2 text-[11px] text-[#5a607a] border-t border-[#ece3dd]">
+                Lycée Toffa 1er · Porto-Novo, Bénin
+              </figcaption>
+            </figure>
+          </ParallaxBox>
         </div>
       </section>
 
@@ -106,29 +109,31 @@ export const FaqPage: React.FC = () => {
             {filtered.map((item, idx) => {
               const isOpen = openIndex === idx;
               return (
-                <div key={item.q}>
-                  <button
-                    type="button"
-                    onClick={() => setOpenIndex(isOpen ? null : idx)}
-                    className="w-full py-5 text-left flex items-center justify-between gap-4"
-                  >
-                    <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#FF6624]">
-                        {item.categorie}
-                      </span>
-                      <p className="font-display text-base font-bold text-[#181b2e] mt-0.5">{item.q}</p>
-                    </div>
-                    <ChevronDown
-                      className={cn(
-                        'w-4 h-4 text-[#5a607a] transition-transform flex-shrink-0',
-                        isOpen && 'rotate-180 text-[#2329A8]'
-                      )}
-                    />
-                  </button>
-                  {isOpen && (
-                    <p className="pb-5 text-sm text-[#5a607a] leading-relaxed">{item.r}</p>
-                  )}
-                </div>
+                <ScrollReveal key={item.q} delay={idx * 55}>
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => setOpenIndex(isOpen ? null : idx)}
+                      className="w-full py-5 text-left flex items-center justify-between gap-4"
+                    >
+                      <div>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#FF6624]">
+                          {item.categorie}
+                        </span>
+                        <p className="font-display text-base font-bold text-[#181b2e] mt-0.5">{item.q}</p>
+                      </div>
+                      <ChevronDown
+                        className={cn(
+                          'w-4 h-4 text-[#5a607a] transition-transform flex-shrink-0',
+                          isOpen && 'rotate-180 text-[#2329A8]'
+                        )}
+                      />
+                    </button>
+                    {isOpen && (
+                      <p className="pb-5 text-sm text-[#5a607a] leading-relaxed">{item.r}</p>
+                    )}
+                  </div>
+                </ScrollReveal>
               );
             })}
           </div>

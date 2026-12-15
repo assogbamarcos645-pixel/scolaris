@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check, Minus } from 'lucide-react';
 import { cn } from '../../utils/cn';
-import { ScrollReveal } from '../../components/ui/ScrollEffects';
+import { ScrollReveal, ParallaxBox, ScrollScaleFrame } from '../../components/ui/ScrollEffects';
 
 const FORMULES = [
   {
@@ -95,19 +95,21 @@ export const TarifsPage: React.FC = () => {
               Évaluez la plateforme gratuitement sur un établissement de démonstration, puis recevez un devis transparent calibré sur votre nombre d&apos;élèves et les modules retenus.
             </p>
           </div>
-          <figure className="scolaris-float group lg:col-span-5 rounded-xl overflow-hidden border border-[#ded2ca] bg-white">
-            <div className="overflow-hidden">
-              <img
-                src="/images/benin-lycee-houffon-1.jpg"
-                alt="Lycée Houffon Foyer des Jeunes Filles d'Abomey, Bénin"
-                className="w-full h-56 object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                loading="lazy"
-              />
-            </div>
-            <figcaption className="px-4 py-2 text-[11px] text-[#5a607a] border-t border-[#ece3dd]">
-              Lycée Houffon · Abomey, Zou, Bénin
-            </figcaption>
-          </figure>
+          <ParallaxBox speed={-0.14} className="lg:col-span-5">
+            <figure className="scolaris-float group rounded-xl overflow-hidden border border-[#ded2ca] bg-white">
+              <div className="overflow-hidden">
+                <img
+                  src="/images/benin-lycee-houffon-1.jpg"
+                  alt="Lycée Houffon Foyer des Jeunes Filles d'Abomey, Bénin"
+                  className="w-full h-56 object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  loading="lazy"
+                />
+              </div>
+              <figcaption className="px-4 py-2 text-[11px] text-[#5a607a] border-t border-[#ece3dd]">
+                Lycée Houffon · Abomey, Zou, Bénin
+              </figcaption>
+            </figure>
+          </ParallaxBox>
         </div>
       </section>
 
@@ -167,7 +169,7 @@ export const TarifsPage: React.FC = () => {
         </div>
 
         {/* Matrice comparative B2B */}
-        <div className="space-y-4">
+        <ScrollScaleFrame className="space-y-4">
           <h2 className="font-display text-xl font-extrabold text-[#181b2e]">
             Comparatif détaillé des formules
           </h2>
@@ -200,7 +202,7 @@ export const TarifsPage: React.FC = () => {
               </tbody>
             </table>
           </div>
-        </div>
+        </ScrollScaleFrame>
       </section>
     </div>
   );
