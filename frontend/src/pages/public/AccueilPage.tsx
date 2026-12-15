@@ -26,9 +26,12 @@ import {
   GraduationCap,
   Building2,
   Lock,
+  Menu,
+  UserCheck,
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { ScrollReveal } from '../../components/ui/ScrollEffects';
+import { WestAfricaBeninMap } from '../../components/ui/WestAfricaBeninMap';
 
 type ModuleTab =
   | 'eleves'
@@ -1333,111 +1336,244 @@ export const AccueilPage: React.FC = () => {
       </section>
 
       {/* ================================================================
-          8. FOCUS ENSEIGNANTS — DOUBLE MOCKUP MOBILE (FOND #f6f8fc)
+          8. FOCUS ENSEIGNANTS — 2 IPHONES RÉALISTES À GAUCHE + TEXTE À DROITE
          ================================================================ */}
-      <section className="py-20 lg:py-28 bg-[#f6f8fc] dark:bg-[#0f142e]">
+      <section className="py-20 lg:py-28 bg-[#f6f8fc] dark:bg-[#0f142e] overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
+            {/* Gauche : Panneau incliné + 2 iPhones verticaux décalés + carte flottante */}
+            <div className="lg:col-span-6 relative flex justify-center">
+              <div className="relative w-full max-w-[500px] py-6">
+                {/* Panneau rectangulaire gris-bleu pâle incliné derrière les téléphones */}
+                <div
+                  aria-hidden="true"
+                  className="hidden sm:block absolute inset-x-6 top-16 bottom-2 rounded-[32px] bg-[#e4ebf7] dark:bg-[#1a224d] -rotate-3"
+                />
+
+                <div className="relative flex flex-col sm:flex-row items-center sm:items-start justify-center gap-5">
+                  {/* iPhone 1 (Gauche, plus bas) : Appel en classe */}
+                  <div className="relative sm:mt-12 w-[238px] rounded-[34px] border-[5px] border-[#111428] !bg-white !text-[#181b2e] overflow-hidden scolaris-elev-mockup flex-shrink-0">
+                    {/* Barre d'état + Dynamic Island */}
+                    <div className="pt-2.5 pb-1.5 px-4 !bg-white flex items-center justify-between text-[9.5px] font-bold !text-[#181b2e]">
+                      <span>09:30</span>
+                      <span className="w-16 h-4 rounded-full bg-[#111428]" />
+                      <span>4G 82%</span>
+                    </div>
+                    {/* App header */}
+                    <div className="px-3.5 py-2 border-b border-[#edf0f7] flex items-center justify-between">
+                      <div className="flex items-center gap-1.5">
+                        <span className="w-5 h-5 rounded-md bg-[#2329A8] text-white flex items-center justify-center">
+                          <GraduationCap className="w-3 h-3" />
+                        </span>
+                        <span className="text-[11px] font-extrabold !text-[#181b2e]">Scolaris</span>
+                      </div>
+                      <Menu className="w-3.5 h-3.5 !text-[#5a607a]" />
+                    </div>
+
+                    {/* Liste d'appel avec switches iOS */}
+                    <div className="p-3 space-y-2.5 text-[10px] !bg-white">
+                      {[
+                        { nom: 'Rodrigue GBAGUIDI', mat: '26A004', absent: false },
+                        { nom: 'Fifamè HOUNKPE', mat: '26A005', absent: false },
+                        { nom: 'Sylvain KPADE', mat: '26A006', absent: false },
+                        { nom: 'Estelle SOSSOU', mat: '26A007', absent: true, justifiee: true },
+                        { nom: 'Brice ZANNOU', mat: '26A008', absent: false },
+                      ].map((el) => (
+                        <div
+                          key={el.mat}
+                          className="flex items-center justify-between gap-1.5 pb-2 border-b border-[#f3f5fa] last:border-b-0 last:pb-0"
+                        >
+                          <div className="min-w-0">
+                            <p className="font-semibold !text-[#181b2e] truncate">{el.nom}</p>
+                            <p className="text-[8.5px] !text-[#7c839e] font-mono">— {el.mat}</p>
+                          </div>
+                          <div className="flex items-center gap-1 flex-shrink-0">
+                            {el.justifiee && (
+                              <span className="px-1.5 py-0.5 rounded bg-[#fef3c7] text-[#b45309] text-[8px] font-bold">
+                                Justifiée
+                              </span>
+                            )}
+                            <div
+                              className={cn(
+                                'w-7 h-4 rounded-full p-0.5 flex items-center',
+                                el.absent ? 'bg-[#dc2626] justify-end' : 'bg-[#dde2ee] justify-start'
+                              )}
+                            >
+                              <span className="w-3 h-3 rounded-full bg-white block" />
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+
+                      <div className="pt-1">
+                        <div className="w-full py-2 rounded-lg bg-[#2329A8] text-white text-center text-[10px] font-bold">
+                          Enregistrer
+                        </div>
+                      </div>
+
+                      <div className="pt-2 border-t border-[#edf0f7]">
+                        <p className="text-[8px] font-bold uppercase tracking-wider !text-[#7c839e]">
+                          Dernières séances signalées
+                        </p>
+                        <p className="mt-0.5 text-[8.5px] !text-[#5a607a]">
+                          08/10/2026 — <span className="text-[#15803d] font-semibold">aucun absent</span>
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* iPhone 2 (Droite, plus haut) : Notes — Trimestre 1 */}
+                  <div className="relative w-[238px] rounded-[34px] border-[5px] border-[#111428] !bg-white !text-[#181b2e] overflow-hidden scolaris-elev-mockup flex-shrink-0">
+                    {/* Barre d'état + Dynamic Island */}
+                    <div className="pt-2.5 pb-1.5 px-4 !bg-white flex items-center justify-between text-[9.5px] font-bold !text-[#181b2e]">
+                      <span>09:30</span>
+                      <span className="w-16 h-4 rounded-full bg-[#111428]" />
+                      <span>4G 82%</span>
+                    </div>
+                    {/* App header */}
+                    <div className="px-3.5 py-2 border-b border-[#edf0f7] flex items-center justify-between">
+                      <div className="flex items-center gap-1.5">
+                        <span className="w-5 h-5 rounded-md bg-[#2329A8] text-white flex items-center justify-center">
+                          <GraduationCap className="w-3 h-3" />
+                        </span>
+                        <span className="text-[11px] font-extrabold !text-[#181b2e]">Scolaris</span>
+                      </div>
+                      <Menu className="w-3.5 h-3.5 !text-[#5a607a]" />
+                    </div>
+
+                    <div className="p-3 space-y-2.5 !bg-white">
+                      <div className="flex items-center justify-between gap-2 text-[9px]">
+                        <span className="px-2 py-1 rounded border border-[#e2e6f0] !text-[#5a607a]">
+                          ← Retour
+                        </span>
+                        <span className="font-bold !text-[#2329A8]">Notes — Trimestre 1</span>
+                      </div>
+
+                      <div className="rounded-xl p-2.5 bg-[#16206b] text-white">
+                        <p className="text-[7.5px] uppercase tracking-wider text-white/70">
+                          Notes (Interrogations + Devoirs)
+                        </p>
+                        <p className="mt-0.5 text-[10px] font-bold leading-snug">
+                          Classe 6ème M A · Mathématiques
+                        </p>
+                      </div>
+
+                      <div className="flex items-center justify-between text-[8.5px]">
+                        <span className="!text-[#5a607a] font-medium">▸ Changer de classe</span>
+                        <span className="px-2 py-0.5 rounded border border-[#e2e6f0] !text-[#181b2e] font-semibold">
+                          Imprimer
+                        </span>
+                      </div>
+
+                      {/* Mini tableau de notes réaliste */}
+                      <table className="w-full text-[8.5px] text-left">
+                        <thead>
+                          <tr className="border-b border-[#edf0f7] !text-[#7c839e]">
+                            <th className="py-1">Élève</th>
+                            <th className="py-1 text-center">Sx</th>
+                            <th className="py-1 text-right">Int 1</th>
+                            <th className="py-1 text-right">Int 2</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#f3f5fa]">
+                          {[
+                            { nom: 'ADANDE Clarisse', sx: 'F', n1: '12,00', n2: '14,0', ok1: true, ok2: true },
+                            { nom: 'AKPO Junior', sx: 'M', n1: '8,50', n2: '11,0', ok1: false, ok2: true },
+                            { nom: 'DOSSOU Mireille', sx: 'F', n1: '15,25', n2: '16,0', ok1: true, ok2: true },
+                            { nom: 'GBAGUIDI Rodrigue', sx: 'M', n1: '10,00', n2: '9,00', ok1: true, ok2: false },
+                            { nom: 'HOUNKPE Fifamè', sx: 'F', n1: '13,00', n2: '12,5', ok1: true, ok2: true },
+                          ].map((row) => (
+                            <tr key={row.nom}>
+                              <td className="py-1.5 font-semibold !text-[#181b2e] truncate max-w-[92px]">
+                                {row.nom}
+                              </td>
+                              <td className="py-1.5 text-center">
+                                <span
+                                  className={cn(
+                                    'px-1 py-0.5 rounded text-[7.5px] font-bold',
+                                    row.sx === 'F'
+                                      ? 'bg-[#fce7f3] text-[#be185d]'
+                                      : 'bg-[#dbeafe] text-[#1d4ed8]'
+                                  )}
+                                >
+                                  {row.sx}
+                                </span>
+                              </td>
+                              <td
+                                className={cn(
+                                  'py-1.5 text-right font-bold tabular-nums',
+                                  row.ok1 ? 'text-[#15803d]' : 'text-[#dc2626]'
+                                )}
+                              >
+                                {row.n1}
+                              </td>
+                              <td
+                                className={cn(
+                                  'py-1.5 text-right font-bold tabular-nums',
+                                  row.ok2 ? 'text-[#15803d]' : 'text-[#dc2626]'
+                                )}
+                              >
+                                {row.n2}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Carte flottante blanche chevauchant le haut-gauche du 1er téléphone */}
+                <div className="hidden sm:flex items-center gap-3 absolute left-0 top-24 px-4 py-3 rounded-2xl !bg-white !text-[#181b2e] scolaris-elev-card">
+                  <span className="w-9 h-9 rounded-xl bg-[#eef2ff] text-[#2329A8] flex items-center justify-center flex-shrink-0">
+                    <UserCheck className="w-4 h-4" />
+                  </span>
+                  <div className="leading-tight">
+                    <p className="text-xs font-extrabold !text-[#181b2e]">Appel enregistré</p>
+                    <p className="text-[11px] !text-[#5a607a]">6ème A · 2 absences</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Droite : Texte + 5 points + bouton pill plein */}
             <div className="lg:col-span-6 space-y-5">
               <div className="flex items-center gap-3 text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#2329A8] dark:text-[#93c5fd]">
                 <span className="w-7 h-[2px] bg-[#2329A8] dark:bg-[#93c5fd]" />
                 <span>Enseignants</span>
               </div>
-              <h2 className="font-display text-3xl sm:text-4xl lg:text-[40px] font-extrabold tracking-tight text-[#181b2e] dark:text-white leading-[1.12]">
-                Le métier d&apos;enseignant, dans le téléphone.
+              <h2 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-[#181b2e] dark:text-white leading-[1.12]">
+                Le métier d&apos;enseignant,{' '}
+                <span className="scolaris-highlight">dans le téléphone.</span>
               </h2>
               <p className="text-[15.5px] text-[#5a607a] dark:text-[#b4bddf] leading-relaxed">
-                Pas besoin d&apos;ordinateur pour saisir les notes ou faire l&apos;appel. L&apos;espace
-                enseignant est pensé mobile-first pour les salles de classe du Bénin.
+                Les enseignants n&apos;ont plus à attendre une salle informatique : tout se fait
+                depuis leur téléphone, en classe ou à la maison.
               </p>
               <ul className="space-y-3 text-[14px] text-[#181b2e] dark:text-[#e2e7ff]">
                 {[
-                  'Saisie des notes au téléphone avec virgule et calcul instantané',
-                  'Appel numérique en classe avec alerte directe aux parents',
-                  'Cahier de texte et emploi du temps personnel toujours à portée',
-                  'Suivi transparent des heures assurées et vacations mensuelles',
+                  'Saisie des interrogations et des devoirs, moyennes calculées automatiquement',
+                  'Appel en classe : absences signalées aux parents en quelques touches',
+                  'Cahier de texte, emploi du temps personnel et suivi des vacations',
+                  'Certificats de prise de service et états d\'heures téléchargeables',
                   'Assistant ScolaBot IA pour préparer des exercices par niveau',
                 ].map((item) => (
-                  <li key={item} className="flex items-start gap-2.5">
-                    <Check className="w-4 h-4 text-[#2329A8] dark:text-[#93c5fd] mt-0.5 flex-shrink-0" />
+                  <li key={item} className="flex items-start gap-3">
+                    <span className="mt-0.5 w-5 h-5 rounded-full bg-[#eef2ff] dark:bg-[#1d275c] text-[#2329A8] dark:text-[#93c5fd] flex items-center justify-center flex-shrink-0">
+                      <Check className="w-3 h-3" />
+                    </span>
                     <span>{item}</span>
                   </li>
                 ))}
               </ul>
-              <div className="pt-2">
+              <div className="pt-3">
                 <Link
                   to="/connexion"
-                  className="inline-flex items-center gap-2 text-sm font-bold text-[#2329A8] dark:text-[#93c5fd] hover:underline"
+                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#2329A8] hover:bg-[#1b2085] text-white text-sm font-bold transition-colors scolaris-elev-pill"
                 >
                   Espace enseignants
                   <ArrowRight className="w-4 h-4" />
                 </Link>
-              </div>
-            </div>
-
-            <div className="lg:col-span-6 relative">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                <div className="rounded-[28px] border-[4px] border-[#111428] dark:border-[#3b4785] bg-white dark:bg-[#141a3a] overflow-hidden scolaris-elev-card">
-                  <div className="px-4 py-3 bg-[#2329A8] text-white flex items-center justify-between text-[11px]">
-                    <span className="font-bold">Appel en classe</span>
-                    <span>6ème A</span>
-                  </div>
-                  <div className="p-3.5 space-y-2 text-xs">
-                    {[
-                      ['AGBO Clarisse', true],
-                      ['DOSSOU Yannick', true],
-                      ['HOUNKPE Boris', false],
-                      ['KIKI Ornella', true],
-                      ['SOGLO Franck', false],
-                    ].map(([nom, ok]) => (
-                      <div
-                        key={String(nom)}
-                        className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#f6f8fc] dark:bg-[#1b224a]"
-                      >
-                        <span className="font-medium text-[#181b2e] dark:text-white">{nom}</span>
-                        <span
-                          className={cn(
-                            'px-2 py-0.5 rounded-full text-[10px] font-bold',
-                            ok ? 'bg-[#dcfce7] text-[#15803d]' : 'bg-[#fee2e2] text-[#b91c1c]'
-                          )}
-                        >
-                          {ok ? 'Présent' : 'Absent'}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="rounded-[28px] border-[4px] border-[#111428] dark:border-[#3b4785] bg-white dark:bg-[#141a3a] overflow-hidden sm:mt-8 scolaris-elev-card">
-                  <div className="px-4 py-3 bg-[#090d2e] text-white flex items-center justify-between text-[11px]">
-                    <span className="font-bold">Devoir n°2 · Maths</span>
-                    <span className="text-[#EE9B29]">3ème B</span>
-                  </div>
-                  <div className="p-3.5 space-y-2 text-xs">
-                    {[
-                      ['AHOUANSOU Prisca', '16,5'],
-                      ['BOTON Wilfried', '13,0'],
-                      ['KPODAR Estelle', '15,25'],
-                      ['TOGNON Fabrice', '11,5'],
-                      ['ZANNOU Grâce', '14,75'],
-                    ].map(([nom, note]) => (
-                      <div
-                        key={nom}
-                        className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#f6f8fc] dark:bg-[#1b224a]"
-                      >
-                        <span className="font-medium text-[#181b2e] dark:text-white">{nom}</span>
-                        <span className="px-2.5 py-0.5 rounded-lg bg-white dark:bg-[#141a3a] font-bold text-[#2329A8] dark:text-[#93c5fd] tabular-nums">
-                          {note}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-5 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white dark:bg-[#141a3a] text-xs font-semibold text-[#181b2e] dark:text-white scolaris-elev-pill">
-                <span className="w-2 h-2 rounded-full bg-[#10b981]" />
-                Appel enregistré · 6ème A · 2 absences
               </div>
             </div>
           </div>
@@ -1507,66 +1643,68 @@ export const AccueilPage: React.FC = () => {
       </section>
 
       {/* ================================================================
-          10. NOTRE PRÉSENCE AU BÉNIN (12 DÉPARTEMENTS)
+          10. NOTRE PRÉSENCE — FOND SOMBRE + CARTE D'AFRIQUE DE L'OUEST (BÉNIN)
          ================================================================ */}
-      <section className="py-20 lg:py-28 bg-[#f6f8fc] dark:bg-[#0f142e]">
+      <section
+        className="py-20 lg:py-28 text-white"
+        style={{
+          background:
+            'radial-gradient(circle at 25% 30%, rgba(53, 92, 245, 0.25) 0%, transparent 50%), linear-gradient(135deg, #070b26 0%, #0d1547 55%, #121c5e 100%)',
+        }}
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            <div className="lg:col-span-7 space-y-5">
-              <div className="flex items-center gap-3 text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#2329A8] dark:text-[#93c5fd]">
-                <span className="w-7 h-[2px] bg-[#2329A8] dark:bg-[#93c5fd]" />
-                <span>Notre présence</span>
-              </div>
-              <h2 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-[#181b2e] dark:text-white">
-                Présents partout au Bénin, près de vous.
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
-                {POLES_BENIN.map((pole) => (
-                  <div
-                    key={pole.zone}
-                    className="p-4 rounded-2xl bg-white dark:bg-[#141a3a] scolaris-elev-card"
-                  >
-                    <p className="flex items-center gap-2 text-xs font-bold text-[#2329A8] dark:text-[#93c5fd]">
-                      <MapPin className="w-3.5 h-3.5 text-[#FF6624]" />
-                      {pole.zone}
-                    </p>
-                    <p className="mt-1 text-[12.5px] text-[#5a607a] dark:text-[#b4bddf]">{pole.villes}</p>
-                  </div>
-                ))}
-              </div>
+          <div className="text-center max-w-2xl mx-auto">
+            <div className="inline-flex items-center gap-3 text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#93c5fd]">
+              <span className="w-6 h-[2px] bg-[#93c5fd]" />
+              <span>Notre présence</span>
+              <span className="w-6 h-[2px] bg-[#93c5fd]" />
+            </div>
+            <h2 className="mt-3 font-display text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-white leading-[1.12]">
+              Présents partout au Bénin,{' '}
+              <span className="px-2 py-0.5 rounded-sm bg-[#EE9B29]/25 text-white">
+                près de vous.
+              </span>
+            </h2>
+            <p className="mt-4 text-[15px] text-white/75 leading-relaxed">
+              Scolaris accompagne les écoles primaires, collèges et lycées dans les 12 départements
+              du Bénin, avec une équipe locale pour installer le logiciel, former vos équipes et
+              vous assister toute l&apos;année.
+            </p>
+          </div>
+
+          <div className="mt-14 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            {/* Gauche : Carte vectorielle de l'Afrique de l'Ouest mettant le Bénin en valeur */}
+            <div className="lg:col-span-7">
+              <WestAfricaBeninMap />
             </div>
 
-            <div className="lg:col-span-5">
-              <div className="rounded-3xl bg-white dark:bg-[#141a3a] p-7 sm:p-8 space-y-6 scolaris-elev-card">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <BeninFlag className="w-8 h-5" />
-                    <div>
-                      <p className="font-display text-xl font-extrabold text-[#181b2e] dark:text-white">
-                        Bénin
-                      </p>
-                      <p className="text-xs text-[#5a607a] dark:text-[#b4bddf]">
-                        Cotonou &amp; 12 départements
-                      </p>
-                    </div>
+            {/* Droite : Cartes contact glassmorphism sombre façon Scolaria */}
+            <div className="lg:col-span-5 space-y-5">
+              {/* Carte principale Bénin */}
+              <div className="rounded-3xl bg-white/[0.06] border border-white/15 backdrop-blur-sm p-6 sm:p-7 space-y-5">
+                <div className="flex items-center gap-3.5">
+                  <BeninFlag className="w-8 h-5" />
+                  <div>
+                    <p className="font-display text-xl font-extrabold text-white">Bénin</p>
+                    <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#7dd3fc]">
+                      <span className="w-2 h-2 rounded-full bg-[#38bdf8]" />
+                      En service · 12 départements
+                    </p>
                   </div>
-                  <span className="px-3 py-1 rounded-full bg-[#dcfce7] dark:bg-[#143a2b] text-[#15803d] dark:text-[#86efac] text-[11px] font-bold">
-                    En service
-                  </span>
                 </div>
 
-                <div className="space-y-2.5 text-sm text-[#181b2e] dark:text-[#eef1ff]">
+                <div className="flex flex-wrap gap-2.5">
                   <a
                     href="tel:+2290197000001"
-                    className="flex items-center gap-2.5 font-bold hover:text-[#2329A8] dark:hover:text-[#93c5fd]"
+                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/[0.09] hover:bg-white/[0.14] text-xs font-bold text-white transition-colors"
                   >
-                    <Phone className="w-4 h-4 text-[#2329A8] dark:text-[#93c5fd]" />
-                    <span>+229 01 97 00 00 01</span>
+                    <Phone className="w-3.5 h-3.5 text-[#EE9B29]" />
+                    +229 01 97 00 00 01
                   </a>
-                  <p className="flex items-center gap-2.5 text-xs text-[#5a607a] dark:text-[#b4bddf]">
-                    <Building2 className="w-4 h-4 text-[#FF6624]" />
-                    <span>Démo en visioconférence ou directement dans votre établissement</span>
-                  </p>
+                  <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/[0.09] text-xs font-semibold text-white/90">
+                    <Building2 className="w-3.5 h-3.5 text-[#7dd3fc]" />
+                    Cotonou · Parakou
+                  </span>
                 </div>
 
                 <a
@@ -1576,9 +1714,27 @@ export const AccueilPage: React.FC = () => {
                   className="w-full inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-full bg-[#25D366] hover:bg-[#1fb857] text-white text-sm font-bold transition-colors"
                 >
                   <MessageCircle className="w-4 h-4" />
-                  <BeninFlag className="w-4 h-3" />
                   <span>Demander une démo — Bénin</span>
                 </a>
+              </div>
+
+              {/* Carte couverture nationale 12 départements */}
+              <div className="rounded-3xl bg-white/[0.05] border border-white/12 p-6 space-y-3.5">
+                <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#EE9B29]">
+                  <MapPin className="w-3.5 h-3.5" />
+                  Déploiement national (12 départements)
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {POLES_BENIN.map((pole) => (
+                    <div
+                      key={pole.zone}
+                      className="px-3 py-2.5 rounded-xl bg-white/[0.06] border border-white/[0.08]"
+                    >
+                      <p className="text-[11.5px] font-bold text-white">{pole.zone}</p>
+                      <p className="mt-0.5 text-[10.5px] text-white/65 leading-snug">{pole.villes}</p>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
