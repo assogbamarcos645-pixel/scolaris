@@ -87,6 +87,16 @@ class User extends Authenticatable
     }
 
     /**
+     * Fiche élève rattachée à cet utilisateur (pour le rôle eleve).
+     *
+     * @return HasOne<Eleve, $this>
+     */
+    public function eleve(): HasOne
+    {
+        return $this->hasOne(Eleve::class, 'user_id');
+    }
+
+    /**
      * Fiche parent d'élève rattachée à cet utilisateur.
      *
      * @return HasOne<ParentEleve, $this>

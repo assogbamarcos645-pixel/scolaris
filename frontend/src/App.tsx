@@ -110,6 +110,21 @@ const SecuritePage = lazy(() =>
 const ScolaBotPage = lazy(() =>
   import('./pages/ScolaBotPage').then((m) => ({ default: m.ScolaBotPage }))
 );
+const EleveDashboardPage = lazy(() =>
+  import('./pages/eleve/EleveDashboardPage').then((m) => ({ default: m.EleveDashboardPage }))
+);
+const EleveNotesPage = lazy(() =>
+  import('./pages/eleve/EleveNotesPage').then((m) => ({ default: m.EleveNotesPage }))
+);
+const EleveBulletinsPage = lazy(() =>
+  import('./pages/eleve/EleveBulletinsPage').then((m) => ({ default: m.EleveBulletinsPage }))
+);
+const EleveAssiduitePage = lazy(() =>
+  import('./pages/eleve/EleveAssiduitePage').then((m) => ({ default: m.EleveAssiduitePage }))
+);
+const EleveProfilPage = lazy(() =>
+  import('./pages/eleve/EleveProfilPage').then((m) => ({ default: m.EleveProfilPage }))
+);
 
 const PageLoader: React.FC = () => (
   <div className="min-h-[40vh] flex items-center justify-center">
@@ -290,6 +305,25 @@ export const App: React.FC = () => {
                   <Route path="assiduite" element={<ParentAssiduitePage />} />
                   <Route path="finances" element={<ParentFinancesPage />} />
                   <Route path="notifications" element={<ParentNotificationsPage />} />
+                  <Route path="scolabot" element={<ScolaBotPage />} />
+                  <Route path="securite" element={<SecuritePage />} />
+                  <Route path="*" element={<Page404 />} />
+                </Route>
+
+                {/* Zone protégée Élève */}
+                <Route
+                  path="/eleve"
+                  element={
+                    <RequireRole roles={['eleve']}>
+                      <AppLayout />
+                    </RequireRole>
+                  }
+                >
+                  <Route index element={<EleveDashboardPage />} />
+                  <Route path="notes" element={<EleveNotesPage />} />
+                  <Route path="bulletins" element={<EleveBulletinsPage />} />
+                  <Route path="assiduite" element={<EleveAssiduitePage />} />
+                  <Route path="profil" element={<EleveProfilPage />} />
                   <Route path="scolabot" element={<ScolaBotPage />} />
                   <Route path="securite" element={<SecuritePage />} />
                   <Route path="*" element={<Page404 />} />

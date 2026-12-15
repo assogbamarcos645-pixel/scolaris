@@ -202,6 +202,20 @@ class BulletinController extends Controller
             }
         }
 
+        if ($user && $user->hasRole(Role::ELEVE)) {
+            if (! $bulletin->estPublie()) {
+                abort(403, 'Ce bulletin n\'est pas encore publié.');
+            }
+
+            $eleveConnecte = \App\Models\Eleve::withoutGlobalScopes()
+                ->where('user_id', $user->id)
+                ->first();
+
+            if (! $eleveConnecte || (int) $eleveConnecte->id !== (int) $bulletin->eleve_id) {
+                abort(403, 'Accès refusé. Vous ne pouvez télécharger que vos propres bulletins publiés.');
+            }
+        }
+
         return $this->bulletinService->genererPdf($bulletin);
     }
 

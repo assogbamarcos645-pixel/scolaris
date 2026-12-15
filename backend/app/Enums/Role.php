@@ -14,6 +14,7 @@ enum Role: string
     case PREFET_DISCIPLINE = 'prefet_discipline';
     case ENSEIGNANT = 'enseignant';
     case PARENT = 'parent';
+    case ELEVE = 'eleve';
 
     public function label(): string
     {
@@ -28,6 +29,7 @@ enum Role: string
             self::PREFET_DISCIPLINE => 'Préfet de discipline',
             self::ENSEIGNANT => 'Enseignant',
             self::PARENT => 'Parent / Tuteur',
+            self::ELEVE => 'Élève',
         };
     }
 

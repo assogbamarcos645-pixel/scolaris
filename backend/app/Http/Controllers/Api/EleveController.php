@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AttachParentToEleveRequest;
 use App\Http\Requests\StoreEleveRequest;
@@ -9,9 +10,11 @@ use App\Http\Requests\UpdateEleveRequest;
 use App\Http\Resources\EleveResource;
 use App\Models\Eleve;
 use App\Models\ParentEleve;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class EleveController extends Controller
 {
@@ -153,5 +156,52 @@ class EleveController extends Controller
         return response()->json(
             (new EleveResource($eleve->fresh(['parents', 'inscriptionCourante.classe.niveau'])))->resolve($request)
         );
+    }
+
+    /**
+     * POST /api/eleves/{eleve}/compte-utilisateur
+     * Crée et associe un compte de connexion (rôle eleve) pour cet apprenant.
+     */
+    public function creerCompteUtilisateur(Request $request, Eleve $eleve): JsonResponse
+    {
+        if ($eleve->user_id) {
+            return response()->json([
+                'message' => 'Cet élève dispose déjà d\'un compte d\'accès.',
+            ], 422);
+        }
+
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')],
+            'password' => ['required', 'string', 'min:8', 'max:100'],
+        ], [
+            'email.required' => 'L\'adresse e-mail est obligatoire.',
+            'email.unique' => 'Cette adresse e-mail est déjà utilisée par un autre compte.',
+            'password.min' => 'Le mot de passe doit contenir au moins 8 caractères.',
+        ]);
+
+        $user = DB::transaction(function () use ($eleve, $validated): User {
+            $u = User::create([
+                'name' => trim($eleve->prenoms.' '.$eleve->nom),
+                'email' => strtolower(trim($validated['email'])),
+                'password' => $validated['password'],
+                'role' => Role::ELEVE,
+                'etablissement_id' => $eleve->etablissement_id,
+                'actif' => true,
+            ]);
+
+            $eleve->update(['user_id' => $u->id]);
+
+            return $u;
+        });
+
+        return response()->json([
+            'message' => 'Compte élève créé avec succès.',
+            'compte' => [
+                'id' => $user->id,
+                'email' => $user->email,
+                'role' => Role::ELEVE->value,
+            ],
+            'eleve' => (new EleveResource($eleve->fresh(['parents', 'inscriptionCourante.classe.niveau', 'user'])))->resolve($request),
+        ], 201);
     }
 }

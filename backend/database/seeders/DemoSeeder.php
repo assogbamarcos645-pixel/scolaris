@@ -524,6 +524,25 @@ class DemoSeeder extends Seeder
                 $documentService = app(DocumentService::class);
                 $documentService->emettre($eleve1, $anneeCourante, TypeDocument::CERTIFICAT_SCOLARITE, $directeurUser);
             }
+
+            // 14. Compte de connexion Espace Eleve pour le premier eleve demo
+            $elevePassword = env('DEMO_ELEVE_PASSWORD') ?: $parentPassword;
+            $eleveUser = User::firstOrCreate(
+                ['email' => 'eleve.demo@scolaris.test'],
+                [
+                    'name' => trim($eleve1->prenoms.' '.$eleve1->nom),
+                    'password' => $elevePassword,
+                    'role' => Role::ELEVE,
+                    'etablissement_id' => $etablissement->id,
+                    'actif' => true,
+                ]
+            );
+            if ($parentPasswordEnv || env('DEMO_ELEVE_PASSWORD')) {
+                $eleveUser->update(['password' => $elevePassword, 'actif' => true]);
+            }
+            if (! $eleve1->user_id) {
+                $eleve1->update(['user_id' => $eleveUser->id]);
+            }
         });
 
         $this->command?->info("DemoSeeder execute avec succes : etablissement complet, parent avec 2 enfants, notes publiees, bulletin officiel, impaye reel et document avec QR code generes.");

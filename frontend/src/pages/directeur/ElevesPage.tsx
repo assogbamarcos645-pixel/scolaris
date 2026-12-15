@@ -60,6 +60,9 @@ export const ElevesPage: React.FC = () => {
 
   const [selectedEleve, setSelectedEleve] = useState<any | null>(null);
   const [ficheTab, setFicheTab] = useState<'infos' | 'faits' | 'documents'>('infos');
+  const [compteEmail, setCompteEmail] = useState('');
+  const [comptePassword, setComptePassword] = useState('');
+  const [creatingCompte, setCreatingCompte] = useState(false);
   const [emittingDocType, setEmittingDocType] = useState<string | null>(null);
 
   // Création / Édition élève
@@ -618,6 +621,69 @@ export const ElevesPage: React.FC = () => {
                     </div>
                   ) : (
                     <p className="text-xs text-slate-400 italic">Aucune inscription active cette année.</p>
+                  )}
+                </div>
+
+                {/* Compte d'accès Espace Élève */}
+                <div className="p-4 rounded-xl bg-[#faf6f3] border border-[#e5d8d0] space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-xs font-bold text-[#2329A8] uppercase tracking-wider">
+                      Accès Espace Élève
+                    </h4>
+                    {selectedEleve.user_id ? (
+                      <Badge variant="success">Compte activé</Badge>
+                    ) : (
+                      <Badge variant="neutral">Non activé</Badge>
+                    )}
+                  </div>
+                  {selectedEleve.user_id ? (
+                    <p className="text-xs text-[#5a607a]">
+                      Cet apprenant dispose d&apos;un accès à son espace élève
+                      {selectedEleve.compte_email ? ` (${selectedEleve.compte_email})` : ''}.
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <input
+                        type="email"
+                        placeholder="eleve@ecole.bj"
+                        value={compteEmail}
+                        onChange={(e) => setCompteEmail(e.target.value)}
+                        className="px-2.5 py-1.5 text-xs bg-white border border-[#d6c8bf] rounded-lg"
+                      />
+                      <input
+                        type="password"
+                        placeholder="Mot de passe (8+ car.)"
+                        value={comptePassword}
+                        onChange={(e) => setComptePassword(e.target.value)}
+                        className="px-2.5 py-1.5 text-xs bg-white border border-[#d6c8bf] rounded-lg"
+                      />
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        isLoading={creatingCompte}
+                        disabled={!compteEmail || comptePassword.length < 8}
+                        onClick={async () => {
+                          setCreatingCompte(true);
+                          try {
+                            const res = await directeurService.creerCompteEleve(selectedEleve.id, {
+                              email: compteEmail,
+                              password: comptePassword,
+                            });
+                            setSelectedEleve(res.eleve || { ...selectedEleve, user_id: res.compte?.id, compte_email: compteEmail });
+                            setCompteEmail('');
+                            setComptePassword('');
+                            success('Compte d\'accès élève créé avec succès.');
+                            queryClient.invalidateQueries({ queryKey: ['eleves'] });
+                          } catch (err: any) {
+                            toastError(err?.message || 'Erreur lors de la création du compte élève.');
+                          } finally {
+                            setCreatingCompte(false);
+                          }
+                        }}
+                      >
+                        Activer l&apos;accès
+                      </Button>
+                    </div>
                   )}
                 </div>
 

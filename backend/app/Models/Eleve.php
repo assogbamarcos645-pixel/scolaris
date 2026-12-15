@@ -7,6 +7,7 @@ use App\Enums\StatutInscription;
 use App\Models\Concerns\AppartientAEtablissement;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -25,6 +26,7 @@ class Eleve extends Model
      */
     protected $fillable = [
         'etablissement_id',
+        'user_id',
         'matricule',
         'nom',
         'prenoms',
@@ -68,6 +70,11 @@ class Eleve extends Model
             'sexe' => Sexe::class,
             'date_naissance' => 'date:Y-m-d',
         ];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     /**

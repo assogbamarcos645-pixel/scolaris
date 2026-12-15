@@ -92,6 +92,8 @@ export const ConnexionPage: React.FC = () => {
       navigate('/enseignant', { replace: true });
     } else if (user.role === 'parent') {
       navigate('/parent', { replace: true });
+    } else if (user.role === 'eleve') {
+      navigate('/eleve', { replace: true });
     } else {
       navigate('/directeur', { replace: true });
     }

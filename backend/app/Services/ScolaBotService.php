@@ -33,6 +33,7 @@ class ScolaBotService
         protected DashboardService $dashboardService,
         protected DashboardEnseignantService $dashboardEnseignantService,
         protected DashboardParentService $dashboardParentService,
+        protected DashboardEleveService $dashboardEleveService,
         protected MoyenneService $moyenneService,
         protected FinanceService $financeService,
         protected PermissionService $permissionService
@@ -50,6 +51,12 @@ class ScolaBotService
         $iaExterneActive = ! empty(config('services.gemini.key'));
 
         $suggestions = match (true) {
+            $role === Role::ELEVE => [
+                ['label' => 'Ma moyenne générale', 'categorie' => 'Resultats', 'prompt' => 'Quelle est ma moyenne générale ?'],
+                ['label' => 'Objectif au prochain devoir', 'categorie' => 'Simulation', 'prompt' => 'Combien me faut-il au prochain devoir pour avoir 12 de moyenne ?'],
+                ['label' => 'Mes absences', 'categorie' => 'Assiduite', 'prompt' => 'Ai-je des absences ou retards ?'],
+                ['label' => 'M\'aider à réviser', 'categorie' => 'Pedagogie', 'prompt' => 'Explique-moi les fractions simplement.'],
+            ],
             $role === Role::PARENT => [
                 ['label' => 'Moyenne générale', 'categorie' => 'Resultats', 'prompt' => 'Quelle est la moyenne générale de mon enfant ?'],
                 ['label' => 'Absences récentes', 'categorie' => 'Assiduite', 'prompt' => 'Mon enfant a-t-il des absences ?'],
@@ -218,6 +225,7 @@ class ScolaBotService
 
         // 4. Routage strict par rôle (chaque rôle n'a accès qu'à son propre périmètre)
         return match (true) {
+            $role === Role::ELEVE => $this->repondreEleve($user, $question, $q),
             $role === Role::PARENT => $this->repondreParent($user, $question, $q),
             $role === Role::ENSEIGNANT => $this->repondreEnseignant($user, $question, $q),
             $role === Role::ADMIN => $this->repondreAdmin($user, $question, $q),
@@ -237,6 +245,15 @@ class ScolaBotService
             return $this->reponseAccesRefuse(
                 'Accès refusé : ces informations confidentielles ne sont pas accessibles via ScolaBot. Je ne peux consulter que les données scolaires autorisées pour votre rôle.'
             );
+        }
+
+        // Un élève ne peut jamais accéder aux finances ni aux données d'autres élèves
+        if ($role === Role::ELEVE) {
+            if (preg_match('/\b(impaye|impayes|paiement|paiements|scolarite|recette|caisse|frais|autre eleve|autres eleves|tous les eleves|classement complet|camarade)\b/', $q)) {
+                return $this->reponseAccesRefuse(
+                    'Accès refusé : en tant qu\'élève, vous ne pouvez consulter que vos propres notes publiées, moyennes, bulletins, absences et aides pédagogiques.'
+                );
+            }
         }
 
         // Un parent ne peut jamais accéder aux données globales de l'établissement ou d'un autre élève
@@ -269,6 +286,89 @@ class ScolaBotService
         }
 
         return null;
+    }
+
+    /**
+     * @return array{contenu: string, intention: string, donnees: array<string, mixed>}
+     */
+    protected function repondreEleve(User $user, string $questionBrute, string $q): array
+    {
+        $eleve = Eleve::withoutGlobalScopes()->where('user_id', $user->id)->first();
+        if (! $eleve) {
+            return [
+                'intention' => 'eleve_profil_incomplet',
+                'contenu' => 'Aucune fiche élève n\'est encore rattachée à votre compte. Contactez l\'administration de votre établissement.',
+                'donnees' => ['source' => 'Espace Élève Scolaris'],
+            ];
+        }
+
+        $data = $this->dashboardEleveService->tableauDeBord($eleve);
+
+        // A. Simulation objectif de note
+        if (preg_match('/\b(combien.*(faut|falloir|devoir|avoir)|simuler|objectif.*moyenne|pour avoir \d+)\b/', $q)) {
+            return $this->simulerNoteObjectifParent([
+                'eleve_id' => $eleve->id,
+                'nom' => $eleve->nom,
+                'prenoms' => $eleve->prenoms,
+            ], $q);
+        }
+
+        // B. Absences & retards
+        if (preg_match('/\b(absence|absences|absent|retard|retards|assiduite)\b/', $q)) {
+            $ass = $data['assiduite'];
+            $nj = (int) ($ass['non_justifiees'] ?? 0);
+            $j = (int) ($ass['justifiees'] ?? 0);
+            $ret = (int) ($ass['retards'] ?? 0);
+
+            return [
+                'intention' => 'eleve_absences',
+                'contenu' => "Voici ton bilan d'assiduité : {$nj} absence(s) non justifiée(s), {$j} justifiée(s) et {$ret} retard(s).",
+                'donnees' => [
+                    'source' => 'Assiduité Élève Scolaris',
+                    'kpis' => [
+                        ['label' => 'Absences NJ', 'valeur' => (string) $nj, 'tonalite' => $nj > 0 ? 'alerte' : 'succes'],
+                        ['label' => 'Justifiées', 'valeur' => (string) $j, 'tonalite' => 'info'],
+                        ['label' => 'Retards', 'valeur' => (string) $ret, 'tonalite' => $ret > 0 ? 'alerte' : 'succes'],
+                    ],
+                ],
+            ];
+        }
+
+        // C. Notes / moyennes / bulletins publiés
+        $b = $data['dernier_bulletin'] ?? null;
+        $notesRecentes = $data['notes_recentes'] ?? [];
+        $lignes = array_map(fn ($n) => [
+            (string) $n['matiere'],
+            (string) $n['evaluation_titre'],
+            $n['absent'] ? 'Absent' : ($n['valeur'] !== null ? number_format((float) $n['valeur'], 2, ',', ' ').'/'.(int) $n['bareme'] : '-'),
+            (string) ($n['date_evaluation'] ?? '-'),
+        ], array_slice($notesRecentes, 0, 8));
+
+        $moyStr = ($b && $b['moyenne_generale'] !== null)
+            ? number_format((float) $b['moyenne_generale'], 2, ',', ' ').'/20'
+            : 'Aucun bulletin publié';
+
+        return [
+            'intention' => 'eleve_moyennes',
+            'contenu' => $b && $b['moyenne_generale'] !== null
+                ? "Ta dernière moyenne générale publiée est de {$moyStr} ({$b['periode']}" . ($b['rang'] ? ", rang : {$b['rang']}e" : '') . '). Voici tes dernières notes publiées :'
+                : "Aucun bulletin n'est encore publié pour cette période. Tu as ".count($notesRecentes).' note(s) publiée(s) enregistrée(s).',
+            'donnees' => [
+                'source' => 'Résultats Élève Scolaris',
+                'kpis' => [
+                    ['label' => 'Moyenne générale', 'valeur' => $moyStr, 'tonalite' => 'info'],
+                    ['label' => 'Notes publiées', 'valeur' => (string) ($data['total_notes_publiees'] ?? 0), 'tonalite' => 'succes'],
+                ],
+                'tableau' => $lignes !== [] ? [
+                    'colonnes' => ['Matière', 'Évaluation', 'Note', 'Date'],
+                    'lignes' => $lignes,
+                ] : null,
+                'suggestions_suivi' => [
+                    'Combien me faut-il au prochain devoir pour avoir 12 de moyenne ?',
+                    'Explique-moi les fractions simplement.',
+                ],
+            ],
+        ];
     }
 
     /**

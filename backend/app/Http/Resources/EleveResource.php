@@ -23,6 +23,8 @@ class EleveResource extends JsonResource
         $data = [
             'id' => $this->id,
             'etablissement_id' => $this->etablissement_id,
+            'user_id' => $this->user_id,
+            'compte_email' => $this->whenLoaded('user', fn () => $this->user?->email),
             'matricule' => $this->matricule,
             'nom' => $this->nom,
             'prenoms' => $this->prenoms,

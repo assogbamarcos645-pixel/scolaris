@@ -94,5 +94,9 @@ export const RoleRedirect: React.FC = () => {
     return <Navigate to="/parent" replace />;
   }
 
+  if (user.role === 'eleve') {
+    return <Navigate to="/eleve" replace />;
+  }
+
   return <Navigate to="/connexion" replace />;
 };

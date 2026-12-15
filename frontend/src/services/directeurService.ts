@@ -145,6 +145,11 @@ export const directeurService = {
     return res.data;
   },
 
+  creerCompteEleve: async (eleveId: number, payload: { email: string; password: string }) => {
+    const res = await api.post(`/eleves/${eleveId}/compte-utilisateur`, payload);
+    return res.data;
+  },
+
   // 3b. Faits actuels / Suivi individuel d'un apprenant
   getFaitsEleve: async (eleveId: number) => {
     const res = await api.get(`/eleves/${eleveId}/faits`);

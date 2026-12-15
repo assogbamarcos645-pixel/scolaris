@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\BulletinController;
 use App\Http\Controllers\Api\ClasseController;
 use App\Http\Controllers\Api\ContactController;
 use App\Http\Controllers\Api\DashboardDirecteurController;
+use App\Http\Controllers\Api\DashboardEleveController;
 use App\Http\Controllers\Api\DashboardEnseignantController;
 use App\Http\Controllers\Api\DashboardParentController;
 use App\Http\Controllers\Api\DocumentController;
@@ -122,6 +123,7 @@ Route::middleware('auth:sanctum')->group(function () use ($throttleExports) {
             ->parameters(['eleves' => 'eleve']);
         Route::post('eleves/{eleve}/parents', [EleveController::class, 'attachParent']);
         Route::delete('eleves/{eleve}/parents/{parent}', [EleveController::class, 'detachParent']);
+        Route::post('eleves/{eleve}/compte-utilisateur', [EleveController::class, 'creerCompteUtilisateur']);
         Route::post('eleves/{eleve}/photo', [ElevePhotoController::class, 'store']);
         Route::delete('eleves/{eleve}/photo', [ElevePhotoController::class, 'destroy']);
 
@@ -276,7 +278,7 @@ Route::middleware('auth:sanctum')->group(function () use ($throttleExports) {
         Route::get('documents/{document}/pdf', [DocumentController::class, 'telechargerPdf'])->middleware("throttle:{$throttleExports}");
     });
 
-    Route::middleware('permission:notes.saisir,eleves.gerer,finances.gerer,documents.gerer,dashboard.parent')->group(function () use ($throttleExports) {
+    Route::middleware('permission:notes.saisir,eleves.gerer,finances.gerer,documents.gerer,dashboard.parent,dashboard.eleve')->group(function () use ($throttleExports) {
         Route::get('bulletins/{bulletin}/pdf', [BulletinController::class, 'telechargerPdf'])->middleware("throttle:{$throttleExports}");
     });
 
@@ -295,6 +297,14 @@ Route::middleware('auth:sanctum')->group(function () use ($throttleExports) {
     Route::middleware('role:parent')->group(function () {
         Route::get('dashboard/parent', [DashboardParentController::class, 'index']);
         Route::get('dashboard/parent/enfants/{eleve}', [DashboardParentController::class, 'enfant']);
+    });
+
+    // 17b. Espace Élève (rôle eleve uniquement)
+    Route::middleware('role:eleve')->group(function () {
+        Route::get('dashboard/eleve', [DashboardEleveController::class, 'index']);
+        Route::get('eleve/notes', [DashboardEleveController::class, 'notes']);
+        Route::get('eleve/bulletins', [DashboardEleveController::class, 'bulletins']);
+        Route::get('eleve/absences', [DashboardEleveController::class, 'absences']);
     });
 
     // 18. Notifications in-app

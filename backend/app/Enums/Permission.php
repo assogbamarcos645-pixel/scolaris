@@ -20,6 +20,7 @@ enum Permission: string
     case DASHBOARD_DIRECTEUR = 'dashboard.directeur';
     case DASHBOARD_ENSEIGNANT = 'dashboard.enseignant';
     case DASHBOARD_PARENT = 'dashboard.parent';
+    case DASHBOARD_ELEVE = 'dashboard.eleve';
 
     public function label(): string
     {
@@ -40,6 +41,7 @@ enum Permission: string
             self::DASHBOARD_DIRECTEUR => 'Consulter le tableau de bord établissement',
             self::DASHBOARD_ENSEIGNANT => 'Consulter le tableau de bord enseignant',
             self::DASHBOARD_PARENT => 'Consulter le tableau de bord parent',
+            self::DASHBOARD_ELEVE => 'Consulter son espace élève (notes, bulletins, absences)',
         };
     }
 }

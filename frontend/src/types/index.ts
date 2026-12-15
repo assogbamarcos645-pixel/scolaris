@@ -8,7 +8,8 @@ export type Role =
   | 'surveillant_adjoint'
   | 'prefet_discipline'
   | 'enseignant'
-  | 'parent';
+  | 'parent'
+  | 'eleve';
 
 export const ROLES_ENCADREMENT: Role[] = [
   'directeur',
@@ -31,6 +32,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   prefet_discipline: 'Préfet de discipline',
   enseignant: 'Enseignant',
   parent: 'Parent / Tuteur',
+  eleve: 'Élève',
 };
 
 export interface Etablissement {

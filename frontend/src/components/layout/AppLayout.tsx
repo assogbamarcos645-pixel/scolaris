@@ -118,6 +118,17 @@ export const AppLayout: React.FC = () => {
       ];
     }
 
+    if (user.role === 'eleve') {
+      return [
+        { label: 'Mon espace', path: '/eleve', icon: <LayoutDashboard className="w-4 h-4" /> },
+        { label: 'ScolaBot', path: '/eleve/scolabot', icon: <Bot className="w-4 h-4" /> },
+        { label: 'Mes Notes', path: '/eleve/notes', icon: <GraduationCap className="w-4 h-4" /> },
+        { label: 'Mes Bulletins', path: '/eleve/bulletins', icon: <FileText className="w-4 h-4" /> },
+        { label: 'Mes Absences', path: '/eleve/assiduite', icon: <CalendarCheck className="w-4 h-4" /> },
+        { label: 'Mon Profil', path: '/eleve/profil', icon: <UserIcon className="w-4 h-4" /> },
+      ];
+    }
+
     return [];
   };
 
@@ -132,6 +143,8 @@ export const AppLayout: React.FC = () => {
       ? '/enseignant/securite'
       : user?.role === 'parent'
       ? '/parent/securite'
+      : user?.role === 'eleve'
+      ? '/eleve/securite'
       : '/directeur/securite';
   const scolabotPath =
     user?.role === 'admin'
@@ -140,6 +153,8 @@ export const AppLayout: React.FC = () => {
       ? '/enseignant/scolabot'
       : user?.role === 'parent'
       ? '/parent/scolabot'
+      : user?.role === 'eleve'
+      ? '/eleve/scolabot'
       : '/directeur/scolabot';
 
   return (
@@ -204,7 +219,8 @@ export const AppLayout: React.FC = () => {
                 item.path === '/admin' ||
                 item.path === '/directeur' ||
                 item.path === '/enseignant' ||
-                item.path === '/parent'
+                item.path === '/parent' ||
+                item.path === '/eleve'
               }
               onClick={() => setSidebarOpen(false)}
               className={({ isActive }) =>

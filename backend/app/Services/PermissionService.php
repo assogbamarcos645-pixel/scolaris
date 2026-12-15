@@ -104,6 +104,10 @@ class PermissionService
             Role::PARENT => [
                 Permission::DASHBOARD_PARENT,
             ],
+
+            Role::ELEVE => [
+                Permission::DASHBOARD_ELEVE,
+            ],
         };
     }
 
