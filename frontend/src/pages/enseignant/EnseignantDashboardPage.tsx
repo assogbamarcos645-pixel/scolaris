@@ -4,10 +4,16 @@ import { enseignantService } from '../../services/enseignantService';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
-import { Spinner } from '../../components/ui/Spinner';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { HeroBanner, FuturisticKpiTile, RadialGauge } from '../../components/dashboard/DashboardWidgets';
+import {
+  HeroBanner,
+  FuturisticKpiTile,
+  RadialGauge,
+  PriorityActionBar,
+  PriorityActionItem,
+  DashboardSkeleton,
+} from '../../components/dashboard/DashboardWidgets';
 import {
   BookOpen,
   Award,
@@ -57,11 +63,7 @@ export const EnseignantDashboardPage: React.FC = () => {
   }, [moyennes]);
 
   if (isLoading) {
-    return (
-      <div className="flex justify-center items-center py-20">
-        <Spinner size="lg" label="Chargement de votre espace enseignant..." />
-      </div>
-    );
+    return <DashboardSkeleton label="Chargement de votre espace enseignant..." />;
   }
 
   if (isError) {
@@ -77,16 +79,51 @@ export const EnseignantDashboardPage: React.FC = () => {
   const totalEvaluations = evaluations?.total || 0;
   const evalPubliees = evaluations?.par_statut?.publiee || 0;
   const pctPubliees = totalEvaluations > 0 ? Math.round((evalPubliees / totalEvaluations) * 100) : 0;
+  const incompleteCount = evaluations?.incompletes?.length || 0;
+  const brouillonCount = evaluations?.par_statut?.brouillon || 0;
+  const absencesRecentesCount = assiduite?.absences_non_justifiees_7j ?? assiduite?.total_7j ?? 0;
+
+  const priorityItems: PriorityActionItem[] = [];
+  if (incompleteCount > 0) {
+    priorityItems.push({
+      id: 'notes-manquantes',
+      label: 'Évaluations avec notes manquantes',
+      detail: 'Complétez la saisie avant validation',
+      count: incompleteCount,
+      tone: 'danger',
+      to: '/enseignant/notes',
+    });
+  }
+  if (brouillonCount > 0) {
+    priorityItems.push({
+      id: 'eval-brouillon',
+      label: 'Évaluations en brouillon à publier',
+      detail: `${evalPubliees} déjà publiée(s)`,
+      count: brouillonCount,
+      tone: 'warning',
+      to: '/enseignant/evaluations',
+    });
+  }
+  if (absencesRecentesCount > 0) {
+    priorityItems.push({
+      id: 'absences-7j',
+      label: 'Absences récentes (7 derniers jours)',
+      detail: 'Consulter ou compléter l\'appel de classe',
+      count: absencesRecentesCount,
+      tone: 'info',
+      to: '/enseignant/appel',
+    });
+  }
 
   return (
     <div className="space-y-6">
-      {/* Bannière Cockpit Enseignant */}
+      {/* En-tête éditorial Cockpit Enseignant */}
       <HeroBanner
         badge={periode_courante?.libelle || 'Espace Pédagogique'}
         title={`Espace Enseignant — ${enseignant?.prenoms || ''} ${enseignant?.nom || ''}`.trim()}
         subtitle={
           <span>
-            Année scolaire : <strong className="text-white">{annee_scolaire?.libelle || 'En cours'}</strong>
+            Année scolaire : <strong className="text-[#181b2e] dark:text-white">{annee_scolaire?.libelle || 'En cours'}</strong>
             {enseignant?.specialite ? ` · Spécialité : ${enseignant.specialite}` : ''}
           </span>
         }
@@ -97,17 +134,12 @@ export const EnseignantDashboardPage: React.FC = () => {
               size="sm"
               onClick={() => refetch()}
               isLoading={isFetching}
-              className="bg-white/10 text-white border-white/25 hover:bg-white/20"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Actualiser
             </Button>
             <Link to="/enseignant/appel">
-              <Button
-                variant="outline"
-                size="sm"
-                className="bg-white/10 text-white border-white/25 hover:bg-white/20"
-              >
+              <Button variant="outline" size="sm">
                 <ClipboardCheck className="w-3.5 h-3.5" />
                 Appel de classe
               </Button>
@@ -125,6 +157,9 @@ export const EnseignantDashboardPage: React.FC = () => {
           </>
         }
       />
+
+      {/* Cockpit Opérationnel Enseignant */}
+      <PriorityActionBar items={priorityItems} />
 
       {/* Bandeau Professeur Principal */}
       {professeur_principal && professeur_principal.length > 0 && (

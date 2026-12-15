@@ -24,9 +24,12 @@ import { eleveService } from '../../services/eleveService';
 import {
   HeroBanner,
   FuturisticKpiTile,
+  PriorityActionBar,
+  PriorityActionItem,
+  DashboardSkeleton,
+  useChartTheme,
 } from '../../components/dashboard/DashboardWidgets';
 import { Card } from '../../components/ui/Card';
-import { Spinner } from '../../components/ui/Spinner';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -35,6 +38,7 @@ import { useToast } from '../../components/ui/Toast';
 
 export const EleveDashboardPage: React.FC = () => {
   const { error: toastError } = useToast();
+  const chartTheme = useChartTheme();
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['dashboard-eleve'],
@@ -42,11 +46,7 @@ export const EleveDashboardPage: React.FC = () => {
   });
 
   if (isLoading) {
-    return (
-      <div className="flex justify-center py-24">
-        <Spinner size="lg" label="Chargement de votre espace élève..." />
-      </div>
-    );
+    return <DashboardSkeleton label="Chargement de votre espace élève..." />;
   }
 
   if (isError || !data?.data) {
@@ -74,6 +74,34 @@ export const EleveDashboardPage: React.FC = () => {
     }
   };
 
+  const priorityItems: PriorityActionItem[] = [];
+  if (d.assiduite.non_justifiees > 0) {
+    priorityItems.push({
+      id: 'eleve-absences',
+      label: 'Absences non justifiées à suivre',
+      detail: `${d.assiduite.retards} retard(s) enregistré(s)`,
+      count: d.assiduite.non_justifiees,
+      tone: 'warning',
+      to: '/eleve/assiduite',
+    });
+  }
+  if (dernier) {
+    priorityItems.push({
+      id: 'eleve-bulletin',
+      label: `Bulletin ${dernier.periode} disponible`,
+      detail: `Moyenne : ${moyenneStr}`,
+      tone: 'success',
+      to: '/eleve/bulletins',
+    });
+  }
+  priorityItems.push({
+    id: 'eleve-scolabot',
+    label: 'Préparer mes révisions avec ScolaBot',
+    detail: 'Simuler mon objectif de moyenne ou réviser un cours',
+    tone: 'info',
+    to: '/eleve/scolabot',
+  });
+
   return (
     <div className="space-y-6">
       <HeroBanner
@@ -90,11 +118,7 @@ export const EleveDashboardPage: React.FC = () => {
               </Button>
             </Link>
             <Link to="/eleve/notes">
-              <Button
-                variant="outline"
-                size="sm"
-                className="bg-white/10 text-white border-white/25 hover:bg-white/20"
-              >
+              <Button variant="outline" size="sm">
                 <BookOpen className="w-4 h-4" />
                 Toutes mes notes
               </Button>
@@ -102,6 +126,8 @@ export const EleveDashboardPage: React.FC = () => {
           </>
         }
       />
+
+      <PriorityActionBar title="Mes raccourcis" items={priorityItems} />
 
       {/* 4 KPIs principaux */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -152,10 +178,13 @@ export const EleveDashboardPage: React.FC = () => {
                       <stop offset="95%" stopColor="#355CF5" stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#ece3dd" />
-                  <XAxis dataKey="periode" tick={{ fontSize: 11 }} />
-                  <YAxis domain={[0, 20]} tick={{ fontSize: 11 }} />
-                  <Tooltip formatter={(v: any) => [`${Number(v).toFixed(2)} / 20`, 'Moyenne']} />
+                  <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.gridStroke} />
+                  <XAxis dataKey="periode" tick={{ fontSize: 11, fill: chartTheme.axisTick }} />
+                  <YAxis domain={[0, 20]} tick={{ fontSize: 11, fill: chartTheme.axisTick }} />
+                  <Tooltip
+                    formatter={(v: any) => [`${Number(v).toFixed(2)} / 20`, 'Moyenne']}
+                    contentStyle={chartTheme.tooltipStyle}
+                  />
                   <Area
                     type="monotone"
                     dataKey="moyenne"

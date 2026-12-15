@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
-import { HeroBanner, FuturisticKpiTile } from '../../components/dashboard/DashboardWidgets';
+import { HeroBanner, FuturisticKpiTile, PriorityActionBar } from '../../components/dashboard/DashboardWidgets';
 import { useAuth } from '../../context/AuthContext';
 import { adminService } from '../../services/adminService';
 import {
@@ -67,17 +67,43 @@ export const AdminDashboardPage: React.FC = () => {
               </Button>
             </Link>
             <Link to="/admin/utilisateurs">
-              <Button
-                variant="outline"
-                size="sm"
-                className="bg-white/10 text-white border-white/25 hover:bg-white/20"
-              >
+              <Button variant="outline" size="sm">
                 <Users className="w-3.5 h-3.5" />
                 Personnel & Rôles
               </Button>
             </Link>
           </>
         }
+      />
+
+      {/* Accès rapides prioritaires */}
+      <PriorityActionBar
+        title="Raccourcis d'administration"
+        items={[
+          {
+            id: 'etabs',
+            label: 'Gérer les collèges & lycées',
+            detail: 'Création, logos officiels et paramètres',
+            count: totalEtablissements,
+            tone: 'info',
+            to: '/admin/etablissements',
+          },
+          {
+            id: 'users',
+            label: 'Directeurs & équipes',
+            detail: 'Attribuer les rôles et permissions RBAC',
+            count: totalPersonnel,
+            tone: 'success',
+            to: '/admin/utilisateurs',
+          },
+          {
+            id: 'secu',
+            label: 'Sécurité & Double Facteur',
+            detail: 'Configuration 2FA TOTP de votre session',
+            tone: 'warning',
+            to: '/admin/securite',
+          },
+        ]}
       />
 
       {/* Grille Bento KPI Admin */}

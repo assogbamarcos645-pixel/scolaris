@@ -5,10 +5,15 @@ import { EnfantSelector } from '../../components/parent/EnfantSelector';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
-import { Spinner } from '../../components/ui/Spinner';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { HeroBanner, RadialGauge } from '../../components/dashboard/DashboardWidgets';
+import {
+  HeroBanner,
+  RadialGauge,
+  PriorityActionBar,
+  PriorityActionItem,
+  DashboardSkeleton,
+} from '../../components/dashboard/DashboardWidgets';
 import { formatFCFA, formatDate } from '../../utils/formatters';
 import { downloadBlob } from '../../utils/download';
 import { useToast } from '../../components/ui/Toast';
@@ -66,11 +71,7 @@ export const ParentDashboardPage: React.FC = () => {
   };
 
   if (isLoading) {
-    return (
-      <div className="flex justify-center items-center py-24">
-        <Spinner size="lg" label="Chargement de l'espace famille..." />
-      </div>
-    );
+    return <DashboardSkeleton label="Chargement de l'espace famille..." />;
   }
 
   if (isError) {
@@ -99,27 +100,54 @@ export const ParentDashboardPage: React.FC = () => {
 
   const totalDu = finances?.total_du || 0;
   const totalPaye = finances?.total_paye || 0;
+  const soldeRestant = finances?.total_solde ?? Math.max(0, totalDu - totalPaye);
   const pctPaye = totalDu > 0 ? Math.min(100, Math.round((totalPaye / totalDu) * 100)) : 100;
+
+  const priorityItems: PriorityActionItem[] = [];
+  if (soldeRestant > 0) {
+    priorityItems.push({
+      id: 'solde-scolarite',
+      label: 'Solde de scolarité à régler',
+      detail: `Reste à payer : ${formatFCFA(soldeRestant)}`,
+      tone: 'warning',
+      to: '/parent/finances',
+    });
+  }
+  if ((absences?.nb_absences_non_justifiees || 0) > 0) {
+    priorityItems.push({
+      id: 'absences-nj',
+      label: 'Absences non justifiées',
+      detail: `${absences?.nb_retards || 0} retard(s) sur la période`,
+      count: absences?.nb_absences_non_justifiees,
+      tone: 'danger',
+      to: '/parent/assiduite',
+    });
+  }
+  if (bulletin) {
+    priorityItems.push({
+      id: 'bulletin-dispo',
+      label: `Bulletin disponible (${bulletin.periode})`,
+      detail: bulletin.moyenne_generale !== null ? `Moyenne : ${Number(bulletin.moyenne_generale).toFixed(2)} / 20` : 'Document PDF officiel',
+      tone: 'success',
+      to: '/parent/bulletins',
+    });
+  }
 
   return (
     <div className="space-y-6">
-      {/* Bannière Espace Famille */}
+      {/* En-tête éditorial Espace Famille */}
       <HeroBanner
         badge={data?.periode_courante?.libelle || 'Suivi Scolaire'}
         title={`Espace Famille — ${data?.parent?.prenoms || ''} ${data?.parent?.nom || ''}`.trim()}
         subtitle={
           <span>
-            Année scolaire : <strong className="text-white">{data?.annee_scolaire?.libelle || 'En cours'}</strong>
+            Année scolaire : <strong className="text-[#181b2e] dark:text-white">{data?.annee_scolaire?.libelle || 'En cours'}</strong>
             {' · '}Suivi scolaire, bulletins officiels, assiduité et scolarité FCFA.
           </span>
         }
         actions={
           <Link to="/parent/notifications">
-            <Button
-              variant="outline"
-              size="sm"
-              className="bg-white/10 text-white border-white/25 hover:bg-white/20 relative"
-            >
+            <Button variant="outline" size="sm" className="relative">
               <Bell className="w-3.5 h-3.5 text-[#EE9B29]" />
               Notifications
               {(data?.notifications_non_lues || 0) > 0 && (
@@ -138,6 +166,9 @@ export const ParentDashboardPage: React.FC = () => {
         selectedEnfantId={selectedEnfantId}
         onSelectEnfant={(id) => setSelectedEnfantId(id)}
       />
+
+      {/* Points d'attention de l'enfant sélectionné */}
+      <PriorityActionBar title="Suivi rapide de l'enfant" items={priorityItems} />
 
       {/* 3 Cartes Bento Principaux */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">

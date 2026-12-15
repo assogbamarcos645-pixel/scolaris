@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Outlet, NavLink } from 'react-router-dom';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { ROLE_LABELS, ROLES_ENCADREMENT } from '../../types';
 import { ScolarisLogo } from '../ui/ScolarisLogo';
@@ -23,6 +23,8 @@ import {
   WifiOff,
   ClipboardList,
   Bot,
+  Search,
+  ChevronRight,
 } from 'lucide-react';
 import { ScolaBotDrawer } from '../scolabot/ScolaBotDrawer';
 import { cn } from '../../utils/cn';
@@ -31,12 +33,17 @@ interface MenuItem {
   label: string;
   path: string;
   icon: React.ReactNode;
+  keywords?: string;
 }
 
 export const AppLayout: React.FC = () => {
   const { user, logout, etablissement, anneeCourante, hasPermission } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isOnline, setIsOnline] = useState(navigator.onLine);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [commandQuery, setCommandQuery] = useState('');
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
@@ -51,88 +58,114 @@ export const AppLayout: React.FC = () => {
     };
   }, []);
 
-  const getNavItems = (): MenuItem[] => {
+  // Raccourci clavier Ctrl+K / Cmd+K pour la recherche rapide
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandOpen((open) => !open);
+        setCommandQuery('');
+      } else if (e.key === 'Escape') {
+        setCommandOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const navItems: MenuItem[] = useMemo(() => {
     if (!user) return [];
 
     if (user.role === 'admin') {
       return [
-        { label: 'Tableau de bord', path: '/admin', icon: <LayoutDashboard className="w-4 h-4" /> },
-        { label: 'ScolaBot', path: '/admin/scolabot', icon: <Bot className="w-4 h-4" /> },
-        { label: 'Établissements', path: '/admin/etablissements', icon: <School className="w-4 h-4" /> },
-        { label: 'Directeurs & Équipes', path: '/admin/utilisateurs', icon: <Shield className="w-4 h-4" /> },
+        { label: 'Tableau de bord', path: '/admin', icon: <LayoutDashboard className="w-4 h-4" />, keywords: 'kpi accueil synthese' },
+        { label: 'ScolaBot', path: '/admin/scolabot', icon: <Bot className="w-4 h-4" />, keywords: 'ia assistant chatbot' },
+        { label: 'Établissements', path: '/admin/etablissements', icon: <School className="w-4 h-4" />, keywords: 'ecoles colleges lycees' },
+        { label: 'Directeurs & Équipes', path: '/admin/utilisateurs', icon: <Shield className="w-4 h-4" />, keywords: 'comptes roles acces' },
       ];
     }
 
     if (ROLES_ENCADREMENT.includes(user.role)) {
       const items: MenuItem[] = [
-        { label: 'Vue d\'ensemble', path: '/directeur', icon: <LayoutDashboard className="w-4 h-4" /> },
-        { label: 'ScolaBot', path: '/directeur/scolabot', icon: <Bot className="w-4 h-4" /> },
+        { label: "Vue d'ensemble", path: '/directeur', icon: <LayoutDashboard className="w-4 h-4" />, keywords: 'dashboard kpi accueil' },
+        { label: 'ScolaBot', path: '/directeur/scolabot', icon: <Bot className="w-4 h-4" />, keywords: 'ia assistant' },
       ];
       if (hasPermission('eleves.gerer')) {
-        items.push({ label: 'Élèves', path: '/directeur/eleves', icon: <Users className="w-4 h-4" /> });
+        items.push({ label: 'Élèves', path: '/directeur/eleves', icon: <Users className="w-4 h-4" />, keywords: 'apprenants matricule fiche' });
       }
       if (hasPermission('inscriptions.gerer')) {
-        items.push({ label: 'Inscriptions', path: '/directeur/inscriptions', icon: <ClipboardList className="w-4 h-4" /> });
+        items.push({ label: 'Inscriptions', path: '/directeur/inscriptions', icon: <ClipboardList className="w-4 h-4" />, keywords: 'reinscription classe' });
       }
       if (hasPermission('classes.gerer', 'pedagogie.gerer')) {
-        items.push({ label: 'Classes & Affectations', path: '/directeur/classes', icon: <School className="w-4 h-4" /> });
+        items.push({ label: 'Classes & Affectations', path: '/directeur/classes', icon: <School className="w-4 h-4" />, keywords: 'matieres enseignants prof' });
       }
       if (hasPermission('pedagogie.gerer')) {
-        items.push({ label: 'Bulletins', path: '/directeur/bulletins', icon: <FileText className="w-4 h-4" /> });
+        items.push({ label: 'Bulletins', path: '/directeur/bulletins', icon: <FileText className="w-4 h-4" />, keywords: 'notes moyennes pdf' });
       }
       if (hasPermission('vie_scolaire.gerer', 'discipline.gerer')) {
-        items.push({ label: 'Vie scolaire & Discipline', path: '/directeur/assiduite', icon: <CalendarCheck className="w-4 h-4" /> });
+        items.push({ label: 'Vie scolaire & Discipline', path: '/directeur/assiduite', icon: <CalendarCheck className="w-4 h-4" />, keywords: 'absences retards faits' });
       }
       if (hasPermission('finances.gerer')) {
-        items.push({ label: 'Finances & Frais', path: '/directeur/finances', icon: <CreditCard className="w-4 h-4" /> });
+        items.push({ label: 'Finances & Frais', path: '/directeur/finances', icon: <CreditCard className="w-4 h-4" />, keywords: 'scolarite fcfa paiements impayes' });
       }
       if (hasPermission('personnel.gerer')) {
-        items.push({ label: 'Équipe & Rôles', path: '/directeur/personnel', icon: <Shield className="w-4 h-4" /> });
+        items.push({ label: 'Équipe & Rôles', path: '/directeur/personnel', icon: <Shield className="w-4 h-4" />, keywords: 'censeur surveillant prefet' });
       }
       if (hasPermission('parametres.gerer')) {
-        items.push({ label: 'Paramètres & Alertes', path: '/directeur/notifications', icon: <Bell className="w-4 h-4" /> });
+        items.push({ label: 'Paramètres & Alertes', path: '/directeur/notifications', icon: <Bell className="w-4 h-4" />, keywords: 'logo seuil relances config' });
       }
       return items;
     }
 
     if (user.role === 'enseignant') {
       return [
-        { label: 'Tableau de bord', path: '/enseignant', icon: <LayoutDashboard className="w-4 h-4" /> },
-        { label: 'ScolaBot', path: '/enseignant/scolabot', icon: <Bot className="w-4 h-4" /> },
-        { label: 'Mes Classes', path: '/enseignant/classes', icon: <School className="w-4 h-4" /> },
-        { label: 'Évaluations', path: '/enseignant/evaluations', icon: <Award className="w-4 h-4" /> },
-        { label: 'Saisie des Notes', path: '/enseignant/notes', icon: <GraduationCap className="w-4 h-4" /> },
-        { label: 'Appel de Classe', path: '/enseignant/appel', icon: <CalendarCheck className="w-4 h-4" /> },
-        { label: 'Examens Blancs', path: '/enseignant/examens-blancs', icon: <FileText className="w-4 h-4" /> },
+        { label: 'Tableau de bord', path: '/enseignant', icon: <LayoutDashboard className="w-4 h-4" />, keywords: 'accueil kpi' },
+        { label: 'ScolaBot', path: '/enseignant/scolabot', icon: <Bot className="w-4 h-4" />, keywords: 'ia assistant' },
+        { label: 'Mes Classes', path: '/enseignant/classes', icon: <School className="w-4 h-4" />, keywords: 'affectations matieres' },
+        { label: 'Évaluations', path: '/enseignant/evaluations', icon: <Award className="w-4 h-4" />, keywords: 'devoirs interrogations' },
+        { label: 'Saisie des Notes', path: '/enseignant/notes', icon: <GraduationCap className="w-4 h-4" />, keywords: 'grille moyenne' },
+        { label: 'Appel de Classe', path: '/enseignant/appel', icon: <CalendarCheck className="w-4 h-4" />, keywords: 'absences retards' },
+        { label: 'Examens Blancs', path: '/enseignant/examens-blancs', icon: <FileText className="w-4 h-4" />, keywords: 'bepc bac' },
       ];
     }
 
     if (user.role === 'parent') {
       return [
-        { label: 'Mes Enfants', path: '/parent', icon: <LayoutDashboard className="w-4 h-4" /> },
-        { label: 'ScolaBot', path: '/parent/scolabot', icon: <Bot className="w-4 h-4" /> },
-        { label: 'Bulletins', path: '/parent/bulletins', icon: <FileText className="w-4 h-4" /> },
-        { label: 'Absences & Retards', path: '/parent/assiduite', icon: <CalendarCheck className="w-4 h-4" /> },
-        { label: 'Finances & Frais', path: '/parent/finances', icon: <CreditCard className="w-4 h-4" /> },
-        { label: 'Notifications', path: '/parent/notifications', icon: <Bell className="w-4 h-4" /> },
+        { label: 'Mes Enfants', path: '/parent', icon: <LayoutDashboard className="w-4 h-4" />, keywords: 'accueil tableau bord' },
+        { label: 'ScolaBot', path: '/parent/scolabot', icon: <Bot className="w-4 h-4" />, keywords: 'ia assistant' },
+        { label: 'Bulletins', path: '/parent/bulletins', icon: <FileText className="w-4 h-4" />, keywords: 'notes pdf moyennes' },
+        { label: 'Absences & Retards', path: '/parent/assiduite', icon: <CalendarCheck className="w-4 h-4" />, keywords: 'assiduite' },
+        { label: 'Finances & Frais', path: '/parent/finances', icon: <CreditCard className="w-4 h-4" />, keywords: 'scolarite fcfa recus' },
+        { label: 'Notifications', path: '/parent/notifications', icon: <Bell className="w-4 h-4" />, keywords: 'alertes messages' },
       ];
     }
 
     if (user.role === 'eleve') {
       return [
-        { label: 'Mon espace', path: '/eleve', icon: <LayoutDashboard className="w-4 h-4" /> },
-        { label: 'ScolaBot', path: '/eleve/scolabot', icon: <Bot className="w-4 h-4" /> },
-        { label: 'Mes Notes', path: '/eleve/notes', icon: <GraduationCap className="w-4 h-4" /> },
-        { label: 'Mes Bulletins', path: '/eleve/bulletins', icon: <FileText className="w-4 h-4" /> },
-        { label: 'Mes Absences', path: '/eleve/assiduite', icon: <CalendarCheck className="w-4 h-4" /> },
-        { label: 'Mon Profil', path: '/eleve/profil', icon: <UserIcon className="w-4 h-4" /> },
+        { label: 'Mon espace', path: '/eleve', icon: <LayoutDashboard className="w-4 h-4" />, keywords: 'accueil tableau bord' },
+        { label: 'ScolaBot', path: '/eleve/scolabot', icon: <Bot className="w-4 h-4" />, keywords: 'ia revisions aide' },
+        { label: 'Mes Notes', path: '/eleve/notes', icon: <GraduationCap className="w-4 h-4" />, keywords: 'devoirs interrogations' },
+        { label: 'Mes Bulletins', path: '/eleve/bulletins', icon: <FileText className="w-4 h-4" />, keywords: 'moyenne pdf rang' },
+        { label: 'Mes Absences', path: '/eleve/assiduite', icon: <CalendarCheck className="w-4 h-4" />, keywords: 'retards assiduite' },
+        { label: 'Mon Profil', path: '/eleve/profil', icon: <UserIcon className="w-4 h-4" />, keywords: 'matricule classe' },
       ];
     }
 
     return [];
-  };
+  }, [user, hasPermission]);
 
-  const navItems = getNavItems();
+  const currentNav = navItems.find((item) => item.path === location.pathname) || navItems[0];
+
+  const filteredCommands = useMemo(() => {
+    const q = commandQuery.trim().toLowerCase();
+    if (!q) return navItems;
+    return navItems.filter(
+      (item) =>
+        item.label.toLowerCase().includes(q) ||
+        (item.keywords && item.keywords.toLowerCase().includes(q))
+    );
+  }, [commandQuery, navItems]);
+
   const displayName =
     user?.name || (user?.prenoms ? `${user.prenoms} ${user.nom || ''}`.trim() : user?.nom || user?.email || '');
   const roleLabel = user?.role_label || (user?.role ? ROLE_LABELS[user.role] : '');
@@ -158,59 +191,75 @@ export const AppLayout: React.FC = () => {
       : '/directeur/scolabot';
 
   return (
-    <div className="min-h-screen bg-[#faf6f3] flex">
+    <div className="min-h-screen bg-[#faf6f3] dark:bg-[#0b0e20] flex transition-colors duration-200">
       {/* Overlay Mobile */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 bg-[#151966]/45 z-40 lg:hidden transition-opacity"
+          className="fixed inset-0 bg-[#0b0e20]/60 z-40 lg:hidden transition-opacity"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
-      {/* Sidebar Claire & Lumineuse Scolaris */}
+      {/* Sidebar Institutionnelle Sombre Persistante (#0f1435) */}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-[#e5d8d0] flex flex-col transition-transform duration-200 ease-in-out lg:translate-x-0 lg:static',
+          'fixed inset-y-0 left-0 z-50 w-64 bg-[#0f1435] text-white border-r border-[#1f275a] flex flex-col transition-transform duration-200 ease-in-out lg:translate-x-0 lg:static shrink-0',
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         )}
       >
-        {/* Brand / Logo */}
-        <div className="h-16 px-5 border-b border-[#F2E7E1] flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <ScolarisLogo size="sm" theme="light" />
-            <div>
-              <span className="font-display font-extrabold text-base tracking-tight text-[#2329A8] block">
+        {/* Marque Scolaris */}
+        <div className="h-16 px-5 border-b border-white/10 flex items-center justify-between">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <ScolarisLogo size="sm" theme="dark" />
+            <div className="min-w-0">
+              <span className="font-display font-extrabold text-base tracking-tight text-white block leading-none">
                 Scolaris
               </span>
-              <span className="block text-[10px] text-[#FF6624] font-semibold uppercase tracking-wider -mt-0.5 truncate max-w-[140px]">
+              <span className="block text-[10px] text-[#EE9B29] font-semibold uppercase tracking-[0.14em] mt-1 truncate max-w-[140px]">
                 {roleLabel}
               </span>
             </div>
           </div>
           <button
             onClick={() => setSidebarOpen(false)}
-            className="lg:hidden p-1 rounded-md text-[#5a607a] hover:text-[#2329A8] hover:bg-[#eef2ff]"
+            className="lg:hidden p-1.5 rounded-lg text-white/70 hover:text-white hover:bg-white/10"
+            aria-label="Fermer le menu"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Établissement / Année Badge */}
+        {/* Badge Établissement + Année scolaire */}
         {etablissement && (
-          <div className="mx-3.5 mt-4 p-3 rounded-[10px] bg-[#F2E7E1]/80 border border-[#e5d4cb]">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#2329A8] truncate">
-              <School className="w-3.5 h-3.5 text-[#355CF5] flex-shrink-0" />
-              <span className="truncate">{etablissement.nom}</span>
-            </div>
-            <div className="flex items-center gap-1.5 text-[11px] text-[#5a607a] mt-1">
-              <Calendar className="w-3 h-3 text-[#EE9B29]" />
-              <span>Année : {anneeCourante?.libelle || '2026-2027'}</span>
+          <div className="mx-3.5 mt-4 p-3 rounded-xl bg-white/[0.06] border border-white/10">
+            <div className="flex items-center gap-2.5">
+              {(etablissement as any).logo_url ? (
+                <img
+                  src={(etablissement as any).logo_url}
+                  alt={etablissement.nom}
+                  className="w-7 h-7 rounded-lg object-cover bg-white/10 shrink-0 border border-white/15"
+                />
+              ) : (
+                <div className="w-7 h-7 rounded-lg bg-[#355CF5]/25 border border-[#355CF5]/40 flex items-center justify-center shrink-0">
+                  <School className="w-3.5 h-3.5 text-[#8aa4ff]" />
+                </div>
+              )}
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-white truncate">{etablissement.nom}</p>
+                <div className="flex items-center gap-1 text-[11px] text-[#9aa3c7] mt-0.5">
+                  <Calendar className="w-3 h-3 text-[#EE9B29] shrink-0" />
+                  <span className="truncate">{anneeCourante?.libelle || '2026-2027'}</span>
+                </div>
+              </div>
             </div>
           </div>
         )}
 
-        {/* Navigation Items */}
+        {/* Navigation principale */}
         <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+          <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.15em] text-white/40">
+            Navigation
+          </p>
           {navItems.map((item) => (
             <NavLink
               key={item.path}
@@ -225,58 +274,62 @@ export const AppLayout: React.FC = () => {
               onClick={() => setSidebarOpen(false)}
               className={({ isActive }) =>
                 cn(
-                  'flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-[13px] font-medium transition-colors duration-150',
+                  'relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-colors duration-150',
                   isActive
-                    ? 'bg-[#eef2ff] text-[#2329A8] font-semibold border border-[#c7d2fe]'
-                    : 'text-[#4e546d] hover:bg-[#faf6f3] hover:text-[#2329A8] border border-transparent'
+                    ? 'bg-white/[0.11] text-white font-semibold'
+                    : 'text-[#b5bee0] hover:bg-white/[0.06] hover:text-white'
                 )
               }
             >
               {({ isActive }) => (
                 <>
-                  <span className={isActive ? 'text-[#355CF5]' : 'text-[#848aa3]'}>{item.icon}</span>
+                  {isActive && (
+                    <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[#FF6624]" />
+                  )}
+                  <span className={isActive ? 'text-[#EE9B29]' : 'text-[#7c87b2]'}>{item.icon}</span>
                   <span className="flex-1 truncate">{item.label}</span>
-                  {isActive && <span className="w-1.5 h-1.5 rounded-full bg-[#FF6624]" />}
                 </>
               )}
             </NavLink>
           ))}
         </nav>
 
-        {/* User Card & Footer */}
-        <div className="p-3 border-t border-[#F2E7E1] bg-[#faf6f3]/70">
-          <div className="flex items-center gap-3 p-2.5 rounded-[10px] bg-white border border-[#e5d8d0] mb-2">
-            <div className="w-8 h-8 rounded-full bg-[#2329A8] text-[#EE9B29] flex items-center justify-center font-bold text-xs">
+        {/* Pied de sidebar : Profil + Sécurité + Déconnexion */}
+        <div className="p-3 border-t border-white/10 bg-[#0b0f2a]">
+          <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-white/[0.05] border border-white/10 mb-2">
+            <div className="w-8 h-8 rounded-full bg-[#355CF5] text-white flex items-center justify-center font-bold text-xs shrink-0">
               {displayName ? displayName.charAt(0).toUpperCase() : <UserIcon className="w-4 h-4" />}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-semibold text-[#181b2e] truncate">{displayName}</p>
-              <p className="text-[10px] text-[#5a607a] truncate">{roleLabel}</p>
+              <p className="text-xs font-semibold text-white truncate">{displayName}</p>
+              <p className="text-[10px] text-[#9aa3c7] truncate">{roleLabel}</p>
             </div>
           </div>
 
-          <NavLink
-            to={securitePath}
-            onClick={() => setSidebarOpen(false)}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 mb-1.5 text-xs font-medium text-[#2329A8] hover:bg-[#eef2ff] rounded-[8px] transition-colors"
-          >
-            <Shield className="w-3.5 h-3.5 text-[#EE9B29]" />
-            Sécurité (2FA)
-          </NavLink>
+          <div className="grid grid-cols-2 gap-1.5">
+            <NavLink
+              to={securitePath}
+              onClick={() => setSidebarOpen(false)}
+              className="flex items-center justify-center gap-1.5 px-2.5 py-2 text-[11px] font-medium text-[#c7d0f0] hover:bg-white/10 hover:text-white rounded-lg transition-colors"
+            >
+              <Shield className="w-3.5 h-3.5 text-[#EE9B29]" />
+              <span>Sécurité</span>
+            </NavLink>
 
-          <button
-            onClick={() => logout()}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-[#FF6624] hover:bg-[#fff1eb] rounded-[8px] transition-colors"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            Déconnexion
-          </button>
+            <button
+              onClick={() => logout()}
+              className="flex items-center justify-center gap-1.5 px-2.5 py-2 text-[11px] font-medium text-[#ff9b73] hover:bg-[#FF6624]/15 hover:text-white rounded-lg transition-colors"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Quitter</span>
+            </button>
+          </div>
         </div>
       </aside>
 
-      {/* Main Content Area */}
+      {/* Zone de contenu principale */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        {/* Alerte mode hors ligne dégradé */}
+        {/* Bandeau hors ligne */}
         {!isOnline && (
           <div
             role="alert"
@@ -289,42 +342,134 @@ export const AppLayout: React.FC = () => {
           </div>
         )}
 
-        {/* Top Navbar */}
-        <header className="h-16 bg-white border-b border-[#e5d8d0] px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30">
-          <div className="flex items-center gap-3">
+        {/* Barre supérieure allégée avec fil d'Ariane et recherche rapide Ctrl+K */}
+        <header className="h-16 bg-white/95 dark:bg-[#121733]/95 backdrop-blur-sm border-b border-[#e5d8d0] dark:border-[#252d5c] px-4 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-30">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 rounded-lg text-[#2329A8] hover:bg-[#eef2ff] focus:outline-none"
+              className="lg:hidden p-2 rounded-lg text-[#2329A8] dark:text-[#eef1fb] hover:bg-[#eef2ff] dark:hover:bg-[#1a2147] focus:outline-none"
               aria-label="Ouvrir le menu"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <h1 className="font-display text-sm font-bold text-[#2329A8] truncate hidden sm:block">
-              {etablissement ? etablissement.nom : 'Plateforme Scolaris'}
-            </h1>
-            {anneeCourante?.libelle && (
-              <span className="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-[6px] text-[11px] font-medium bg-[#F2E7E1] text-[#2329A8] border border-[#e5d4cb]">
-                {anneeCourante.libelle}
+
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="hidden md:inline text-xs font-medium text-[#5a607a] dark:text-[#9aa3c7] truncate max-w-[200px]">
+                {etablissement ? etablissement.nom : 'Plateforme Scolaris'}
               </span>
-            )}
+              {currentNav && (
+                <>
+                  <ChevronRight className="w-3.5 h-3.5 text-[#848aa3] hidden md:inline shrink-0" />
+                  <h1 className="font-display text-sm font-bold text-[#181b2e] dark:text-white truncate">
+                    {currentNav.label}
+                  </h1>
+                </>
+              )}
+              {anneeCourante?.libelle && (
+                <span className="hidden xl:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#F2E7E1] dark:bg-[#1a2147] text-[#2329A8] dark:text-[#8aa4ff] border border-[#e5d4cb] dark:border-[#252d5c]">
+                  {anneeCourante.libelle}
+                </span>
+              )}
+            </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+            {/* Bouton recherche rapide Ctrl+K */}
+            <button
+              type="button"
+              onClick={() => {
+                setCommandOpen(true);
+                setCommandQuery('');
+              }}
+              className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-[#5a607a] dark:text-[#9aa3c7] bg-[#faf6f3] dark:bg-[#0e132b] border border-[#e5d8d0] dark:border-[#252d5c] hover:border-[#355CF5] transition-colors"
+              aria-label="Recherche rapide"
+            >
+              <Search className="w-3.5 h-3.5 text-[#848aa3]" />
+              <span>Accès rapide…</span>
+              <kbd className="hidden md:inline-block px-1.5 py-0.5 text-[10px] font-mono rounded bg-white dark:bg-[#121733] border border-[#e5d8d0] dark:border-[#252d5c] text-[#5a607a] dark:text-[#9aa3c7]">
+                Ctrl K
+              </kbd>
+            </button>
+
             <ThemeLangControls />
-            <div className="text-right hidden sm:block">
-              <span className="text-xs font-semibold text-[#181b2e] block">{displayName}</span>
-              <span className="text-[11px] text-[#5a607a] block">{user?.email}</span>
+
+            <div className="hidden lg:flex items-center gap-2.5 pl-2 border-l border-[#e5d8d0] dark:border-[#252d5c]">
+              <div className="text-right">
+                <span className="text-xs font-semibold text-[#181b2e] dark:text-white block leading-tight">
+                  {displayName}
+                </span>
+                <span className="text-[11px] text-[#5a607a] dark:text-[#9aa3c7] block leading-tight">
+                  {roleLabel}
+                </span>
+              </div>
             </div>
           </div>
         </header>
 
-        {/* Dynamic Page Content */}
+        {/* Contenu de la page */}
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
-          <Outlet />
+          <div className="max-w-[1440px] mx-auto">
+            <Outlet />
+          </div>
         </main>
       </div>
 
-      {/* Bouton flottant et tiroir rapide ScolaBot */}
+      {/* Modale d'accès rapide (Ctrl+K) */}
+      {commandOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-[#0b0e20]/60 flex items-start justify-center pt-[14vh] px-4"
+          onClick={() => setCommandOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-white dark:bg-[#121733] border border-[#e5d8d0] dark:border-[#252d5c] overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-2.5 px-4 py-3 border-b border-[#ece3dd] dark:border-[#252d5c]">
+              <Search className="w-4 h-4 text-[#355CF5] shrink-0" />
+              <input
+                type="text"
+                autoFocus
+                value={commandQuery}
+                onChange={(e) => setCommandQuery(e.target.value)}
+                placeholder="Aller vers un module (élèves, notes, bulletins, finances…)"
+                className="w-full text-sm bg-transparent border-none focus:outline-none text-[#181b2e] dark:text-white placeholder:text-[#848aa3]"
+              />
+              <button
+                type="button"
+                onClick={() => setCommandOpen(false)}
+                className="text-[11px] px-1.5 py-0.5 rounded border border-[#e5d8d0] dark:border-[#252d5c] text-[#5a607a] dark:text-[#9aa3c7]"
+              >
+                Échap
+              </button>
+            </div>
+            <div className="max-h-72 overflow-y-auto p-2 space-y-1">
+              {filteredCommands.length === 0 ? (
+                <p className="text-xs text-center text-[#5a607a] dark:text-[#9aa3c7] py-6">
+                  Aucun module correspondant.
+                </p>
+              ) : (
+                filteredCommands.map((item) => (
+                  <button
+                    key={item.path}
+                    type="button"
+                    onClick={() => {
+                      navigate(item.path);
+                      setCommandOpen(false);
+                    }}
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-xs font-medium text-[#181b2e] dark:text-[#eef1fb] hover:bg-[#eef2ff] dark:hover:bg-[#1a2147] transition-colors"
+                  >
+                    <span className="text-[#355CF5] dark:text-[#8aa4ff]">{item.icon}</span>
+                    <span className="flex-1">{item.label}</span>
+                    <ChevronRight className="w-3.5 h-3.5 text-[#848aa3]" />
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tiroir rapide ScolaBot */}
       <ScolaBotDrawer fullPagePath={scolabotPath} />
     </div>
   );

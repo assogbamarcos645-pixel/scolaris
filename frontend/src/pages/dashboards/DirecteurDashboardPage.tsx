@@ -4,10 +4,17 @@ import { directeurService, SyntheseDirecteurResponse } from '../../services/dire
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
-import { Spinner } from '../../components/ui/Spinner';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { useToast } from '../../components/ui/Toast';
-import { HeroBanner, FuturisticKpiTile, RadialGauge } from '../../components/dashboard/DashboardWidgets';
+import {
+  HeroBanner,
+  FuturisticKpiTile,
+  RadialGauge,
+  PriorityActionBar,
+  PriorityActionItem,
+  DashboardSkeleton,
+  useChartTheme,
+} from '../../components/dashboard/DashboardWidgets';
 import { formatFCFA } from '../../utils/formatters';
 import {
   Users,
@@ -46,6 +53,7 @@ export const DirecteurDashboardPage: React.FC = () => {
   const [exportingSection, setExportingSection] = useState<string | null>(null);
   const { success, error: toastError } = useToast();
   const queryClient = useQueryClient();
+  const chartTheme = useChartTheme();
 
   const { data, isLoading, isError, refetch } = useQuery<SyntheseDirecteurResponse>({
     queryKey: ['dashboard-directeur'],
@@ -114,11 +122,7 @@ export const DirecteurDashboardPage: React.FC = () => {
   }, [data]);
 
   if (isLoading) {
-    return (
-      <div className="py-20 flex justify-center items-center">
-        <Spinner size="lg" label="Chargement des indicateurs décisionnels..." />
-      </div>
-    );
+    return <DashboardSkeleton label="Chargement des indicateurs décisionnels..." />;
   }
 
   if (isError || !data?.data || !chartData) {
@@ -136,9 +140,41 @@ export const DirecteurDashboardPage: React.FC = () => {
     ? new Date(data.meta.genere_le).toLocaleString('fr-FR')
     : null;
 
+  const priorityItems: PriorityActionItem[] = [];
+  if (finances.eleves_en_impaye_count > 0) {
+    priorityItems.push({
+      id: 'impayes',
+      label: 'Impayés de scolarité à relancer',
+      detail: `Reste à recouvrer : ${formatFCFA(finances.reste_a_recouvrer)}`,
+      count: finances.eleves_en_impaye_count,
+      tone: 'danger',
+      to: '/directeur/finances',
+    });
+  }
+  if (assiduite.eleves_seuil_franchi_count > 0) {
+    priorityItems.push({
+      id: 'seuil-absences',
+      label: 'Seuil d\'absences dépassé',
+      detail: `Seuil établissement : ${assiduite.seuil_etablissement} abs. non justifiées`,
+      count: assiduite.eleves_seuil_franchi_count,
+      tone: 'warning',
+      to: '/directeur/assiduite',
+    });
+  }
+  if (bulletins.total_brouillon > 0) {
+    priorityItems.push({
+      id: 'bulletins-brouillon',
+      label: 'Bulletins en attente de publication',
+      detail: `${bulletins.total_publie} déjà publiés sur ${bulletins.total_bulletins}`,
+      count: bulletins.total_brouillon,
+      tone: 'info',
+      to: '/directeur/bulletins',
+    });
+  }
+
   return (
     <div className="space-y-6">
-      {/* Bannière de pilotage futuriste */}
+      {/* En-tête éditorial exécutif */}
       <HeroBanner
         badge="Centre de Pilotage Direction"
         title="Tableau de Bord Directeur"
@@ -151,7 +187,6 @@ export const DirecteurDashboardPage: React.FC = () => {
               size="sm"
               onClick={handleRefresh}
               isLoading={isRefreshing}
-              className="bg-white/10 text-white border-white/25 hover:bg-white/20 hover:border-white/40"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Actualiser
@@ -188,8 +223,8 @@ export const DirecteurDashboardPage: React.FC = () => {
                   onClick={() => setActiveTab(tab.id)}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                     activeTab === tab.id
-                      ? 'bg-white text-[#2329A8]'
-                      : 'bg-white/10 text-white/85 hover:bg-white/20'
+                      ? 'bg-[#2329A8] text-white'
+                      : 'bg-[#faf6f3] dark:bg-[#1a2147] text-[#4e546d] dark:text-[#c7d0f0] hover:bg-[#eef2ff] dark:hover:bg-[#252d5c]'
                   }`}
                 >
                   {tab.icon}
@@ -204,7 +239,7 @@ export const DirecteurDashboardPage: React.FC = () => {
                 type="button"
                 title="Exporter les effectifs en CSV"
                 onClick={() => handleExportCsv('effectifs')}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium bg-white/10 hover:bg-white/20 text-white/90 transition-colors"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium bg-[#faf6f3] dark:bg-[#1a2147] border border-[#e5d8d0] dark:border-[#252d5c] hover:border-[#355CF5] text-[#181b2e] dark:text-[#eef1fb] transition-colors"
               >
                 <FileSpreadsheet className="w-3 h-3 text-[#EE9B29]" />
                 CSV Effectifs
@@ -213,7 +248,7 @@ export const DirecteurDashboardPage: React.FC = () => {
                 type="button"
                 title="Exporter les résultats académiques en CSV"
                 onClick={() => handleExportCsv('academique')}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium bg-white/10 hover:bg-white/20 text-white/90 transition-colors"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium bg-[#faf6f3] dark:bg-[#1a2147] border border-[#e5d8d0] dark:border-[#252d5c] hover:border-[#355CF5] text-[#181b2e] dark:text-[#eef1fb] transition-colors"
               >
                 <FileSpreadsheet className="w-3 h-3 text-[#EE9B29]" />
                 CSV Académique
@@ -222,7 +257,7 @@ export const DirecteurDashboardPage: React.FC = () => {
                 type="button"
                 title="Exporter les finances en CSV"
                 onClick={() => handleExportCsv('finances')}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium bg-white/10 hover:bg-white/20 text-white/90 transition-colors"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium bg-[#faf6f3] dark:bg-[#1a2147] border border-[#e5d8d0] dark:border-[#252d5c] hover:border-[#355CF5] text-[#181b2e] dark:text-[#eef1fb] transition-colors"
               >
                 <FileSpreadsheet className="w-3 h-3 text-[#EE9B29]" />
                 CSV Finances
@@ -231,7 +266,7 @@ export const DirecteurDashboardPage: React.FC = () => {
                 type="button"
                 title="Exporter l'assiduité en CSV"
                 onClick={() => handleExportCsv('assiduite')}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium bg-white/10 hover:bg-white/20 text-white/90 transition-colors"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium bg-[#faf6f3] dark:bg-[#1a2147] border border-[#e5d8d0] dark:border-[#252d5c] hover:border-[#355CF5] text-[#181b2e] dark:text-[#eef1fb] transition-colors"
               >
                 <FileSpreadsheet className="w-3 h-3 text-[#EE9B29]" />
                 CSV Assiduité
@@ -240,6 +275,9 @@ export const DirecteurDashboardPage: React.FC = () => {
           </div>
         }
       />
+
+      {/* Cockpit Opérationnel : À traiter aujourd'hui */}
+      <PriorityActionBar items={priorityItems} />
 
       {/* Grille Bento KPI principale (toujours visible) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -276,6 +314,7 @@ export const DirecteurDashboardPage: React.FC = () => {
           value={`${finances.taux_recouvrement} %`}
           icon={<CreditCard className="w-5 h-5" />}
           accent="gold"
+          featured
           progress={finances.taux_recouvrement}
           subtext={`Encaissé : ${formatFCFA(finances.total_encaisse)}`}
           action={
@@ -373,16 +412,12 @@ export const DirecteurDashboardPage: React.FC = () => {
                       <stop offset="95%" stopColor="#355CF5" stopOpacity={0.02} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#F2E7E1" />
-                  <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#5a607a' }} />
-                  <YAxis tick={{ fontSize: 11, fill: '#5a607a' }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.gridStroke} />
+                  <XAxis dataKey="date" tick={{ fontSize: 11, fill: chartTheme.axisTick }} />
+                  <YAxis tick={{ fontSize: 11, fill: chartTheme.axisTick }} />
                   <Tooltip
                     formatter={(val: any) => [formatFCFA(Number(val)), 'Encaissé']}
-                    contentStyle={{
-                      borderRadius: '10px',
-                      border: '1px solid #e5d4cb',
-                      fontSize: '12px',
-                    }}
+                    contentStyle={chartTheme.tooltipStyle}
                   />
                   <Area
                     type="monotone"
@@ -438,16 +473,10 @@ export const DirecteurDashboardPage: React.FC = () => {
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData.niveauBar}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#F2E7E1" />
-                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#5a607a' }} />
-                  <YAxis tick={{ fontSize: 11, fill: '#5a607a' }} />
-                  <Tooltip
-                    contentStyle={{
-                      borderRadius: '10px',
-                      border: '1px solid #e5d4cb',
-                      fontSize: '12px',
-                    }}
-                  />
+                  <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.gridStroke} />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: chartTheme.axisTick }} />
+                  <YAxis tick={{ fontSize: 11, fill: chartTheme.axisTick }} />
+                  <Tooltip contentStyle={chartTheme.tooltipStyle} />
                   <Bar dataKey="effectif" fill="#2329A8" radius={[8, 8, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -461,16 +490,12 @@ export const DirecteurDashboardPage: React.FC = () => {
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData.moyennesClasses}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#F2E7E1" />
-                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#5a607a' }} />
-                  <YAxis domain={[0, 20]} tick={{ fontSize: 11, fill: '#5a607a' }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.gridStroke} />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: chartTheme.axisTick }} />
+                  <YAxis domain={[0, 20]} tick={{ fontSize: 11, fill: chartTheme.axisTick }} />
                   <Tooltip
                     formatter={(val: any) => [`${Number(val).toFixed(2)} / 20`, 'Moyenne']}
-                    contentStyle={{
-                      borderRadius: '10px',
-                      border: '1px solid #e5d4cb',
-                      fontSize: '12px',
-                    }}
+                    contentStyle={chartTheme.tooltipStyle}
                   />
                   <Bar dataKey="moyenne" fill="#355CF5" radius={[8, 8, 0, 0]} />
                 </BarChart>
