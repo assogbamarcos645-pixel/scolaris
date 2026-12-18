@@ -54,8 +54,10 @@ class ScolaBotService
             $role === Role::ELEVE => [
                 ['label' => 'Ma moyenne générale', 'categorie' => 'Resultats', 'prompt' => 'Quelle est ma moyenne générale ?'],
                 ['label' => 'Objectif au prochain devoir', 'categorie' => 'Simulation', 'prompt' => 'Combien me faut-il au prochain devoir pour avoir 12 de moyenne ?'],
-                ['label' => 'Mes absences', 'categorie' => 'Assiduite', 'prompt' => 'Ai-je des absences ou retards ?'],
-                ['label' => 'M\'aider à réviser', 'categorie' => 'Pedagogie', 'prompt' => 'Explique-moi les fractions simplement.'],
+                ['label' => 'Mes devoirs', 'categorie' => 'Assiduite', 'prompt' => 'Quels sont mes devoirs cette semaine ?'],
+                ['label' => 'Apprendre les Maths', 'categorie' => 'Pedagogie', 'prompt' => 'Explique-moi le théorème de Pythagore simplement avec un exemple.'],
+                ['label' => 'Comprendre PCT / SVT', 'categorie' => 'Pedagogie', 'prompt' => 'Qu\'est-ce que la photosynthèse en SVT ?'],
+                ['label' => 'Français, Anglais & Histoire', 'categorie' => 'Pedagogie', 'prompt' => 'Fais-moi une fiche de révision sur l\'indépendance du Bénin.'],
             ],
             $role === Role::PARENT => [
                 ['label' => 'Moyenne générale', 'categorie' => 'Resultats', 'prompt' => 'Quelle est la moyenne générale de mon enfant ?'],
@@ -100,7 +102,7 @@ class ScolaBotService
         $question = trim($question);
 
         try {
-            $reponse = $this->genererReponse($user, $question);
+            $reponse = $this->genererReponse($user, $question, $conversationId);
         } catch (\Throwable $e) {
             Log::error('ScolaBot erreur lors de la generation de reponse', [
                 'user_id' => $user->id,
@@ -193,7 +195,7 @@ class ScolaBotService
      *
      * @return array{contenu: string, intention: string, donnees: array<string, mixed>}
      */
-    protected function genererReponse(User $user, string $question): array
+    protected function genererReponse(User $user, string $question, ?int $conversationId = null): array
     {
         $role = $this->resoudreRole($user);
         $q = $this->normaliser($question);
@@ -210,7 +212,9 @@ class ScolaBotService
 
             return [
                 'intention' => 'salutation',
-                'contenu' => "Bonjour {$prenom}. Je suis ScolaBot, votre assistant scolaire connecté aux données autorisées de votre espace ({$role->label()}). Posez-moi une question sur vos résultats, absences, paiements, effectifs ou demandez-moi une aide pédagogique.",
+                'contenu' => $role === Role::ELEVE
+                    ? "Bonjour {$prenom}. Je suis ScolaBot, ton tuteur personnel et assistant Scolaris. Je peux consulter tes notes, devoirs et absences, mais aussi t'aider à apprendre et réviser n'importe quelle matière (Maths, PCT, SVT, Français, Anglais, Histoire-Géo, Philosophie, Économie, Informatique…)."
+                    : "Bonjour {$prenom}. Je suis ScolaBot, votre assistant scolaire connecté aux données autorisées de votre espace ({$role->label()}). Posez-moi une question sur vos résultats, absences, paiements, effectifs ou demandez-moi une aide pédagogique.",
                 'donnees' => [
                     'source' => 'ScolaBot - Accueil',
                     'suggestions_suivi' => array_column($this->suggestionsPourUtilisateur($user)['suggestions'], 'prompt'),
@@ -218,14 +222,14 @@ class ScolaBotService
             ];
         }
 
-        // 3. Questions pédagogiques libres (explication de cours, préparation d'exercice, révisions)
+        // 3. Questions pédagogiques libres (toutes matières : explication de cours, quiz, exercice, révisions)
         if ($this->estDemandePedagogique($q)) {
-            return $this->repondrePedagogie($user, $role, $question, $q);
+            return $this->repondrePedagogie($user, $role, $question, $q, $conversationId);
         }
 
         // 4. Routage strict par rôle (chaque rôle n'a accès qu'à son propre périmètre)
         return match (true) {
-            $role === Role::ELEVE => $this->repondreEleve($user, $question, $q),
+            $role === Role::ELEVE => $this->repondreEleve($user, $question, $q, $conversationId),
             $role === Role::PARENT => $this->repondreParent($user, $question, $q),
             $role === Role::ENSEIGNANT => $this->repondreEnseignant($user, $question, $q),
             $role === Role::ADMIN => $this->repondreAdmin($user, $question, $q),
@@ -291,15 +295,11 @@ class ScolaBotService
     /**
      * @return array{contenu: string, intention: string, donnees: array<string, mixed>}
      */
-    protected function repondreEleve(User $user, string $questionBrute, string $q): array
+    protected function repondreEleve(User $user, string $questionBrute, string $q, ?int $conversationId = null): array
     {
         $eleve = Eleve::withoutGlobalScopes()->where('user_id', $user->id)->first();
         if (! $eleve) {
-            return [
-                'intention' => 'eleve_profil_incomplet',
-                'contenu' => 'Aucune fiche élève n\'est encore rattachée à votre compte. Contactez l\'administration de votre établissement.',
-                'donnees' => ['source' => 'Espace Élève Scolaris'],
-            ];
+            return $this->repondrePedagogie($user, Role::ELEVE, $questionBrute, $q, $conversationId);
         }
 
         $data = $this->dashboardEleveService->tableauDeBord($eleve);
@@ -313,8 +313,8 @@ class ScolaBotService
             ], $q);
         }
 
-        // A2. Emploi du temps / prochain cours
-        if (preg_match('/\b(emploi du temps|cours|horaire|prochain cours|planning)\b/', $q)) {
+        // A2. Emploi du temps / prochain cours (uniquement les vraies demandes d'horaire)
+        if (preg_match('/\b(emploi du temps|horaire|horaires|prochain cours|planning|mes cours)\b/', $q)) {
             $classeId = $data['eleve']['classe']['id'] ?? null;
             if (! $classeId) {
                 return [
@@ -358,8 +358,8 @@ class ScolaBotService
             ];
         }
 
-        // A3. Devoirs / Cahier de texte
-        if (preg_match('/\b(devoir|devoirs|cahier de texte|exercice|travail a faire)\b/', $q)
+        // A3. Devoirs / Cahier de texte (uniquement les devoirs donnés en classe)
+        if (preg_match('/\b(cahier de texte|travail a faire|mes devoirs|devoirs de la semaine|devoirs cette semaine|quels sont mes devoirs|devoirs a faire)\b/', $q)
             && ! preg_match('/\b(moyenne|note|notes)\b/', $q)
         ) {
             $classeId = $data['eleve']['classe']['id'] ?? null;
@@ -421,41 +421,46 @@ class ScolaBotService
             ];
         }
 
-        // C. Notes / moyennes / bulletins publiés
-        $b = $data['dernier_bulletin'] ?? null;
-        $notesRecentes = $data['notes_recentes'] ?? [];
-        $lignes = array_map(fn ($n) => [
-            (string) $n['matiere'],
-            (string) $n['evaluation_titre'],
-            $n['absent'] ? 'Absent' : ($n['valeur'] !== null ? number_format((float) $n['valeur'], 2, ',', ' ').'/'.(int) $n['bareme'] : '-'),
-            (string) ($n['date_evaluation'] ?? '-'),
-        ], array_slice($notesRecentes, 0, 8));
+        // C. Notes / moyennes / bulletins publiés (uniquement si l'élève demande ses résultats)
+        if (preg_match('/\b(ma moyenne|mes moyennes|mes notes|ma note|mon bulletin|mes bulletins|mes resultats|mon rang|bulletin|moyenne generale|bilan)\b/', $q)) {
+            $b = $data['dernier_bulletin'] ?? null;
+            $notesRecentes = $data['notes_recentes'] ?? [];
+            $lignes = array_map(fn ($n) => [
+                (string) $n['matiere'],
+                (string) $n['evaluation_titre'],
+                $n['absent'] ? 'Absent' : ($n['valeur'] !== null ? number_format((float) $n['valeur'], 2, ',', ' ').'/'.(int) $n['bareme'] : '-'),
+                (string) ($n['date_evaluation'] ?? '-'),
+            ], array_slice($notesRecentes, 0, 8));
 
-        $moyStr = ($b && $b['moyenne_generale'] !== null)
-            ? number_format((float) $b['moyenne_generale'], 2, ',', ' ').'/20'
-            : 'Aucun bulletin publié';
+            $moyStr = ($b && $b['moyenne_generale'] !== null)
+                ? number_format((float) $b['moyenne_generale'], 2, ',', ' ').'/20'
+                : 'Aucun bulletin publié';
 
-        return [
-            'intention' => 'eleve_moyennes',
-            'contenu' => $b && $b['moyenne_generale'] !== null
-                ? "Ta dernière moyenne générale publiée est de {$moyStr} ({$b['periode']}" . ($b['rang'] ? ", rang : {$b['rang']}e" : '') . '). Voici tes dernières notes publiées :'
-                : "Aucun bulletin n'est encore publié pour cette période. Tu as ".count($notesRecentes).' note(s) publiée(s) enregistrée(s).',
-            'donnees' => [
-                'source' => 'Résultats Élève Scolaris',
-                'kpis' => [
-                    ['label' => 'Moyenne générale', 'valeur' => $moyStr, 'tonalite' => 'info'],
-                    ['label' => 'Notes publiées', 'valeur' => (string) ($data['total_notes_publiees'] ?? 0), 'tonalite' => 'succes'],
+            return [
+                'intention' => 'eleve_moyennes',
+                'contenu' => $b && $b['moyenne_generale'] !== null
+                    ? "Ta dernière moyenne générale publiée est de {$moyStr} ({$b['periode']}" . ($b['rang'] ? ", rang : {$b['rang']}e" : '') . '). Voici tes dernières notes publiées :'
+                    : "Aucun bulletin n'est encore publié pour cette période. Tu as ".count($notesRecentes).' note(s) publiée(s) enregistrée(s).',
+                'donnees' => [
+                    'source' => 'Résultats Élève Scolaris',
+                    'kpis' => [
+                        ['label' => 'Moyenne générale', 'valeur' => $moyStr, 'tonalite' => 'info'],
+                        ['label' => 'Notes publiées', 'valeur' => (string) ($data['total_notes_publiees'] ?? 0), 'tonalite' => 'succes'],
+                    ],
+                    'tableau' => $lignes !== [] ? [
+                        'colonnes' => ['Matière', 'Évaluation', 'Note', 'Date'],
+                        'lignes' => $lignes,
+                    ] : null,
+                    'suggestions_suivi' => [
+                        'Combien me faut-il au prochain devoir pour avoir 12 de moyenne ?',
+                        'Explique-moi le théorème de Pythagore simplement.',
+                    ],
                 ],
-                'tableau' => $lignes !== [] ? [
-                    'colonnes' => ['Matière', 'Évaluation', 'Note', 'Date'],
-                    'lignes' => $lignes,
-                ] : null,
-                'suggestions_suivi' => [
-                    'Combien me faut-il au prochain devoir pour avoir 12 de moyenne ?',
-                    'Explique-moi les fractions simplement.',
-                ],
-            ],
-        ];
+            ];
+        }
+
+        // D. Toute autre question d'un élève -> Tuteur pédagogique universel (toutes matières)
+        return $this->repondrePedagogie($user, Role::ELEVE, $questionBrute, $q, $conversationId);
     }
 
     /**
@@ -1333,37 +1338,147 @@ class ScolaBotService
      *
      * @return array{contenu: string, intention: string, donnees: array<string, mixed>}
      */
-    protected function repondrePedagogie(User $user, Role $role, string $questionBrute, string $q): array
-    {
-        $reponseGemini = $this->appelerGeminiSiConfigure($role, $questionBrute);
+    protected function repondrePedagogie(
+        User $user,
+        Role $role,
+        string $questionBrute,
+        string $q,
+        ?int $conversationId = null
+    ): array {
+        $classeEleve = $this->resoudreClasseEleve($user, $role);
+
+        $reponseGemini = $this->appelerGeminiSiConfigure($user, $role, $questionBrute, $classeEleve, $conversationId);
         if ($reponseGemini !== null) {
             return [
                 'intention' => 'pedagogie_ia',
                 'contenu' => $reponseGemini,
                 'donnees' => [
-                    'source' => 'ScolaBot Pédagogie (IA Gemini - Programme Bénin)',
-                ],
-            ];
-        }
-
-        // Moteur pédagogique autonome intégré (fonctionne sans clé API externe)
-        if (str_contains($q, 'fraction')) {
-            return [
-                'intention' => 'pedagogie_notion',
-                'contenu' => "Comprendre les fractions simplement :\n\n1. Définition : une fraction a/b représente une part d'un tout divisé en b parts égales. Le nombre du haut (a) est le numérateur, celui du bas (b) est le dénominateur (jamais égal à 0).\n2. Exemple concret : si un gâteau est coupé en 4 parts égales et que tu en manges 3, tu as mangé 3/4 du gâteau.\n3. Additionner deux fractions :\n   - Même dénominateur : 2/5 + 1/5 = 3/5.\n   - Dénominateurs différents : on met d'abord au même dénominateur (ex. 1/2 + 1/4 = 2/4 + 1/4 = 3/4).\n4. Multiplier : on multiplie les numérateurs entre eux et les dénominateurs entre eux (ex. 2/3 × 4/5 = 8/15).",
-                'donnees' => [
-                    'source' => 'ScolaBot Pédagogie (Fiche de révision)',
+                    'source' => 'ScolaBot Tuteur IA (Gemini - Programme Bénin MESTFP)' . ($classeEleve ? " · {$classeEleve}" : ''),
                     'suggestions_suivi' => [
-                        'Aide-moi à préparer un exercice de mathématiques niveau 5ème.',
+                        'Donne-moi un exercice d\'entraînement corrigé sur ce sujet.',
+                        'Explique plus simplement avec un autre exemple.',
                     ],
                 ],
             ];
         }
 
-        if (preg_match('/\b(exercice|exercices|sujet|devoir|interrogation|preparer)\b/', $q)) {
-            $niveau = '5ème';
-            foreach (['6eme' => '6ème', '5eme' => '5ème', '4eme' => '4ème', '3eme' => '3ème', '2nde' => '2nde', '1ere' => '1ère', 'terminale' => 'Terminale'] as $k => $v) {
-                if (str_contains($q, $k)) {
+        // Moteur pédagogique autonome multi-matières (fonctionne même hors ligne / sans clé API)
+        if (str_contains($q, 'fraction')) {
+            return [
+                'intention' => 'pedagogie_notion',
+                'contenu' => "Mathématiques — Comprendre les fractions simplement :\n\n1. Définition : une fraction a/b représente une part d'un tout divisé en b parts égales. Le nombre du haut (a) est le numérateur, celui du bas (b) est le dénominateur (jamais égal à 0).\n2. Exemple concret : si un gâteau est coupé en 4 parts égales et que tu en manges 3, tu as mangé 3/4 du gâteau.\n3. Additionner deux fractions :\n   - Même dénominateur : 2/5 + 1/5 = 3/5.\n   - Dénominateurs différents : on met d'abord au même dénominateur (ex. 1/2 + 1/4 = 2/4 + 1/4 = 3/4).\n4. Multiplier : on multiplie les numérateurs entre eux et les dénominateurs entre eux (ex. 2/3 × 4/5 = 8/15).",
+                'donnees' => [
+                    'source' => 'ScolaBot Tuteur · Mathématiques',
+                    'suggestions_suivi' => [
+                        'Aide-moi à préparer un exercice de mathématiques niveau 5ème.',
+                        'Explique-moi le théorème de Pythagore simplement.',
+                    ],
+                ],
+            ];
+        }
+
+        if (str_contains($q, 'pythagore')) {
+            return [
+                'intention' => 'pedagogie_notion',
+                'contenu' => "Mathématiques — Le théorème de Pythagore :\n\n1. Condition : le triangle doit être rectangle (il possède un angle droit de 90°). Le côté opposé à l'angle droit est l'hypoténuse (le plus long côté).\n2. Formule : dans un triangle ABC rectangle en A, BC² = AB² + AC².\n3. Exemple concret : si AB = 3 cm et AC = 4 cm, alors BC² = 3² + 4² = 9 + 16 = 25, donc BC = √25 = 5 cm.\n4. Réciproque : si dans un triangle BC² = AB² + AC², alors le triangle est rectangle en A.",
+                'donnees' => [
+                    'source' => 'ScolaBot Tuteur · Mathématiques (4ème / 3ème)',
+                    'suggestions_suivi' => [
+                        'Explique-moi le théorème de Thalès.',
+                        'Donne-moi un exercice de mathématiques niveau 3ème.',
+                    ],
+                ],
+            ];
+        }
+
+        if (str_contains($q, 'thales')) {
+            return [
+                'intention' => 'pedagogie_notion',
+                'contenu' => "Mathématiques — Le théorème de Thalès :\n\n1. Condition : deux droites sécantes coupées par deux droites parallèles (MN) // (BC).\n2. Formule : AM / AB = AN / AC = MN / BC.\n3. Utilisation : permet de calculer une longueur inconnue par produit en croix.\n4. Exemple : si AM = 2, AB = 6 et AC = 9, alors AN = (2 × 9) / 6 = 3 cm.",
+                'donnees' => ['source' => 'ScolaBot Tuteur · Mathématiques (3ème)'],
+            ];
+        }
+
+        if (preg_match('/\b(equation|equations|inconnue|resous|resoudre)\b/', $q)) {
+            return [
+                'intention' => 'pedagogie_notion',
+                'contenu' => "Mathématiques — Résoudre une équation du 1er degré (ax + b = c) :\n\n1. Objectif : isoler l'inconnue x d'un côté du signe =.\n2. Règle d'or : toute opération effectuée d'un côté doit être faite de l'autre côté.\n3. Exemple : 2x + 5 = 13\n   - Étape 1 : on soustrait 5 des deux côtés -> 2x = 8\n   - Étape 2 : on divise par 2 -> x = 8 / 2 = 4.\n4. Vérification : 2(4) + 5 = 8 + 5 = 13 (juste).",
+                'donnees' => ['source' => 'ScolaBot Tuteur · Mathématiques'],
+            ];
+        }
+
+        if (preg_match('/\b(ohm|electricite|tension|intensite|resistance|pct|physique|chimie|atome|molecule)\b/', $q)) {
+            return [
+                'intention' => 'pedagogie_notion',
+                'contenu' => "PCT (Physique-Chimie et Technologie) — L'essentiel sur la loi d'Ohm et l'électricité :\n\n1. Loi d'Ohm : U = R × I\n   - U : tension en Volts (V)\n   - R : résistance en Ohms (Ω)\n   - I : intensité du courant en Ampères (A)\n2. Exemple : si un résistor de R = 20 Ω est traversé par un courant I = 0,5 A, alors U = 20 × 0,5 = 10 V.\n3. Astuce : pour trouver I, on fait I = U / R ; pour trouver R, on fait R = U / I.",
+                'donnees' => [
+                    'source' => 'ScolaBot Tuteur · PCT (Programme MESTFP)',
+                    'suggestions_suivi' => [
+                        'Qu\'est-ce que la photosynthèse en SVT ?',
+                        'Explique-moi le théorème de Pythagore.',
+                    ],
+                ],
+            ];
+        }
+
+        if (preg_match('/\b(photosynthese|svt|cellule|mitose|adn|biologie|plante|chlorophylle|respiration|digestion)\b/', $q)) {
+            return [
+                'intention' => 'pedagogie_notion',
+                'contenu' => "SVT (Sciences de la Vie et de la Terre) — Comprendre la photosynthèse :\n\n1. Définition : la photosynthèse est le processus par lequel les plantes vertes (chlorophylliennes) fabriquent leur propre matière organique (glucose) grâce à la lumière du soleil.\n2. Ce dont la plante a besoin : eau (H2O) + sels minéraux (par les racines) + dioxyde de carbone (CO2) + lumière.\n3. Ce qu'elle produit : matière organique (glucose/amidon) + dioxygène (O2) rejeté dans l'air.\n4. Lieu : dans les chloroplastes des feuilles contenant la chlorophylle.",
+                'donnees' => [
+                    'source' => 'ScolaBot Tuteur · SVT (Programme MESTFP)',
+                    'suggestions_suivi' => [
+                        'Explique-moi la loi d\'Ohm en PCT.',
+                        'Fais-moi une fiche sur l\'indépendance du Bénin.',
+                    ],
+                ],
+            ];
+        }
+
+        if (preg_match('/\b(independance|dahomey|behanzin|histoire|geographie|benin|colonisation|climat)\b/', $q)) {
+            return [
+                'intention' => 'pedagogie_notion',
+                'contenu' => "Histoire-Géographie — L'indépendance du Bénin (ex-Dahomey) :\n\n1. Date clé : 1er août 1960 (proclamation de l'indépendance de la République du Dahomey).\n2. Premier président : Hubert Maga.\n3. Changement de nom : le 30 novembre 1975, le Dahomey devient la République Populaire du Bénin, puis République du Bénin après la Conférence Nationale de février 1990.\n4. Repères géographiques : 114 763 km², 12 départements, capitale officielle Porto-Novo, capitale économique Cotonou, bordé par le Togo, le Burkina Faso, le Niger, le Nigeria et l'Océan Atlantique.",
+                'donnees' => [
+                    'source' => 'ScolaBot Tuteur · Histoire-Géographie Bénin',
+                ],
+            ];
+        }
+
+        if (preg_match('/\b(conjugaison|grammaire|orthographe|francais|figure de style|metaphore|dissertation|commentaire compose|redaction)\b/', $q)) {
+            return [
+                'intention' => 'pedagogie_notion',
+                'contenu' => "Français — Méthode de rédaction / dissertation (BEPC & BAC Bénin) :\n\n1. Introduction (3 étapes) : amener le sujet (contexte), poser la problématique, annoncer le plan.\n2. Développement (2 ou 3 parties) : chaque paragraphe suit l'ordre Idée directrice -> Argument -> Exemple précis (tiré d'œuvres ou de la réalité) -> Transition.\n3. Conclusion : bilan répondant clairement à la problématique + ouverture.\n4. Vigilance : vérifie les accords sujet-verbe, la ponctuation et les connecteurs logiques (d'abord, cependant, en effet, enfin).",
+                'donnees' => [
+                    'source' => 'ScolaBot Tuteur · Français (Lecture & Comm. écrite)',
+                ],
+            ];
+        }
+
+        if (preg_match('/\b(anglais|english|traduis|traduire|verbe irregulier|present simple|past simple)\b/', $q)) {
+            return [
+                'intention' => 'pedagogie_notion',
+                'contenu' => "Anglais — Les 3 temps indispensables à maîtriser :\n\n1. Present Simple (habitudes, vérités) : I go to school every day. (Attention au -s à la 3e personne : He/She goes).\n2. Present Continuous (action en cours) : Be + V-ing -> She is revising her lesson.\n3. Past Simple (action terminée dans le passé) : V + -ed (réguliers) ou 2e colonne des verbes irréguliers (go -> went, do -> did, have -> had).\nEx. : Yesterday, we went to Cotonou.",
+                'donnees' => [
+                    'source' => 'ScolaBot Tuteur · Anglais',
+                ],
+            ];
+        }
+
+        if (preg_match('/\b(philosophie|philo|platon|kant|descartes|conscience|liberte|etat)\b/', $q)) {
+            return [
+                'intention' => 'pedagogie_notion',
+                'contenu' => "Philosophie (2nde à Terminale) — Réussir une dissertation philosophique :\n\n1. Analyser les termes du sujet : définis chaque concept clé et repère le paradoxe.\n2. Problématique : reformule le sujet sous forme de question qui met en tension deux thèses.\n3. Plan dialectique classique : Thèse (oui, dans une certaine mesure) -> Antithèse (limites / nuance) -> Synthèse (dépassement).\n4. Mobilise 2 à 3 références précises (Platon, Descartes, Kant, Rousseau, Paulin Hountondji) sans réciter de citations hors sujet.",
+                'donnees' => [
+                    'source' => 'ScolaBot Tuteur · Philosophie',
+                ],
+            ];
+        }
+
+        if (preg_match('/\b(exercice|exercices|sujet|quiz|qcm|preparer)\b/', $q)) {
+            $niveau = $classeEleve ?: '5ème';
+            foreach (['ci' => 'CI', 'cp' => 'CP', 'ce1' => 'CE1', 'ce2' => 'CE2', 'cm1' => 'CM1', 'cm2' => 'CM2', '6eme' => '6ème', '5eme' => '5ème', '4eme' => '4ème', '3eme' => '3ème', '2nde' => '2nde', '1ere' => '1ère', 'terminale' => 'Terminale'] as $k => $v) {
+                if (preg_match('/\b'.$k.'\b/', $q)) {
                     $niveau = $v;
                     break;
                 }
@@ -1371,24 +1486,53 @@ class ScolaBotService
 
             return [
                 'intention' => 'pedagogie_exercice',
-                'contenu' => "Proposition d'exercice de Mathématiques (niveau {$niveau}, programme officiel béninois) :\n\nÉnoncé (sur 10 points) :\nUn commerçant de Cotonou achète un lot de cahiers à 12 000 FCFA. Il vend 2/5 du lot le matin et 1/3 du lot l'après-midi.\n1. Quelle fraction totale du lot a-t-il vendue dans la journée ? (3 pts)\n2. Quelle fraction du lot lui reste-t-il le soir ? (3 pts)\n3. Sachant que le lot contenait 60 cahiers, combien de cahiers lui reste-t-il ? (4 pts)\n\nCorrigé rapide :\n1. 2/5 + 1/3 = 6/15 + 5/15 = 11/15.\n2. 1 - 11/15 = 4/15.\n3. (4/15) × 60 = 16 cahiers restants.",
+                'contenu' => "Proposition d'exercice d'entraînement (niveau {$niveau}, programme officiel béninois) :\n\nÉnoncé (sur 10 points) :\nUn commerçant de Cotonou achète un lot de cahiers à 12 000 FCFA. Il vend 2/5 du lot le matin et 1/3 du lot l'après-midi.\n1. Quelle fraction totale du lot a-t-il vendue dans la journée ? (3 pts)\n2. Quelle fraction du lot lui reste-t-il le soir ? (3 pts)\n3. Sachant que le lot contenait 60 cahiers, combien de cahiers lui reste-t-il ? (4 pts)\n\nCorrigé rapide :\n1. 2/5 + 1/3 = 6/15 + 5/15 = 11/15.\n2. 1 - 11/15 = 4/15.\n3. (4/15) × 60 = 16 cahiers restants.",
                 'donnees' => [
-                    'source' => "ScolaBot Pédagogie (Générateur d'exercices - {$niveau})",
+                    'source' => "ScolaBot Tuteur (Exercice · {$niveau})",
                 ],
             ];
         }
 
         return [
             'intention' => 'pedagogie_conseil',
-            'contenu' => "Voici une méthode de révision efficace :\n1. Relis la leçon en identifiant les définitions et formules clés.\n2. Refais 2 à 3 exercices corrigés sans regarder la solution.\n3. Note les points bloquants pour en discuter avec l'enseignant.\n\nAstuce : vous pouvez me demander une explication précise (ex. « Explique-moi les fractions ») ou la préparation d'un exercice par niveau (6ème à Terminale).",
+            'contenu' => "Je peux t'aider à apprendre et réviser n'importe quelle matière du programme béninois (Maths, PCT, SVT, Français, Anglais, Histoire-Géo, Philosophie, Économie, Informatique, Primaire CI–CM2).\n\nExemples de questions que tu peux me poser :\n- « Explique-moi le théorème de Pythagore simplement »\n- « Qu'est-ce que la photosynthèse en SVT ? »\n- « Explique-moi la loi d'Ohm en PCT »\n- « Fais-moi une fiche sur l'indépendance du Bénin »\n- « Comment réussir une dissertation en français ou philosophie ? »",
             'donnees' => [
-                'source' => 'ScolaBot Pédagogie',
+                'source' => 'ScolaBot Tuteur · Toutes matières',
+                'suggestions_suivi' => [
+                    'Explique-moi le théorème de Pythagore simplement.',
+                    'Qu\'est-ce que la photosynthèse en SVT ?',
+                    'Explique-moi la loi d\'Ohm en PCT.',
+                ],
             ],
         ];
     }
 
-    protected function appelerGeminiSiConfigure(Role $role, string $questionBrute): ?string
+    protected function resoudreClasseEleve(User $user, Role $role): ?string
     {
+        if ($role !== Role::ELEVE) {
+            return null;
+        }
+        $eleve = Eleve::withoutGlobalScopes()->where('user_id', $user->id)->first();
+        if (! $eleve) {
+            return null;
+        }
+        $inscription = Inscription::withoutGlobalScopes()
+            ->where('eleve_id', $eleve->id)
+            ->where('statut', StatutInscription::ACTIVE->value)
+            ->with(['classe' => fn ($c) => $c->withoutGlobalScopes()])
+            ->latest('id')
+            ->first();
+
+        return $inscription?->classe?->libelle;
+    }
+
+    protected function appelerGeminiSiConfigure(
+        User $user,
+        Role $role,
+        string $questionBrute,
+        ?string $classeEleve = null,
+        ?int $conversationId = null
+    ): ?string {
         $apiKey = config('services.gemini.key');
         if (empty($apiKey)) {
             return null;
@@ -1398,22 +1542,45 @@ class ScolaBotService
             $model = config('services.gemini.model', 'gemini-2.0-flash');
             $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
 
-            $systemPrompt = "Tu es ScolaBot, l'assistant pédagogique de la plateforme Scolaris au Bénin (programme MESTFP). "
-                ."Réponds en français clair, concis, structuré, sans émojis. Utilise le FCFA pour les exemples monétaires. "
-                ."Tu t'adresses à un utilisateur ayant le rôle : {$role->label()}. Ne divulgue jamais de données privées.";
+            $contexteClasse = $classeEleve ? " L'élève est actuellement en classe de {$classeEleve} : adapte le niveau d'explication à cette classe." : '';
 
-            $response = Http::timeout(12)->post($url, [
-                'contents' => [
-                    [
-                        'role' => 'user',
-                        'parts' => [
-                            ['text' => $systemPrompt."\n\nQuestion : ".$questionBrute],
-                        ],
-                    ],
+            $systemPrompt = "Tu es ScolaBot, le tuteur pédagogique officiel de la plateforme Scolaris au Bénin (programme national MESTFP, du Primaire CI–CM2 au Secondaire 6ème–Terminale, toutes les 14 séries A1 à G3). "
+                ."Tu aides les élèves à apprendre, comprendre et réviser N'IMPORTE QUELLE matière (Mathématiques, PCT, SVT, Français, Anglais, Espagnol, Allemand, Histoire-Géographie, Philosophie, Économie, Comptabilité, Informatique, Technologie, Musique, Dessin, etc.). "
+                ."Réponds en français clair, pédagogique, bien structuré (1. Explication simple, 2. Exemple concret adapté au Bénin/FCFA si pertinent, 3. Petit exercice ou question de vérification quand c'est utile), sans aucun émoji. "
+                ."Tu t'adresses à un utilisateur ayant le rôle : {$role->label()}.{$contexteClasse} Ne divulgue jamais de données privées.";
+
+            $contents = [];
+
+            // Injecter les 6 derniers messages de la conversation pour un vrai suivi pédagogique multi-tours
+            if ($conversationId !== null && $conversationId > 0 && Schema::hasTable('scolabot_messages')) {
+                $historique = ScolaBotMessage::where('conversation_id', $conversationId)
+                    ->whereHas('conversation', fn ($q) => $q->where('user_id', $user->id))
+                    ->orderByDesc('id')
+                    ->limit(6)
+                    ->get()
+                    ->reverse();
+
+                foreach ($historique as $msg) {
+                    $contents[] = [
+                        'role' => $msg->auteur === 'user' ? 'user' : 'model',
+                        'parts' => [['text' => (string) $msg->contenu]],
+                    ];
+                }
+            }
+
+            $contents[] = [
+                'role' => 'user',
+                'parts' => [['text' => $questionBrute]],
+            ];
+
+            $response = Http::timeout(15)->post($url, [
+                'systemInstruction' => [
+                    'parts' => [['text' => $systemPrompt]],
                 ],
+                'contents' => $contents,
                 'generationConfig' => [
-                    'temperature' => 0.4,
-                    'maxOutputTokens' => 700,
+                    'temperature' => 0.45,
+                    'maxOutputTokens' => 1200,
                 ],
             ]);
 
@@ -1456,7 +1623,15 @@ class ScolaBotService
 
     protected function estDemandePedagogique(string $q): bool
     {
-        return (bool) preg_match('/\b(explique|expliquer|fraction|fractions|pythagore|thales|equation|conjugaison|reviser|revision|preparer un exercice|exercice de|cours de|lecon sur)\b/', $q);
+        // Ne pas intercepter les questions sur les données personnelles/scolaires ou la plateforme
+        if (preg_match('/\b(ma moyenne|mes notes|mon bulletin|mes absences|mes devoirs|mon emploi du temps|impaye|impayes|effectif|effectifs|eleves inscrits|absents cette semaine|inferieure a \d+|etablissement|etablissements|utilisateurs|plateforme)\b/', $q)) {
+            return false;
+        }
+
+        return (bool) preg_match(
+            '/\b(explique|expliquer|apprendre|comprendre|c est quoi|qu est ce que|defini|definition|resous|resoudre|calcule|calculer|traduis|traduire|conjugue|conjuguer|resume de|resumer un|resumer le|resumer la|fiche de revision|reviser|revision|quiz|qcm|preparer un exercice|exercice de|exercice sur|cours de|cours sur|lecon sur|dissertation|commentaire compose|redaction|formule|theoreme|loi d|fraction|fractions|pythagore|thales|equation|equations|photosynthese|mitose|cellule|adn|ohm|atome|molecule|independance|behanzin|dahomey|platon|kant|descartes|algorithme)\b/',
+            $q
+        );
     }
 
     protected function estDemandeFicheEleve(string $q): bool
