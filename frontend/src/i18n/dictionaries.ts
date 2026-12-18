@@ -1,3 +1,5 @@
+import { HOMEPAGE_FR_EN, HOMEPAGE_FR_FON } from './homepageDict';
+
 /**
  * Normalise une chaîne pour la correspondance dictionnaire (espaces JSX + apostrophes).
  */
@@ -595,12 +597,12 @@ const RAW_FR_FON: Record<string, string> = {
 
 // Construire les tables normalisées (espaces & apostrophes unifiés)
 export const DICT_FR_EN: Record<string, string> = {};
-for (const [k, v] of Object.entries(RAW_FR_EN)) {
+for (const [k, v] of Object.entries({ ...RAW_FR_EN, ...HOMEPAGE_FR_EN })) {
   DICT_FR_EN[normalizeI18nKey(k)] = v;
 }
 
 export const DICT_FR_FON: Record<string, string> = {};
-for (const [k, v] of Object.entries(RAW_FR_FON)) {
+for (const [k, v] of Object.entries({ ...RAW_FR_FON, ...HOMEPAGE_FR_FON })) {
   DICT_FR_FON[normalizeI18nKey(k)] = v;
 }
 

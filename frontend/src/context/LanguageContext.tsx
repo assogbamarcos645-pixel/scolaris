@@ -66,9 +66,17 @@ let isApplying = false;
 const shouldSkipElement = (el: Element | null): boolean => {
   if (!el) return true;
   const tag = el.tagName;
-  if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' || tag === 'CODE' || tag === 'PRE') {
+  if (
+    tag === 'SCRIPT' ||
+    tag === 'STYLE' ||
+    tag === 'NOSCRIPT' ||
+    tag === 'CODE' ||
+    tag === 'PRE' ||
+    tag === 'SVG'
+  ) {
     return true;
   }
+  if (el.closest('svg')) return true;
   return Boolean(el.closest('[data-no-translate="true"]'));
 };
 
@@ -243,12 +251,35 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               applyTranslationToTree(added, resolvedLang);
             }
           });
+        } else if (m.type === 'characterData' && m.target.nodeType === Node.TEXT_NODE) {
+          const textNode = m.target;
+          if (!shouldSkipElement(textNode.parentElement)) {
+            const freshText = textNode.nodeValue || '';
+            originalTextMap.set(textNode, freshText);
+            if (resolvedLang !== 'fr') {
+              isApplying = true;
+              const target = translateImmediate(freshText, resolvedLang, textNode);
+              if (textNode.nodeValue !== target) {
+                textNode.nodeValue = target;
+              }
+              isApplying = false;
+            }
+          }
         }
       }
     });
 
-    observer.observe(document.body, { childList: true, subtree: true });
-    return () => observer.disconnect();
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+
+    // Deuxième passe sur la frame suivante pour capter les composants chargés en lazy()
+    const rafId = window.requestAnimationFrame(() => {
+      applyTranslationToTree(document.body, resolvedLang);
+    });
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      observer.disconnect();
+    };
   }, [resolvedLang]);
 
   const setMode = (next: LangMode) => {

@@ -32,6 +32,7 @@ import {
 import { cn } from '../../utils/cn';
 import { ScrollReveal } from '../../components/ui/ScrollEffects';
 import { WestAfricaBeninMap } from '../../components/ui/WestAfricaBeninMap';
+import { PhoneMockup } from '../../components/ui/PhoneMockup';
 
 type ModuleTab =
   | 'eleves'
@@ -497,44 +498,41 @@ export const AccueilPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* iPhone superposé avec encoche et switches iOS (style Scolaria exact) */}
-                <div className="mt-4 sm:mt-0 sm:absolute sm:-bottom-4 sm:left-2 w-full sm:w-[228px] rounded-[28px] border-[5px] border-[#111428] !bg-white !text-[#181b2e] overflow-hidden scolaris-elev-mockup">
-                  <div className="pt-2 pb-1.5 px-4 !bg-white flex items-center justify-between text-[10px] font-bold !text-[#181b2e]">
-                    <span>08:20</span>
-                    <span className="w-14 h-3.5 rounded-full bg-[#111428]" />
-                    <span>4G 82%</span>
-                  </div>
-                  <div className="px-3.5 py-2 border-b border-[#f0f2f8] flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="w-6 h-6 rounded-lg bg-[#2329A8] text-white flex items-center justify-center">
-                        <GraduationCap className="w-3.5 h-3.5" />
-                      </span>
-                      <span className="text-xs font-extrabold !text-[#181b2e]">Scolaris</span>
-                    </div>
-                    <span className="text-[10px] font-bold !text-[#355CF5]">Appel 6ème A</span>
-                  </div>
-                  <div className="p-3 space-y-2.5 text-[11px] !bg-white">
-                    {[
-                      { nom: 'Mireille DOSSOU', mat: '26A003', on: true },
-                      { nom: 'Rodrigue GBAGUIDI', mat: '26A004', on: true },
-                      { nom: 'Kévin HOUNTONDJI', mat: '26A005', on: false },
-                    ].map((el) => (
-                      <div key={el.mat} className="flex items-center justify-between">
-                        <div>
-                          <p className="font-semibold !text-[#181b2e] leading-tight">{el.nom}</p>
-                          <p className="text-[9.5px] !text-[#7c839e] font-mono">— {el.mat}</p>
-                        </div>
-                        <div
-                          className={cn(
-                            'w-8 h-4.5 rounded-full p-0.5 flex items-center transition-colors',
-                            el.on ? 'bg-[#355CF5] justify-end' : 'bg-[#e2e6f0] justify-start'
-                          )}
-                        >
-                          <span className="w-3.5 h-3.5 rounded-full bg-white block" />
-                        </div>
+                {/* iPhone superposé réaliste (châssis titane, Dynamic Island, switches iOS) */}
+                <div className="mt-4 sm:mt-0 sm:absolute sm:-bottom-6 sm:left-0">
+                  <PhoneMockup time="08:20" className="w-[230px] mx-auto sm:mx-0">
+                    <div className="px-3.5 py-2 border-b border-[#f0f2f8] flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="w-6 h-6 rounded-lg bg-[#2329A8] text-white flex items-center justify-center">
+                          <GraduationCap className="w-3.5 h-3.5" />
+                        </span>
+                        <span className="text-xs font-extrabold !text-[#181b2e]">Scolaris</span>
                       </div>
-                    ))}
-                  </div>
+                      <span className="text-[10px] font-bold !text-[#355CF5]">Appel 6ème A</span>
+                    </div>
+                    <div className="p-3 space-y-2.5 text-[11px] !bg-white">
+                      {[
+                        { nom: 'Mireille DOSSOU', mat: '26A003', on: true },
+                        { nom: 'Rodrigue GBAGUIDI', mat: '26A004', on: true },
+                        { nom: 'Kévin HOUNTONDJI', mat: '26A005', on: false },
+                      ].map((el) => (
+                        <div key={el.mat} className="flex items-center justify-between">
+                          <div>
+                            <p className="font-semibold !text-[#181b2e] leading-tight">{el.nom}</p>
+                            <p className="text-[9.5px] !text-[#7c839e] font-mono">— {el.mat}</p>
+                          </div>
+                          <div
+                            className={cn(
+                              'w-8 h-4.5 rounded-full p-0.5 flex items-center transition-colors',
+                              el.on ? 'bg-[#355CF5] justify-end' : 'bg-[#e2e6f0] justify-start'
+                            )}
+                          >
+                            <span className="w-3.5 h-3.5 rounded-full bg-white block" />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </PhoneMockup>
                 </div>
 
                 {/* Pastilles flottantes autour du mockup */}
@@ -741,13 +739,8 @@ export const AccueilPage: React.FC = () => {
                   )}
 
                   {espace.id === 'enseignant' && (
-                    <div className="w-[168px] rounded-t-[22px] border-[3px] border-b-0 border-[#181b2e] !bg-white overflow-hidden scolaris-elev-card">
-                      <div className="pt-1.5 pb-1 px-3 flex items-center justify-between text-[8px] font-bold text-[#181b2e]">
-                        <span>08:30</span>
-                        <span className="w-8 h-2 rounded-full bg-[#181b2e]" />
-                        <span>4G</span>
-                      </div>
-                      <div className="mx-2 mt-1 rounded-xl bg-[#16206b] text-white p-2.5 space-y-1.5">
+                    <PhoneMockup variant="peek" time="08:30">
+                      <div className="mx-2 mt-1 mb-2 rounded-xl bg-[#16206b] text-white p-2.5 space-y-1.5">
                         <p className="text-[10px] font-bold leading-tight">Bonjour, Daniel KOFFI</p>
                         <div className="px-2 py-1 rounded bg-white text-[#181b2e] text-[8.5px] font-semibold">
                           Saisir les notes
@@ -756,15 +749,15 @@ export const AccueilPage: React.FC = () => {
                           Appel · 3ème M A
                         </div>
                       </div>
-                    </div>
+                    </PhoneMockup>
                   )}
 
                   {espace.id === 'parent' && (
-                    <div className="w-[168px] rounded-t-[22px] border-[3px] border-b-0 border-[#181b2e] !bg-white overflow-hidden scolaris-elev-card">
-                      <div className="py-2 px-3 bg-[#2329A8] text-white text-[9px] font-bold">
+                    <PhoneMockup variant="peek" time="09:10">
+                      <div className="py-1.5 px-2.5 bg-[#2329A8] text-white text-[8.5px] font-bold">
                         Notes de ADANDE Clarisse
                       </div>
-                      <div className="p-2.5 space-y-1.5 text-[9px] text-[#181b2e]">
+                      <div className="p-2 space-y-1.5 text-[8.5px] text-[#181b2e]">
                         <div className="flex items-center justify-between px-2 py-1.5 rounded-lg bg-[#f6f8fc]">
                           <span className="font-semibold">1er Trimestre</span>
                           <span className="font-bold text-[#2329A8]">14,96/20</span>
@@ -774,16 +767,16 @@ export const AccueilPage: React.FC = () => {
                           <span className="font-bold text-[#15803d]">Soldé</span>
                         </div>
                       </div>
-                    </div>
+                    </PhoneMockup>
                   )}
 
                   {espace.id === 'eleve' && (
-                    <div className="w-[168px] rounded-t-[22px] border-[3px] border-b-0 border-[#181b2e] !bg-white overflow-hidden scolaris-elev-card">
-                      <div className="py-2 px-3 bg-[#090d2e] text-white text-[9px] font-bold flex items-center justify-between">
+                    <PhoneMockup variant="peek" time="16:45">
+                      <div className="py-1.5 px-2.5 bg-[#090d2e] text-white text-[8.5px] font-bold flex items-center justify-between">
                         <span>Mon espace élève</span>
                         <span className="text-[#EE9B29]">3ème A</span>
                       </div>
-                      <div className="p-2.5 space-y-1.5 text-[9px] text-[#181b2e]">
+                      <div className="p-2 space-y-1.5 text-[8.5px] text-[#181b2e]">
                         <div className="px-2 py-1.5 rounded-lg bg-[#eef2ff] font-semibold text-[#2329A8]">
                           Devoir Maths · Demain
                         </div>
@@ -791,7 +784,7 @@ export const AccueilPage: React.FC = () => {
                           ScolaBot IA disponible
                         </div>
                       </div>
-                    </div>
+                    </PhoneMockup>
                   )}
                 </div>
 
@@ -1350,176 +1343,168 @@ export const AccueilPage: React.FC = () => {
                   className="hidden sm:block absolute inset-x-6 top-16 bottom-2 rounded-[32px] bg-[#e4ebf7] dark:bg-[#1a224d] -rotate-3"
                 />
 
-                <div className="relative flex flex-col sm:flex-row items-center sm:items-start justify-center gap-5">
+                <div className="relative flex flex-col sm:flex-row items-center sm:items-start justify-center gap-6">
                   {/* iPhone 1 (Gauche, plus bas) : Appel en classe */}
-                  <div className="relative sm:mt-12 w-[238px] rounded-[34px] border-[5px] border-[#111428] !bg-white !text-[#181b2e] overflow-hidden scolaris-elev-mockup flex-shrink-0">
-                    {/* Barre d'état + Dynamic Island */}
-                    <div className="pt-2.5 pb-1.5 px-4 !bg-white flex items-center justify-between text-[9.5px] font-bold !text-[#181b2e]">
-                      <span>09:30</span>
-                      <span className="w-16 h-4 rounded-full bg-[#111428]" />
-                      <span>4G 82%</span>
-                    </div>
-                    {/* App header */}
-                    <div className="px-3.5 py-2 border-b border-[#edf0f7] flex items-center justify-between">
-                      <div className="flex items-center gap-1.5">
-                        <span className="w-5 h-5 rounded-md bg-[#2329A8] text-white flex items-center justify-center">
-                          <GraduationCap className="w-3 h-3" />
-                        </span>
-                        <span className="text-[11px] font-extrabold !text-[#181b2e]">Scolaris</span>
+                  <div className="sm:mt-14 flex-shrink-0">
+                    <PhoneMockup time="09:30">
+                      {/* App header */}
+                      <div className="px-3.5 py-2 border-b border-[#edf0f7] flex items-center justify-between">
+                        <div className="flex items-center gap-1.5">
+                          <span className="w-5 h-5 rounded-md bg-[#2329A8] text-white flex items-center justify-center">
+                            <GraduationCap className="w-3 h-3" />
+                          </span>
+                          <span className="text-[11px] font-extrabold !text-[#181b2e]">Scolaris</span>
+                        </div>
+                        <Menu className="w-3.5 h-3.5 !text-[#5a607a]" />
                       </div>
-                      <Menu className="w-3.5 h-3.5 !text-[#5a607a]" />
-                    </div>
 
-                    {/* Liste d'appel avec switches iOS */}
-                    <div className="p-3 space-y-2.5 text-[10px] !bg-white">
-                      {[
-                        { nom: 'Rodrigue GBAGUIDI', mat: '26A004', absent: false },
-                        { nom: 'Fifamè HOUNKPE', mat: '26A005', absent: false },
-                        { nom: 'Sylvain KPADE', mat: '26A006', absent: false },
-                        { nom: 'Estelle SOSSOU', mat: '26A007', absent: true, justifiee: true },
-                        { nom: 'Brice ZANNOU', mat: '26A008', absent: false },
-                      ].map((el) => (
-                        <div
-                          key={el.mat}
-                          className="flex items-center justify-between gap-1.5 pb-2 border-b border-[#f3f5fa] last:border-b-0 last:pb-0"
-                        >
-                          <div className="min-w-0">
-                            <p className="font-semibold !text-[#181b2e] truncate">{el.nom}</p>
-                            <p className="text-[8.5px] !text-[#7c839e] font-mono">— {el.mat}</p>
-                          </div>
-                          <div className="flex items-center gap-1 flex-shrink-0">
-                            {el.justifiee && (
-                              <span className="px-1.5 py-0.5 rounded bg-[#fef3c7] text-[#b45309] text-[8px] font-bold">
-                                Justifiée
-                              </span>
-                            )}
-                            <div
-                              className={cn(
-                                'w-7 h-4 rounded-full p-0.5 flex items-center',
-                                el.absent ? 'bg-[#dc2626] justify-end' : 'bg-[#dde2ee] justify-start'
+                      {/* Liste d'appel avec switches iOS */}
+                      <div className="p-3 space-y-2.5 text-[10px] !bg-white">
+                        {[
+                          { nom: 'Rodrigue GBAGUIDI', mat: '26A004', absent: false },
+                          { nom: 'Fifamè HOUNKPE', mat: '26A005', absent: false },
+                          { nom: 'Sylvain KPADE', mat: '26A006', absent: false },
+                          { nom: 'Estelle SOSSOU', mat: '26A007', absent: true, justifiee: true },
+                          { nom: 'Brice ZANNOU', mat: '26A008', absent: false },
+                        ].map((el) => (
+                          <div
+                            key={el.mat}
+                            className="flex items-center justify-between gap-1.5 pb-2 border-b border-[#f3f5fa] last:border-b-0 last:pb-0"
+                          >
+                            <div className="min-w-0">
+                              <p className="font-semibold !text-[#181b2e] truncate">{el.nom}</p>
+                              <p className="text-[8.5px] !text-[#7c839e] font-mono">— {el.mat}</p>
+                            </div>
+                            <div className="flex items-center gap-1 flex-shrink-0">
+                              {el.justifiee && (
+                                <span className="px-1.5 py-0.5 rounded bg-[#fef3c7] text-[#b45309] text-[8px] font-bold">
+                                  Justifiée
+                                </span>
                               )}
-                            >
-                              <span className="w-3 h-3 rounded-full bg-white block" />
+                              <div
+                                className={cn(
+                                  'w-7 h-4 rounded-full p-0.5 flex items-center',
+                                  el.absent ? 'bg-[#dc2626] justify-end' : 'bg-[#dde2ee] justify-start'
+                                )}
+                              >
+                                <span className="w-3 h-3 rounded-full bg-white block" />
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      ))}
+                        ))}
 
-                      <div className="pt-1">
-                        <div className="w-full py-2 rounded-lg bg-[#2329A8] text-white text-center text-[10px] font-bold">
-                          Enregistrer
+                        <div className="pt-1">
+                          <div className="w-full py-2 rounded-lg bg-[#2329A8] text-white text-center text-[10px] font-bold">
+                            Enregistrer
+                          </div>
+                        </div>
+
+                        <div className="pt-2 border-t border-[#edf0f7]">
+                          <p className="text-[8px] font-bold uppercase tracking-wider !text-[#7c839e]">
+                            Dernières séances signalées
+                          </p>
+                          <p className="mt-0.5 text-[8.5px] !text-[#5a607a]">
+                            08/10/2026 — <span className="text-[#15803d] font-semibold">aucun absent</span>
+                          </p>
                         </div>
                       </div>
-
-                      <div className="pt-2 border-t border-[#edf0f7]">
-                        <p className="text-[8px] font-bold uppercase tracking-wider !text-[#7c839e]">
-                          Dernières séances signalées
-                        </p>
-                        <p className="mt-0.5 text-[8.5px] !text-[#5a607a]">
-                          08/10/2026 — <span className="text-[#15803d] font-semibold">aucun absent</span>
-                        </p>
-                      </div>
-                    </div>
+                    </PhoneMockup>
                   </div>
 
                   {/* iPhone 2 (Droite, plus haut) : Notes — Trimestre 1 */}
-                  <div className="relative w-[238px] rounded-[34px] border-[5px] border-[#111428] !bg-white !text-[#181b2e] overflow-hidden scolaris-elev-mockup flex-shrink-0">
-                    {/* Barre d'état + Dynamic Island */}
-                    <div className="pt-2.5 pb-1.5 px-4 !bg-white flex items-center justify-between text-[9.5px] font-bold !text-[#181b2e]">
-                      <span>09:30</span>
-                      <span className="w-16 h-4 rounded-full bg-[#111428]" />
-                      <span>4G 82%</span>
-                    </div>
-                    {/* App header */}
-                    <div className="px-3.5 py-2 border-b border-[#edf0f7] flex items-center justify-between">
-                      <div className="flex items-center gap-1.5">
-                        <span className="w-5 h-5 rounded-md bg-[#2329A8] text-white flex items-center justify-center">
-                          <GraduationCap className="w-3 h-3" />
-                        </span>
-                        <span className="text-[11px] font-extrabold !text-[#181b2e]">Scolaris</span>
-                      </div>
-                      <Menu className="w-3.5 h-3.5 !text-[#5a607a]" />
-                    </div>
-
-                    <div className="p-3 space-y-2.5 !bg-white">
-                      <div className="flex items-center justify-between gap-2 text-[9px]">
-                        <span className="px-2 py-1 rounded border border-[#e2e6f0] !text-[#5a607a]">
-                          ← Retour
-                        </span>
-                        <span className="font-bold !text-[#2329A8]">Notes — Trimestre 1</span>
+                  <div className="flex-shrink-0">
+                    <PhoneMockup time="09:30">
+                      {/* App header */}
+                      <div className="px-3.5 py-2 border-b border-[#edf0f7] flex items-center justify-between">
+                        <div className="flex items-center gap-1.5">
+                          <span className="w-5 h-5 rounded-md bg-[#2329A8] text-white flex items-center justify-center">
+                            <GraduationCap className="w-3 h-3" />
+                          </span>
+                          <span className="text-[11px] font-extrabold !text-[#181b2e]">Scolaris</span>
+                        </div>
+                        <Menu className="w-3.5 h-3.5 !text-[#5a607a]" />
                       </div>
 
-                      <div className="rounded-xl p-2.5 bg-[#16206b] text-white">
-                        <p className="text-[7.5px] uppercase tracking-wider text-white/70">
-                          Notes (Interrogations + Devoirs)
-                        </p>
-                        <p className="mt-0.5 text-[10px] font-bold leading-snug">
-                          Classe 6ème M A · Mathématiques
-                        </p>
-                      </div>
+                      <div className="p-3 space-y-2.5 !bg-white">
+                        <div className="flex items-center justify-between gap-2 text-[9px]">
+                          <span className="px-2 py-1 rounded border border-[#e2e6f0] !text-[#5a607a]">
+                            ← Retour
+                          </span>
+                          <span className="font-bold !text-[#2329A8]">Notes — Trimestre 1</span>
+                        </div>
 
-                      <div className="flex items-center justify-between text-[8.5px]">
-                        <span className="!text-[#5a607a] font-medium">▸ Changer de classe</span>
-                        <span className="px-2 py-0.5 rounded border border-[#e2e6f0] !text-[#181b2e] font-semibold">
-                          Imprimer
-                        </span>
-                      </div>
+                        <div className="rounded-xl p-2.5 bg-[#16206b] text-white">
+                          <p className="text-[7.5px] uppercase tracking-wider text-white/70">
+                            Notes (Interrogations + Devoirs)
+                          </p>
+                          <p className="mt-0.5 text-[10px] font-bold leading-snug">
+                            Classe 6ème M A · Mathématiques
+                          </p>
+                        </div>
 
-                      {/* Mini tableau de notes réaliste */}
-                      <table className="w-full text-[8.5px] text-left">
-                        <thead>
-                          <tr className="border-b border-[#edf0f7] !text-[#7c839e]">
-                            <th className="py-1">Élève</th>
-                            <th className="py-1 text-center">Sx</th>
-                            <th className="py-1 text-right">Int 1</th>
-                            <th className="py-1 text-right">Int 2</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[#f3f5fa]">
-                          {[
-                            { nom: 'ADANDE Clarisse', sx: 'F', n1: '12,00', n2: '14,0', ok1: true, ok2: true },
-                            { nom: 'AKPO Junior', sx: 'M', n1: '8,50', n2: '11,0', ok1: false, ok2: true },
-                            { nom: 'DOSSOU Mireille', sx: 'F', n1: '15,25', n2: '16,0', ok1: true, ok2: true },
-                            { nom: 'GBAGUIDI Rodrigue', sx: 'M', n1: '10,00', n2: '9,00', ok1: true, ok2: false },
-                            { nom: 'HOUNKPE Fifamè', sx: 'F', n1: '13,00', n2: '12,5', ok1: true, ok2: true },
-                          ].map((row) => (
-                            <tr key={row.nom}>
-                              <td className="py-1.5 font-semibold !text-[#181b2e] truncate max-w-[92px]">
-                                {row.nom}
-                              </td>
-                              <td className="py-1.5 text-center">
-                                <span
+                        <div className="flex items-center justify-between text-[8.5px]">
+                          <span className="!text-[#5a607a] font-medium">▸ Changer de classe</span>
+                          <span className="px-2 py-0.5 rounded border border-[#e2e6f0] !text-[#181b2e] font-semibold">
+                            Imprimer
+                          </span>
+                        </div>
+
+                        {/* Mini tableau de notes réaliste */}
+                        <table className="w-full text-[8.5px] text-left">
+                          <thead>
+                            <tr className="border-b border-[#edf0f7] !text-[#7c839e]">
+                              <th className="py-1">Élève</th>
+                              <th className="py-1 text-center">Sx</th>
+                              <th className="py-1 text-right">Int 1</th>
+                              <th className="py-1 text-right">Int 2</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#f3f5fa]">
+                            {[
+                              { nom: 'ADANDE Clarisse', sx: 'F', n1: '12,00', n2: '14,0', ok1: true, ok2: true },
+                              { nom: 'AKPO Junior', sx: 'M', n1: '8,50', n2: '11,0', ok1: false, ok2: true },
+                              { nom: 'DOSSOU Mireille', sx: 'F', n1: '15,25', n2: '16,0', ok1: true, ok2: true },
+                              { nom: 'GBAGUIDI Rodrigue', sx: 'M', n1: '10,00', n2: '9,00', ok1: true, ok2: false },
+                              { nom: 'HOUNKPE Fifamè', sx: 'F', n1: '13,00', n2: '12,5', ok1: true, ok2: true },
+                            ].map((row) => (
+                              <tr key={row.nom}>
+                                <td className="py-1.5 font-semibold !text-[#181b2e] truncate max-w-[92px]">
+                                  {row.nom}
+                                </td>
+                                <td className="py-1.5 text-center">
+                                  <span
+                                    className={cn(
+                                      'px-1 py-0.5 rounded text-[7.5px] font-bold',
+                                      row.sx === 'F'
+                                        ? 'bg-[#fce7f3] text-[#be185d]'
+                                        : 'bg-[#dbeafe] text-[#1d4ed8]'
+                                    )}
+                                  >
+                                    {row.sx}
+                                  </span>
+                                </td>
+                                <td
                                   className={cn(
-                                    'px-1 py-0.5 rounded text-[7.5px] font-bold',
-                                    row.sx === 'F'
-                                      ? 'bg-[#fce7f3] text-[#be185d]'
-                                      : 'bg-[#dbeafe] text-[#1d4ed8]'
+                                    'py-1.5 text-right font-bold tabular-nums',
+                                    row.ok1 ? 'text-[#15803d]' : 'text-[#dc2626]'
                                   )}
                                 >
-                                  {row.sx}
-                                </span>
-                              </td>
-                              <td
-                                className={cn(
-                                  'py-1.5 text-right font-bold tabular-nums',
-                                  row.ok1 ? 'text-[#15803d]' : 'text-[#dc2626]'
-                                )}
-                              >
-                                {row.n1}
-                              </td>
-                              <td
-                                className={cn(
-                                  'py-1.5 text-right font-bold tabular-nums',
-                                  row.ok2 ? 'text-[#15803d]' : 'text-[#dc2626]'
-                                )}
-                              >
-                                {row.n2}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                                  {row.n1}
+                                </td>
+                                <td
+                                  className={cn(
+                                    'py-1.5 text-right font-bold tabular-nums',
+                                    row.ok2 ? 'text-[#15803d]' : 'text-[#dc2626]'
+                                  )}
+                                >
+                                  {row.n2}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </PhoneMockup>
                   </div>
                 </div>
 
