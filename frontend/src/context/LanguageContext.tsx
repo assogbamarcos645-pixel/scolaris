@@ -62,7 +62,9 @@ const persistEnCache = () => {
 };
 
 const originalTextMap = new WeakMap<Node, string>();
+const lastAppliedTextMap = new WeakMap<Node, string>();
 const originalAttrMap = new WeakMap<Element, Record<string, string>>();
+let activeObserver: MutationObserver | null = null;
 let isApplying = false;
 
 const shouldSkipElement = (el: Element | null): boolean => {
@@ -127,11 +129,19 @@ const processEnQueue = async () => {
             const nodes = pendingNodesByKey.get(key);
             if (nodes) {
               isApplying = true;
-              nodes.forEach((n) => {
-                const orig = originalTextMap.get(n);
-                if (orig) n.nodeValue = replacePreservingEdges(orig, translated);
-              });
-              isApplying = false;
+              try {
+                nodes.forEach((n) => {
+                  const orig = originalTextMap.get(n);
+                  if (orig) {
+                    const nextText = replacePreservingEdges(orig, translated);
+                    lastAppliedTextMap.set(n, nextText);
+                    n.nodeValue = nextText;
+                  }
+                });
+              } finally {
+                activeObserver?.takeRecords();
+                isApplying = false;
+              }
             }
           }
         }
@@ -200,6 +210,7 @@ const applyTranslationToTree = (root: Node, lang: ResolvedLang) => {
         const orig = originalTextMap.get(node) || '';
         const target = translateImmediate(orig, lang, node);
         if (node.nodeValue !== target) {
+          lastAppliedTextMap.set(node, target);
           node.nodeValue = target;
         }
       }
@@ -223,6 +234,8 @@ const applyTranslationToTree = (root: Node, lang: ResolvedLang) => {
       });
     }
   } finally {
+    // Vider les mutations générées par notre propre traduction avant de réactiver l'observateur
+    activeObserver?.takeRecords();
     isApplying = false;
   }
 };
@@ -257,20 +270,30 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           const textNode = m.target;
           if (!shouldSkipElement(textNode.parentElement)) {
             const freshText = textNode.nodeValue || '';
+            // Ignorer nos propres mutations de traduction (ne jamais écraser le texte source FR)
+            if (lastAppliedTextMap.get(textNode) === freshText) {
+              continue;
+            }
             originalTextMap.set(textNode, freshText);
             if (resolvedLang !== 'fr') {
               isApplying = true;
-              const target = translateImmediate(freshText, resolvedLang, textNode);
-              if (textNode.nodeValue !== target) {
-                textNode.nodeValue = target;
+              try {
+                const target = translateImmediate(freshText, resolvedLang, textNode);
+                if (textNode.nodeValue !== target) {
+                  lastAppliedTextMap.set(textNode, target);
+                  textNode.nodeValue = target;
+                }
+              } finally {
+                observer.takeRecords();
+                isApplying = false;
               }
-              isApplying = false;
             }
           }
         }
       }
     });
 
+    activeObserver = observer;
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
 
     // Deuxième passe sur la frame suivante + 180ms pour capter les composants chargés en lazy()
@@ -285,6 +308,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       window.cancelAnimationFrame(rafId);
       window.clearTimeout(timerId);
       observer.disconnect();
+      if (activeObserver === observer) activeObserver = null;
     };
   }, [resolvedLang]);
 
