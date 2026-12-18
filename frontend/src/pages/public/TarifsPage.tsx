@@ -123,7 +123,7 @@ export const TarifsPage: React.FC = () => {
           <div className="lg:col-span-5">
             <figure className="rounded-3xl overflow-hidden border border-white/15 bg-white/5 scolaris-elev-mockup">
               <img
-                src="/images/benin-lycee-coulibaly.jpg"
+                src="/images/benin-lycee-houffon-1.jpg"
                 alt="Lycée technique au Bénin"
                 className="w-full h-60 object-cover"
               />

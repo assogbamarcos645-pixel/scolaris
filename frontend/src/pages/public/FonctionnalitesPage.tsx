@@ -203,7 +203,7 @@ export const FonctionnalitesPage: React.FC = () => {
           <div className="lg:col-span-5">
             <figure className="rounded-3xl overflow-hidden border border-white/15 bg-white/5 scolaris-elev-mockup">
               <img
-                src="/images/benin-college-cotonou.jpg"
+                src="/images/benin-segbeya-info.jpg"
                 alt="Établissement scolaire au Bénin équipé avec Scolaris"
                 className="w-full h-60 sm:h-68 object-cover"
               />

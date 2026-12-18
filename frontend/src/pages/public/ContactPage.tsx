@@ -111,7 +111,7 @@ export const ContactPage: React.FC = () => {
           <div className="lg:col-span-4 space-y-6">
             <figure className="rounded-3xl overflow-hidden bg-white dark:bg-[#141a3a] scolaris-elev-card">
               <img
-                src="/images/benin-campus-calavi.jpg"
+                src="/images/benin-ceg-nokoue.jpg"
                 alt="Campus éducatif au Bénin"
                 className="w-full h-48 object-cover"
                 loading="lazy"
