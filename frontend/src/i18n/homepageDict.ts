@@ -24,8 +24,65 @@ export const HOMEPAGE_FR_EN: Record<string, string> = {
   'Confidentialité': 'Privacy policy',
   'Le logiciel de gestion scolaire pensé pour les écoles primaires, collèges et lycées du Bénin.':
     'School management software built for primary, middle and high schools in Benin.',
+  'Scolaris Bénin — Conforme à l\'arrêté MESTFP 2024. Tous droits réservés.':
+    'Scolaris Benin — Compliant with MESTFP 2024 Decree. All rights reserved.',
   '© 2026 Scolaris Bénin — Conforme à l\'arrêté MESTFP 2024. Tous droits réservés.':
     '© 2026 Scolaris Benin — Compliant with MESTFP 2024 Decree. All rights reserved.',
+  'Tableau de bord': 'Dashboard',
+  'Profs': 'Teachers',
+  'Bonjour, Daniel KOFFI': 'Hello, Daniel KOFFI',
+  'Saisir les notes': 'Enter grades',
+  'Appel · 3ème M A': 'Roll call · 9th M A',
+  'Notes de ADANDE Clarisse': 'Grades of ADANDE Clarisse',
+  '1er Trimestre': 'Term 1',
+  'Scolarité FCFA': 'FCFA Tuition',
+  'Soldé': 'Paid',
+  'Mon espace élève': 'My student portal',
+  'Devoir Maths · Demain': 'Math Homework · Tomorrow',
+  'ScolaBot IA disponible': 'ScolaBot AI ready',
+  'Conseil de classe & Moyennes · Terminale D 1': 'Class Council & Averages · 12th Grade D 1',
+  'Coefficients officiels MESTFP 2024 : Maths (4), PCT (4), SVT (5)':
+    'Official MESTFP 2024 weights: Math (4), Physics-Chem (4), Biology (5)',
+  'Centre d\'éditions PDF · Bulletins, Certificats & Cartes':
+    'PDF Document Center · Report Cards, Certificates & IDs',
+  'Logo de l\'établissement, cachet numérique et QR code inclus':
+    'School emblem, digital stamp and QR code included',
+  'Bulletins trimestriels & semestriels (impression par classe)':
+    'Term & semester report cards (bulk print by class)',
+  'Relevés de notes et procès-verbaux de conseil':
+    'Grade transcripts and class council minutes',
+  'Certificats de scolarité et attestations officielles':
+    'School enrollment certificates and official attestations',
+  'Planches de cartes scolaires A4 prêtes à découper':
+    'Print-ready A4 student ID card sheets',
+  'Emploi du temps automatique · 3ème M A': 'Automatic timetable · 9th Grade M A',
+  'Zéro conflit de salle ni d\'enseignant · Cahier de texte lié':
+    'Zero room or teacher conflicts · Linked homework log',
+  'Scolarité FCFA, Mobile Money & Vacations RH': 'FCFA Tuition, Mobile Money & HR Payroll',
+  'MTN MoMo, Moov Money, Celtiis · Reçus PDF et état de paie mensuel':
+    'MTN MoMo, Moov Money, Celtiis · PDF receipts & monthly payroll',
+  'Encaissé (FCFA)': 'Collected (FCFA)',
+  'Dépenses & Paie': 'Expenses & Payroll',
+  'Solde net': 'Net balance',
+  'Examens blancs CEP / BEPC / BAC & ScolaBot IA': 'CEP / BEPC / BAC Mock Exams & ScolaBot AI',
+  'Préparation nationale et assistant IA connecté aux données autorisées':
+    'National exam prep and AI assistant connected to authorized data',
+  'ScolaBot IA · Question d\'un enseignant': 'ScolaBot AI · Teacher question',
+  '« Donne-moi les élèves de 3ème M A sous 10 en Maths avant le BEPC blanc. »':
+    '“Show me 9th M A students below 10 in Math before the BEPC mock exam.”',
+  'Réponse instantanée issue uniquement des classes autorisées de l\'enseignant.':
+    'Instant answer drawn strictly from the teacher’s authorized classes.',
+  '← Retour': '← Back',
+  '▸ Changer de classe': '▸ Switch class',
+  'Classe 6ème M A · Mathématiques': '6th Grade M A · Mathematics',
+  '08/10/2026 —': '08/10/2026 —',
+  'aucun absent': 'no absences',
+  '2e / 46 · Félicitations': '2nd / 46 · Honors',
+  'Mathématiques': 'Mathematics',
+  'Français — Lecture': 'French — Reading',
+  'Français — Comm. écrite': 'French — Written Comm.',
+  'Anglais': 'English',
+  'Français': 'French',
 
   // Hero
   'Conçu spécialement pour le Bénin': 'Built specifically for Benin',
@@ -400,6 +457,22 @@ export const HOMEPAGE_FR_FON: Record<string, string> = {
   "Qu'est-ce que Scolaris ?": 'Etɛ́ ka nyí Scolaris ?',
   'Le logiciel qui gère': 'Azɔ̌wanú e nɔ kpɔ́n',
   'toute la vie scolaire.': 'wemaxɔmɛ sín gbɛzán bǐ.',
+  'Scolaris est un logiciel de gestion scolaire en ligne, conçu spécialement pour les':
+    'Scolaris nyí wemaxɔmɛ kpíkpɔ́n sín azɔ̌wanú ɖò kan jǐ, bɔ è bló tàjì nú',
+  'écoles primaires, collèges et lycées du Bénin':
+    'dokɔ̀, kɔlɛ́ji kpó linsinmɛ wemaxɔmɛ Benɛ́ tɔn lɛ kpó',
+  ". Il rassemble dans une seule plateforme tout ce qu'un établissement gère au fil de l'année : inscriptions, pré-inscriptions, classes, emplois du temps, notes, bulletins officiels MESTFP 2024, absences, scolarité FCFA / Mobile Money, vacations RH et examens blancs.":
+    '. É nɔ xò nǔ e wemaxɔmɛ ɖokpó nɔ wà ɖò xwè ɔ bǐ mɛ lɛ bǐ kplé : nyǐkɔ wlǎnwlǎn, xɔ̀ lɛ, ganxixo sín tito, kɛ́n, wema kɛ́n tɔn MESTFP 2024, ma-wá, wemaxɔmɛ kwɛ́ FCFA / Mobile Money, mɛsi lɛ sín akwɛ́ kpó tɛ́nkpɔ́n kpɔ́ndéwú tɔn lɛ kpó.',
+  'Chaque acteur dispose de son propre espace. La': 'Mɛ ɖokpó ɖokpó ɖó tɛn tɔn ɖesu.',
+  'direction et les services administratifs': 'Wemaxɔmɛ gǎn kpó gǎnhɔnyitɔ́ lɛ kpó',
+  "pilotent l'établissement depuis un ordinateur ; les": 'nɔ kpɔ́n wemaxɔmɛ ɔ ɖò ɔdinatɛ́ɛ jí ;',
+  'enseignants': 'mɛsi lɛ',
+  'travaillent depuis leur téléphone ; les': 'nɔ wà azɔ̌ ɖò alokan yetɔn jí ;',
+  'parents et élèves': 'mɛjitɔ́ kpó wemaxɔmɛví lɛ kpó',
+  'suivent les résultats en direct, sans ressaisie ni calcul à la main.':
+    'nɔ kpɔ́n kɛ́n lɛ tlɔlɔ, bɔ è ma nɔ vɔ́ wlǎn abǐ lɛ́n kpó alɔ kpó ǎ.',
+  "Scolaris ne s'installe pas sur vos ordinateurs : il fonctionne dans un navigateur internet. Chaque établissement dispose de son espace sécurisé et isolé, et l'historique de toutes les années scolaires reste consultable.":
+    'È ma nɔ sɔ́ Scolaris ɖó ɔdinatɛ́ɛ jí ǎ : é nɔ wà azɔ̌ ɖò kan jǐ. Wemaxɔmɛ ɖokpó ɖokpó ɖó tɛn tɔn ɖò ayijayǐ mɛ, bɔ xwè e wá yì lɛ bǐ sín tan nɔ cí fínɛ́.',
   'Sans Scolaris': 'Enyi Scolaris ma ɖè ǎ ɔ',
   'Avec Scolaris': 'Kpó Scolaris kpó ɔ',
   'Des heures à calculer les moyennes et coefficients MESTFP à la main.':
@@ -495,12 +568,52 @@ export const HOMEPAGE_FR_FON: Record<string, string> = {
 
   // Section 11 : FAQ
   'Vous vous demandez peut-être…': 'A sixú kanbyɔ́ ɖɔ…',
+  "Faut-il installer un logiciel ou acheter un serveur dans l'établissement ?":
+    'È ɖó na sɔ́ azɔ̌wanú ɖó ɔdinatɛ́ɛ jí abǐ xɔ sɛ́vɛ́ɛ ɖò wemaxɔmɛ wɛ à ?',
+  "Non. Scolaris fonctionne directement depuis un navigateur web sur ordinateur, tablette ou smartphone. Votre établissement dispose de son espace sécurisé et isolé, accessible immédiatement sans serveur local.":
+    'Eǒ. Scolaris nɔ wà azɔ̌ tlɔlɔ ɖò kan jǐ ɖò ɔdinatɛ́ɛ, tablɛ́ti abǐ alokan jǐ. Wemaxɔmɛ towe ɖó tɛn tɔn ɖò ayijayǐ mɛ.',
+  "Pouvez-vous reprendre nos listes d'élèves existantes sous Excel ?":
+    'Mi sixú yí wemaxɔmɛví mí tɔn lɛ sín nyǐkɔ e ɖò Excel mɛ lɛ à ?',
+  "Oui. L'outil d'import CSV intégré permet d'importer toute une classe ou tout un établissement en quelques secondes, et notre équipe vous accompagne lors de la mise en route.":
+    'Ɛɛn. Azɔ̌wanú CSV tɔn nɔ zɛ xɔ̀ ɖokpó abǐ wemaxɔmɛ ɔ bǐ dó mɛ ɖò cɛjú kléwún mɛ, bɔ azɔ̌watɔ́ mí tɔn lɛ nɔ d’alɔ we.',
+  'Comment se passe la formation de la direction et des enseignants ?':
+    'Nɛ̌ è ka nɔ kplɔ́n azɔ̌ wemaxɔmɛ gǎn kpó mɛsi lɛ kpó gbɔn ?',
+  'Nous assurons une prise en main rapide sur place au Bénin ou en visioconférence pour la direction, le censeur, le comptable, les surveillants et les enseignants.':
+    'Mí nɔ kplɔ́n azɔ̌ yě tlɔlɔ ɖò Benɛ́ abǐ ɖò kan jǐ nú wemaxɔmɛ gǎn, censeur, akwɛ́-kpɔ́ntɔ́, surveillant kpó mɛsi lɛ kpó.',
+  "Scolaris gère-t-il les trimestres comme les semestres et l'arrêté MESTFP 2024 ?":
+    'Scolaris nɔ wà azɔ̌ xá sun atɔn, sun ayizɛ́n kpó sɛ́n MESTFP 2024 tɔn kpó à ?',
+  'Oui. Chaque établissement choisit son découpage (trimestres ou semestres) et bénéficie des coefficients officiels du Bénin (Primaire CI–CM2, 6ème–3ème et 14 séries A1–G3).':
+    'Ɛɛn. Wemaxɔmɛ ɖokpó ɖokpó nɔ cyán sun atɔn abǐ sun ayizɛ́n, bó nɔ zán kɛ́n jǐyì Benɛ́ tɔn lɛ (CI–CM2, 6ème–3ème kpó alɔkpa 14 A1–G3 kpó).',
   'Toutes les questions': 'Nùkanbyɔ́ lɛ bǐ',
 
-  // Section 12 : CTA final
+  // Section 12 : CTA final & divers
   "Passons à l'action": 'Mǐ ní bɛ́ azɔ̌',
   'Voyons ensemble comment Scolaris peut servir votre établissement.':
     'Mǐ ní kpɔ́n ɖó kpɔ́ lě e Scolaris na d’alɔ wemaxɔmɛ towe gbɔn é.',
+  "Une démonstration en visioconférence ou dans vos locaux au Bénin, sur vos propres cas : vos classes, vos coefficients, vos bulletins. Un message déjà rédigé s'ouvre dans WhatsApp.":
+    'Kpɔ́ndéwú ɖò kan jǐ abǐ ɖò wemaxɔmɛ towe ɖò Benɛ́, dó xɔ̀ towe lɛ, kɛ́n jǐyì towe lɛ kpó wema kɛ́n tɔn towe lɛ kpó jí. Wɛn ɖokpó na hùn ɖò WhatsApp mɛ.',
   'Démo depuis le Bénin': 'Kpɔ́ndéwú sín Benɛ́',
   'Formulaire de demande': 'Wema byɔ́byɔ́ tɔn',
+  'Scolaris Bénin — Conforme à l\'arrêté MESTFP 2024. Tous droits réservés.':
+    'Scolaris Benɛ́ — É jɛ sɛ́n MESTFP 2024 tɔn jí. Acɛ lɛ bǐ ɖò ayijayǐ mɛ.',
+  'La direction pilote, les enseignants saisissent depuis leur téléphone, les parents et élèves suivent. Les mêmes données, à jour pour tous, sans ressaisie.':
+    'Wemaxɔmɛ gǎn nɔ kpɔ́n, mɛsi lɛ nɔ wlǎn kɛ́n ɖò alokan jí, mɛjitɔ́ kpó wemaxɔmɛví lɛ kpó nɔ mɔ tlɔlɔ.',
+  "Effectifs, classes, enseignants, élèves, droits d'accès, caisse FCFA, vacations RH et éditions officielles.":
+    'Wemaxɔmɛví lɛ, xɔ̀ lɛ, mɛsi lɛ, acɛ lɛ, akwɛ́ FCFA, mɛsi lɛ sín azɔ̌ kpó wema gǎnhɔnyitɔ́ tɔn lɛ kpó.',
+  'Saisie des notes avec virgule, appel en classe, cahier de texte, emploi du temps et heures de vacation.':
+    'Wlǎn kɛ́n, ylɔ́ nyǐkɔ ɖò xɔ̀ mɛ, tɛ́nkpɔ́n wema, ganxixo sín tito kpó azɔ̌ ganxixo lɛ kpó.',
+  "Résultats en direct, alertes d'absence, bulletins PDF et paiement Mobile Money (MTN, Moov, Celtiis).":
+    'Kɛ́n lɛ tlɔlɔ, ma-wá sín wɛn, wema kɛ́n tɔn PDF kpó Mobile Money (MTN, Moov, Celtiis) súsu kpó.',
+  'Moyennes par matière, emploi du temps, devoirs à rendre, bulletins et assistant ScolaBot IA.':
+    'Kɛ́n tɛntin, ganxixo sín tito, tɛ́nkpɔ́n lɛ, wema kɛ́n tɔn kpó alɔdótɔ́ ScolaBot IA kpó.',
+  "Les enseignants n'ont plus à attendre une salle informatique : tout se fait depuis leur téléphone, en classe ou à la maison.":
+    'Mɛsi lɛ sɔ́ ɖó na nɔ̀ te kpɔ́n ɔdinatɛ́ɛ xɔ̀ ǎ : nǔ bǐ nɔ bló ɖò alokan yetɔn jǐ, ɖò xɔ̀ mɛ abǐ ɖò xwégbe.',
+  "Scolaris accompagne les écoles primaires, collèges et lycées dans les 12 départements du Bénin, avec une équipe locale pour installer le logiciel, former vos équipes et vous assister toute l'année.":
+    'Scolaris nɔ d’alɔ dokɔ̀, kɔlɛ́ji kpó linsinmɛ wemaxɔmɛ lɛ ɖò tòkpɔ́n 12 Benɛ́ tɔn lɛ bǐ mɛ, kpó azɔ̌watɔ́ e ɖò fí lɛ kpó.',
+  'JUILLET — AOÛT': 'LIYASUN — AVIVƆSUN',
+  'SEPTEMBRE': 'ZǑSUN',
+  'OCTOBRE': 'KƆNYASUN',
+  "TOUTE L'ANNÉE": 'XWÈ Ɔ BǏ MƐ',
+  'FIN DE TRIMESTRE': 'SUN ATƆN FÓ',
+  'JUIN — JUILLET': 'AYIDOSUN — LIYASUN',
 };

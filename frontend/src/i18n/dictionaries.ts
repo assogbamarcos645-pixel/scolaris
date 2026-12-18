@@ -595,15 +595,21 @@ const RAW_FR_FON: Record<string, string> = {
     'Nǔ e è na gbè we lɛ kɛɖɛ wɛ a na mɔ.',
 };
 
-// Construire les tables normalisées (espaces & apostrophes unifiés)
+// Construire les tables normalisées (espaces & apostrophes unifiés) + index insensible à la casse
 export const DICT_FR_EN: Record<string, string> = {};
+export const DICT_FR_EN_LOWER: Record<string, string> = {};
 for (const [k, v] of Object.entries({ ...RAW_FR_EN, ...HOMEPAGE_FR_EN })) {
-  DICT_FR_EN[normalizeI18nKey(k)] = v;
+  const nk = normalizeI18nKey(k);
+  DICT_FR_EN[nk] = v;
+  DICT_FR_EN_LOWER[nk.toLowerCase()] = v;
 }
 
 export const DICT_FR_FON: Record<string, string> = {};
+export const DICT_FR_FON_LOWER: Record<string, string> = {};
 for (const [k, v] of Object.entries({ ...RAW_FR_FON, ...HOMEPAGE_FR_FON })) {
-  DICT_FR_FON[normalizeI18nKey(k)] = v;
+  const nk = normalizeI18nKey(k);
+  DICT_FR_FON[nk] = v;
+  DICT_FR_FON_LOWER[nk.toLowerCase()] = v;
 }
 
 const FON_PHRASE_RULES: Array<[RegExp, string]> = [

@@ -1,7 +1,9 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
   DICT_FR_EN,
+  DICT_FR_EN_LOWER,
   DICT_FR_FON,
+  DICT_FR_FON_LOWER,
   normalizeI18nKey,
   translateWithFonRules,
 } from '../i18n/dictionaries';
@@ -153,14 +155,14 @@ const translateImmediate = (raw: string, lang: ResolvedLang, node?: Node): strin
   if (!isTranslatableKey(key)) return raw;
 
   if (lang === 'fon') {
-    const exact = DICT_FR_FON[key];
+    const exact = DICT_FR_FON[key] ?? DICT_FR_FON_LOWER[key.toLowerCase()];
     if (exact) return replacePreservingEdges(raw, exact);
     const ruled = translateWithFonRules(key);
     return ruled !== key ? replacePreservingEdges(raw, ruled) : raw;
   }
 
-  // Mode EN : 1) dictionnaire exact normalisé, 2) cache local, 3) file MyMemory CORS-safe
-  const exactEn = DICT_FR_EN[key];
+  // Mode EN : 1) dictionnaire exact normalisé (insensible à la casse), 2) cache local, 3) file MyMemory CORS-safe
+  const exactEn = DICT_FR_EN[key] ?? DICT_FR_EN_LOWER[key.toLowerCase()];
   if (exactEn) return replacePreservingEdges(raw, exactEn);
 
   if (enCache[key]) {
@@ -271,13 +273,17 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
 
-    // Deuxième passe sur la frame suivante pour capter les composants chargés en lazy()
+    // Deuxième passe sur la frame suivante + 180ms pour capter les composants chargés en lazy()
     const rafId = window.requestAnimationFrame(() => {
       applyTranslationToTree(document.body, resolvedLang);
     });
+    const timerId = window.setTimeout(() => {
+      applyTranslationToTree(document.body, resolvedLang);
+    }, 180);
 
     return () => {
       window.cancelAnimationFrame(rafId);
+      window.clearTimeout(timerId);
       observer.disconnect();
     };
   }, [resolvedLang]);
