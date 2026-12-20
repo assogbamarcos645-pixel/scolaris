@@ -7,98 +7,14 @@ import {
   normalizeI18nKey,
   translateWithFonRules,
 } from '../i18n/dictionaries';
+import {
+  DICT_FR_YO,
+  DICT_FR_YO_LOWER,
+  translateWithYoRules,
+} from '../i18n/yorubaDict';
 
 export type LangMode = 'fr' | 'en' | 'fon' | 'yo';
 export type ResolvedLang = 'fr' | 'en' | 'fon' | 'yo';
-
-const DICT_FR_YO: Record<string, string> = {
-  'Accueil': 'Ilé',
-  'Fonctionnalités': 'Àwọn ẹ̀yà ara',
-  'Tarifs': 'Àwọn iye owó',
-  'À propos': 'Nípa wa',
-  'Contact': 'Kàn sí wa',
-  'FAQ': 'Àwọn ìbéèrè',
-  'Se connecter': 'Wọlé',
-  'Connexion': 'Ìwọlé',
-  'Déconnexion': 'Jáde',
-  'Demander une démo': 'Béèrè àfihàn',
-  'Demander une démonstration': 'Béèrè àfihàn',
-  'Tableau de bord': 'Pátákó àkóso',
-  "Vue d'ensemble": 'Àkópọ̀',
-  'Mon espace': 'Àyè mi',
-  'Élèves': 'Àwọn akẹ́kọ̀ọ́',
-  'Parents': 'Àwọn òbí',
-  'Enseignants': 'Àwọn olùkọ́',
-  'Classes': 'Àwọn kíláàsì',
-  'Classes & Affectations': 'Àwọn kíláàsì àti iṣẹ́',
-  'Inscriptions': 'Ìforúkọsílẹ̀',
-  'Pré-inscriptions': 'Ìforúkọsílẹ̀ ṣáájú',
-  'Notes': 'Àwọn àmì',
-  'Mes Notes': 'Àwọn àmì mi',
-  'Saisie des Notes': 'Ìkọsílẹ̀ àwọn àmì',
-  'Évaluations': 'Àwọn ìdánwò',
-  'Bulletins': 'Ìwé ìròyìn àbájáde',
-  'Mes Bulletins': 'Ìwé ìròyìn mi',
-  'Conseil de Classe': 'Ìgbìmọ̀ kíláàsì',
-  'Emploi du temps': 'Àtòjọ àkókò ẹ̀kọ́',
-  'Emploi du temps & Devoirs': 'Àtòjọ àkókò àti iṣẹ́ ilé',
-  'Cahier de texte & Devoirs': 'Ìwé ẹ̀kọ́ àti iṣẹ́ ilé',
-  'Cours & Devoirs PDF': 'Ẹ̀kọ́ àti iṣẹ́ PDF',
-  'QCM en ligne': 'Ìdánwò lórí ayélujára',
-  'Absences': 'Àìsí ní ilé-ìwé',
-  'Mes Absences': 'Àìsí mi',
-  'Absences & Retards': 'Àìsí àti ìpẹ́',
-  'Vie scolaire & Discipline': 'Ìgbésí ayé ilé-ìwé àti ìbáwí',
-  'Santé & Infirmerie': 'Ìlera àti ilé ìtọ́jú',
-  'Bibliothèque, Cantine & Bus': 'Ilé-ìwé, oúnjẹ àti ọkọ̀',
-  'Finances & Frais': 'Ìṣúná àti owó ilé-ìwé',
-  'Dépenses & Budget': 'Ìnáwó àti ètò ìṣúná',
-  'RH & Vacations': 'Àwọn òṣìṣẹ́ àti owó oṣù',
-  'Paiements': 'Ìsanwó',
-  'Notifications': 'Àwọn ìfitónilétí',
-  'Circulaires': 'Àwọn ìkéde',
-  'Circulaires & Messagerie': 'Ìkéde àti ìfọ̀rọ̀wánilẹ́nuwò',
-  'Messagerie directe': 'Ìfọ̀rọ̀wánilẹ́nuwò tààrà',
-  "Journal d'audit": 'Ìwé àkọsílẹ̀ àyẹ̀wò',
-  'Examens & Inspection': 'Ìdánwò àti àyẹ̀wò',
-  'Examens Blancs': 'Ìdánwò àdánwò',
-  'Paramètres & Sauvegardes': 'Ètò àti ìpamọ́',
-  'Mon abonnement SaaS': 'Ìforúkọsílẹ̀ SaaS mi',
-  'Abonnements SaaS': 'Àwọn ìforúkọsílẹ̀ SaaS',
-  'Établissements': 'Àwọn ilé-ìwé',
-  'Équipe & Rôles': 'Ẹgbẹ́ àti ojúṣe',
-  'Sécurité & 2FA': 'Ààbò àti 2FA',
-  'Mon Profil': 'Profaili mi',
-  'Mes Enfants': 'Àwọn ọmọ mi',
-  'Mes Classes': 'Àwọn kíláàsì mi',
-  'Appel de Classe': 'Ìpè orúkọ kíláàsì',
-  'Calendrier & RDV': 'Kàlẹ́ńdà àti ìpàdé',
-  'Enregistrer': 'Fipamọ́',
-  'Annuler': 'Fagilé',
-  'Supprimer': 'Parẹ́',
-  'Modifier': 'Ṣàtúnṣe',
-  'Ajouter': 'Fi kún',
-  'Rechercher': 'Wá',
-  'Actualiser': 'Sọ di tuntun',
-  'Télécharger': 'Gba sílẹ̀',
-  'Imprimer': 'Tẹ̀ jáde',
-  'Envoyer': 'Firánṣẹ́',
-  'Fermer': 'Tì',
-  'Bonjour': 'Ẹ káàárọ̀',
-  'Toutes les classes': 'Gbogbo kíláàsì',
-  'Tableau général': 'Tábìlì gbogbogbò',
-  'Par jour': 'Lọ́jọ́ọjọ́',
-  'Lundi': 'Ọjọ́ Ajé',
-  'Mardi': 'Ọjọ́ Ìṣẹ́gun',
-  'Mercredi': 'Ọjọ́rú',
-  'Jeudi': 'Ọjọ́bọ̀',
-  'Vendredi': 'Ọjọ́ Ẹtì',
-  'Samedi': 'Ọjọ́ Àbámẹ́ta',
-};
-
-const DICT_FR_YO_LOWER: Record<string, string> = Object.fromEntries(
-  Object.entries(DICT_FR_YO).map(([k, v]) => [k.toLowerCase(), v])
-);
 
 interface LanguageContextValue {
   mode: LangMode;
@@ -245,7 +161,9 @@ const pumpQueue = () => {
         const translated = String(data?.responseData?.translatedText || '').trim();
         if (
           translated &&
+          translated.toLowerCase() !== job.key.toLowerCase() &&
           !translated.toUpperCase().includes('MYMEMORY WARNING') &&
+          !translated.toUpperCase().includes('INVALID TARGET') &&
           !translated.toUpperCase().includes('QUERY LENGTH LIMIT')
         ) {
           remoteCache[job.lang][job.key] = translated;
@@ -275,7 +193,8 @@ const lookupDictionary = (key: string, lang: ResolvedLang): string | null => {
     const exact = DICT_FR_YO[key] ?? DICT_FR_YO_LOWER[key.toLowerCase()];
     if (exact) return exact;
     if (remoteCache.yo[key]) return remoteCache.yo[key];
-    return null;
+    const ruled = translateWithYoRules(key);
+    return ruled !== key ? ruled : null;
   }
   if (lang === 'en') {
     const exact = DICT_FR_EN[key] ?? DICT_FR_EN_LOWER[key.toLowerCase()];
