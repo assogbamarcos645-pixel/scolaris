@@ -1,4 +1,4 @@
-const CACHE_NAME = 'scolaris-shell-v1';
+const CACHE_NAME = 'scolaris-shell-v2';
 const SHELL_ASSETS = ['/', '/manifest.webmanifest', '/favicon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -22,7 +22,6 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  // Ne jamais mettre en cache les appels API pour garantir des données fraîches
   if (url.pathname.startsWith('/api/')) return;
 
   event.respondWith(
@@ -35,5 +34,55 @@ self.addEventListener('fetch', (event) => {
         return response;
       })
       .catch(() => caches.match(request))
+  );
+});
+
+// Notifications Web Push (PWA)
+self.addEventListener('push', (event) => {
+  let payload = {
+    title: 'Scolaris',
+    body: 'Vous avez une nouvelle notification scolaire.',
+    url: '/espace',
+  };
+
+  if (event.data) {
+    try {
+      const parsed = event.data.json();
+      payload = {
+        title: parsed.title || parsed.titre || payload.title,
+        body: parsed.body || parsed.message || payload.body,
+        url: parsed.url || payload.url,
+      };
+    } catch {
+      payload.body = event.data.text() || payload.body;
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: '/favicon.svg',
+      badge: '/favicon.svg',
+      data: { url: payload.url },
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || '/espace';
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ('focus' in client) {
+          client.navigate(targetUrl);
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+    })
   );
 });

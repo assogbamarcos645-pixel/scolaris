@@ -108,6 +108,7 @@ export const AppLayout: React.FC = () => {
       if (hasPermission('pedagogie.gerer')) {
         items.push({ label: 'Bulletins', path: '/directeur/bulletins', icon: <FileText className="w-4 h-4" />, keywords: 'notes moyennes pdf' });
         items.push({ label: 'Conseil de Classe', path: '/directeur/conseil-classe', icon: <Award className="w-4 h-4" />, keywords: 'deliberations mentions felicitations' });
+        items.push({ label: 'Examens & Inspection', path: '/directeur/examens', icon: <GraduationCap className="w-4 h-4" />, keywords: 'bepc bac stats rapport ddestfp' });
       }
       if (hasPermission('vie_scolaire.gerer', 'discipline.gerer')) {
         items.push({ label: 'Vie scolaire & Discipline', path: '/directeur/assiduite', icon: <CalendarCheck className="w-4 h-4" />, keywords: 'absences retards faits' });
@@ -119,7 +120,10 @@ export const AppLayout: React.FC = () => {
       if (hasPermission('finances.gerer', 'personnel.gerer')) {
         items.push({ label: 'RH & Vacations', path: '/directeur/rh', icon: <Briefcase className="w-4 h-4" />, keywords: 'contrats paie heures enseignants' });
       }
-      items.push({ label: 'Circulaires', path: '/directeur/circulaires', icon: <Megaphone className="w-4 h-4" />, keywords: 'annonces communication' });
+      items.push({ label: 'Circulaires & Messagerie', path: '/directeur/circulaires', icon: <Megaphone className="w-4 h-4" />, keywords: 'annonces communication messages' });
+      if (hasPermission('dashboard.directeur', 'parametres.gerer')) {
+        items.push({ label: 'Journal d\'audit', path: '/directeur/audit', icon: <Shield className="w-4 h-4" />, keywords: 'tracabilite historique notes paiements' });
+      }
       if (hasPermission('personnel.gerer')) {
         items.push({ label: 'Équipe & Rôles', path: '/directeur/personnel', icon: <Shield className="w-4 h-4" />, keywords: 'censeur surveillant prefet' });
       }
@@ -139,7 +143,7 @@ export const AppLayout: React.FC = () => {
         { label: 'Saisie des Notes', path: '/enseignant/notes', icon: <GraduationCap className="w-4 h-4" />, keywords: 'grille moyenne' },
         { label: 'Appel de Classe', path: '/enseignant/appel', icon: <CalendarCheck className="w-4 h-4" />, keywords: 'absences retards' },
         { label: 'Examens Blancs', path: '/enseignant/examens-blancs', icon: <FileText className="w-4 h-4" />, keywords: 'bepc bac' },
-        { label: 'Circulaires', path: '/enseignant/circulaires', icon: <Megaphone className="w-4 h-4" />, keywords: 'annonces direction' },
+        { label: 'Circulaires & Messagerie', path: '/enseignant/circulaires', icon: <Megaphone className="w-4 h-4" />, keywords: 'annonces direction messages' },
       ];
     }
 
@@ -152,7 +156,7 @@ export const AppLayout: React.FC = () => {
         { label: 'Absences & Retards', path: '/parent/assiduite', icon: <CalendarCheck className="w-4 h-4" />, keywords: 'assiduite' },
         { label: 'Finances & Frais', path: '/parent/finances', icon: <CreditCard className="w-4 h-4" />, keywords: 'scolarite fcfa recus' },
         { label: 'Notifications', path: '/parent/notifications', icon: <Bell className="w-4 h-4" />, keywords: 'alertes messages' },
-        { label: 'Circulaires', path: '/parent/circulaires', icon: <Megaphone className="w-4 h-4" />, keywords: 'annonces ecole' },
+        { label: 'Circulaires & Messagerie', path: '/parent/circulaires', icon: <Megaphone className="w-4 h-4" />, keywords: 'annonces ecole messages' },
       ];
     }
 

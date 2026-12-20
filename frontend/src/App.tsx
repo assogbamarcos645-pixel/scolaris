@@ -41,6 +41,12 @@ const BulletinsPage = lazy(() =>
 const ConseilClassePage = lazy(() =>
   import('./pages/directeur/ConseilClassePage').then((m) => ({ default: m.ConseilClassePage }))
 );
+const JournalAuditPage = lazy(() =>
+  import('./pages/directeur/JournalAuditPage').then((m) => ({ default: m.JournalAuditPage }))
+);
+const ExamensInspectionPage = lazy(() =>
+  import('./pages/directeur/ExamensInspectionPage').then((m) => ({ default: m.ExamensInspectionPage }))
+);
 const EmploiDuTempsPage = lazy(() =>
   import('./pages/pedagogie/EmploiDuTempsPage').then((m) => ({ default: m.EmploiDuTempsPage }))
 );
@@ -205,6 +211,7 @@ export const App: React.FC = () => {
                   <Route index element={<AdminDashboardPage />} />
                   <Route path="etablissements" element={<EtablissementsPage />} />
                   <Route path="utilisateurs" element={<PersonnelPage />} />
+                  <Route path="audit" element={<JournalAuditPage />} />
                   <Route path="scolabot" element={<ScolaBotPage />} />
                   <Route path="securite" element={<SecuritePage />} />
                   <Route path="*" element={<Page404 />} />
@@ -257,6 +264,22 @@ export const App: React.FC = () => {
                     element={
                       <RequirePermission permissions={['pedagogie.gerer']}>
                         <ConseilClassePage />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="examens"
+                    element={
+                      <RequirePermission permissions={['dashboard.directeur', 'pedagogie.gerer']}>
+                        <ExamensInspectionPage />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="audit"
+                    element={
+                      <RequirePermission permissions={['dashboard.directeur', 'parametres.gerer']}>
+                        <JournalAuditPage />
                       </RequirePermission>
                     }
                   />

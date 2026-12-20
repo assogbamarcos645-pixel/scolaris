@@ -8,6 +8,7 @@ import { Input } from '../components/ui/Input';
 import { Spinner } from '../components/ui/Spinner';
 import { useToast } from '../components/ui/Toast';
 import { ShieldCheck, ShieldOff, KeyRound, Copy, RefreshCw } from 'lucide-react';
+import { PushNotificationToggle } from '../components/pwa/PushNotificationToggle';
 
 export const SecuritePage: React.FC = () => {
   const queryClient = useQueryClient();
@@ -330,6 +331,8 @@ export const SecuritePage: React.FC = () => {
           </div>
         </form>
       </Card>
+
+      <PushNotificationToggle />
     </div>
   );
 };

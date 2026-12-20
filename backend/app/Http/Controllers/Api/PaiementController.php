@@ -11,6 +11,7 @@ use App\Http\Resources\PaiementResource;
 use App\Models\Eleve;
 use App\Models\Paiement;
 use App\Models\ParentEleve;
+use App\Services\AuditService;
 use App\Services\PaiementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -36,6 +37,25 @@ class PaiementController extends Controller
             $request->user()
         );
 
+        AuditService::enregistrer(
+            action: 'paiement.enregistre',
+            entiteType: 'paiement',
+            entiteId: $paiement->id,
+            resume: sprintf(
+                'Paiement enregistré : %s FCFA (%s) — Reçu %s',
+                number_format((float) $paiement->montant, 0, ',', ' '),
+                $paiement->mode_paiement instanceof \BackedEnum ? $paiement->mode_paiement->value : (string) $paiement->mode_paiement,
+                $paiement->numero_recu ?? ('#' . $paiement->id)
+            ),
+            details: [
+                'eleve_id' => $paiement->eleve_id,
+                'montant' => (float) $paiement->montant,
+                'numero_recu' => $paiement->numero_recu,
+            ],
+            user: $request->user(),
+            etablissementId: (int) $paiement->etablissement_id
+        );
+
         return (new PaiementResource($paiement))
             ->response()
             ->setStatusCode(201);
@@ -54,6 +74,25 @@ class PaiementController extends Controller
             $paiement,
             $user,
             $request->validated('motif')
+        );
+
+        AuditService::enregistrer(
+            action: 'paiement.annule',
+            entiteType: 'paiement',
+            entiteId: $paiementAnnule->id,
+            resume: sprintf(
+                'Paiement annulé : %s FCFA — Reçu %s — Motif : %s',
+                number_format((float) $paiementAnnule->montant, 0, ',', ' '),
+                $paiementAnnule->numero_recu ?? ('#' . $paiementAnnule->id),
+                $request->validated('motif')
+            ),
+            details: [
+                'eleve_id' => $paiementAnnule->eleve_id,
+                'montant' => (float) $paiementAnnule->montant,
+                'motif' => $request->validated('motif'),
+            ],
+            user: $user,
+            etablissementId: (int) $paiementAnnule->etablissement_id
         );
 
         return (new PaiementResource($paiementAnnule))

@@ -242,6 +242,16 @@ class EmploiDuTempsController extends Controller
             'edt_verrouille_le' => now(),
         ]);
 
+        \App\Services\AuditService::enregistrer(
+            action: 'edt.verrouille',
+            entiteType: 'emploi_du_temps',
+            entiteId: $classe->id,
+            resume: "Emploi du temps annuel verrouillé pour la classe {$classe->libelle}",
+            details: ['classe_id' => $classe->id, 'nb_creneaux' => $nbCreneaux],
+            user: $user,
+            etablissementId: $etabId
+        );
+
         return response()->json([
             'message' => "Emploi du temps de {$classe->libelle} validé et verrouillé pour l'année scolaire. Seuls les cours de rattrapage et séances occasionnelles pourront désormais être ajoutés.",
             'data' => [

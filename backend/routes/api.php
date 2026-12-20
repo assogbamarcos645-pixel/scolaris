@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AbsenceController;
 use App\Http\Controllers\Api\AffectationController;
 use App\Http\Controllers\Api\AnneeScolaireController;
+use App\Http\Controllers\Api\AuditController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BulletinController;
 use App\Http\Controllers\Api\CahierTexteController;
@@ -26,11 +27,13 @@ use App\Http\Controllers\Api\EtablissementLogoController;
 use App\Http\Controllers\Api\EtablissementNotificationController;
 use App\Http\Controllers\Api\EvaluationController;
 use App\Http\Controllers\Api\ExamenBlancResultatController;
+use App\Http\Controllers\Api\ExamenInspectionController;
 use App\Http\Controllers\Api\FaitEleveController;
 use App\Http\Controllers\Api\FinanceController;
 use App\Http\Controllers\Api\FraisController;
 use App\Http\Controllers\Api\InscriptionController;
 use App\Http\Controllers\Api\MatiereController;
+use App\Http\Controllers\Api\MessagerieController;
 use App\Http\Controllers\Api\MobileMoneyController;
 use App\Http\Controllers\Api\MoyenneController;
 use App\Http\Controllers\Api\NiveauController;
@@ -40,6 +43,7 @@ use App\Http\Controllers\Api\PaiementController;
 use App\Http\Controllers\Api\ParentController;
 use App\Http\Controllers\Api\PersonnelController;
 use App\Http\Controllers\Api\PreInscriptionController;
+use App\Http\Controllers\Api\PushSubscriptionController;
 use App\Http\Controllers\Api\ReferentielBeninController;
 use App\Http\Controllers\Api\RelanceController;
 use App\Http\Controllers\Api\RemiseController;
@@ -399,5 +403,37 @@ Route::middleware('auth:sanctum')->group(function () use ($throttleExports) {
     Route::middleware('permission:parametres.gerer,eleves.gerer,pedagogie.gerer')->group(function () {
         Route::post('circulaires', [CirculaireController::class, 'store']);
         Route::delete('circulaires/{circulaire}', [CirculaireController::class, 'destroy']);
+    });
+
+    // 26. Messagerie directe Administration <-> Enseignants <-> Parents
+    Route::prefix('messagerie')->group(function () {
+        Route::get('contacts', [MessagerieController::class, 'contacts']);
+        Route::get('messages', [MessagerieController::class, 'index']);
+        Route::post('messages', [MessagerieController::class, 'store']);
+        Route::post('messages/{message}/lu', [MessagerieController::class, 'marquerLu']);
+    });
+
+    // 27. Discipline formelle : liste consolidée des sanctions de l'établissement
+    Route::middleware('permission:discipline.gerer,vie_scolaire.gerer,pedagogie.gerer,eleves.gerer')->group(function () {
+        Route::get('discipline/sanctions', [FaitEleveController::class, 'sanctionsEtablissement']);
+    });
+
+    // 28. Journal d'audit global (Directeur / Admin)
+    Route::middleware('permission:dashboard.directeur,parametres.gerer')->group(function () {
+        Route::get('audit', [AuditController::class, 'index']);
+    });
+
+    // 29. Statistiques d'examens officiels (BEPC / BAC) & Rapport PDF Inspection (DDESTFP)
+    Route::middleware('permission:dashboard.directeur,pedagogie.gerer')->group(function () use ($throttleExports) {
+        Route::get('examens/statistiques-officielles', [ExamenInspectionController::class, 'statistiquesOfficielles']);
+        Route::get('examens/rapport-inspection/pdf', [ExamenInspectionController::class, 'rapportInspectionPdf'])
+            ->middleware("throttle:{$throttleExports}");
+    });
+
+    // 30. Notifications Web Push (PWA)
+    Route::prefix('push')->group(function () {
+        Route::get('config', [PushSubscriptionController::class, 'config']);
+        Route::post('subscribe', [PushSubscriptionController::class, 'subscribe']);
+        Route::post('unsubscribe', [PushSubscriptionController::class, 'unsubscribe']);
     });
 });

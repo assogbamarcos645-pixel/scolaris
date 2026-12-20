@@ -27,6 +27,15 @@ class FaitEleve extends Model
         'urgent',
     ];
 
+    public const TYPES_SANCTION = [
+        'avertissement',
+        'blame',
+        'convocation_parent',
+        'retenue',
+        'exclusion_temporaire',
+        'conseil_discipline',
+    ];
+
     protected $fillable = [
         'etablissement_id',
         'eleve_id',
@@ -34,9 +43,12 @@ class FaitEleve extends Model
         'date_fait',
         'type',
         'gravite',
+        'type_sanction',
+        'decision_prise',
         'titre',
         'description',
         'visible_parent',
+        'parent_notifie_le',
     ];
 
     protected function casts(): array
@@ -44,6 +56,7 @@ class FaitEleve extends Model
         return [
             'date_fait' => 'date:Y-m-d',
             'visible_parent' => 'boolean',
+            'parent_notifie_le' => 'datetime',
         ];
     }
 

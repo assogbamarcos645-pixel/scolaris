@@ -12,6 +12,7 @@ use App\Models\Eleve;
 use App\Models\Evaluation;
 use App\Models\Note;
 use App\Models\ParentEleve;
+use App\Services\AuditService;
 use App\Services\NoteService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -56,6 +57,25 @@ class NoteController extends Controller
             $validated['notes'],
             $user,
             $validated['motif'] ?? null
+        );
+
+        AuditService::enregistrer(
+            action: 'note.saisie_masse',
+            entiteType: 'note',
+            entiteId: $evaluation->id,
+            resume: sprintf(
+                'Saisie/modification de %d note(s) pour "%s"%s',
+                count($validated['notes']),
+                $evaluation->titre,
+                ! empty($validated['motif']) ? ' — Motif : ' . $validated['motif'] : ''
+            ),
+            details: [
+                'evaluation_id' => $evaluation->id,
+                'nb_notes' => count($validated['notes']),
+                'motif' => $validated['motif'] ?? null,
+            ],
+            user: $user,
+            etablissementId: (int) $evaluation->etablissement_id
         );
 
         $resolved = $notes->map(
