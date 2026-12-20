@@ -15,12 +15,16 @@ use App\Models\AnneeScolaire;
 use App\Models\Classe;
 use App\Models\Enseignant;
 use App\Models\Evaluation;
+use App\Models\Inscription;
 use App\Models\Matiere;
 use App\Models\Periode;
 use App\Models\SessionExamenBlanc;
+use App\Notifications\DevoirSurveilleNotification;
 use App\Services\NoteService;
+use App\Services\NotificationDispatcherService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class EvaluationController extends Controller
 {
@@ -262,12 +266,81 @@ class EvaluationController extends Controller
             'statut' => $statut,
         ]);
 
-        $evaluation->load(['classe', 'matiere', 'periode', 'sessionExamenBlanc', 'enseignant']);
+        $evaluation->load(['classe', 'matiere', 'periode', 'sessionExamenBlanc', 'enseignant', 'etablissement']);
+
+        // Notifier automatiquement les parents lors de la programmation d'un devoir surveillé ou d'une composition
+        if (in_array($type, [TypeEvaluation::DEVOIR, TypeEvaluation::COMPOSITION], true) && $periode) {
+            $this->notifierParentsDevoirSurveille($evaluation, $classe, $matiere, $periode, $anneeCourante);
+        }
 
         return response()->json(
             (new EvaluationResource($evaluation))->resolve($request),
             201
         );
+    }
+
+    /**
+     * Informe les parents de tous les élèves inscrits dans la classe lorsqu'un devoir surveillé
+     * (1er/2e devoir du 1er ou 2e semestre, ou devoirs des 1er/2e/3e trimestres) est programmé.
+     */
+    protected function notifierParentsDevoirSurveille(
+        Evaluation $evaluation,
+        Classe $classe,
+        Matiere $matiere,
+        Periode $periode,
+        AnneeScolaire $anneeCourante
+    ): void {
+        try {
+            $dispatcher = app(NotificationDispatcherService::class);
+
+            $numeroDevoir = Evaluation::withoutGlobalScopes()
+                ->where('classe_id', $classe->id)
+                ->where('matiere_id', $matiere->id)
+                ->where('periode_id', $periode->id)
+                ->where('type', $evaluation->type->value)
+                ->where('id', '<=', $evaluation->id)
+                ->count();
+
+            $inscriptions = Inscription::withoutGlobalScopes()
+                ->where('classe_id', $classe->id)
+                ->where('annee_scolaire_id', $anneeCourante->id)
+                ->where('statut', 'active')
+                ->with(['eleve' => fn ($q) => $q->withoutGlobalScopes()])
+                ->get();
+
+            $dateFormatee = $evaluation->date_evaluation
+                ? \Illuminate\Support\Carbon::parse($evaluation->date_evaluation)->format('d/m/Y')
+                : now()->format('d/m/Y');
+
+            foreach ($inscriptions as $inscription) {
+                if (! $inscription->eleve) {
+                    continue;
+                }
+
+                $notification = new DevoirSurveilleNotification(
+                    evaluation: $evaluation,
+                    eleve: $inscription->eleve,
+                    periodeNom: (string) $periode->libelle,
+                    matiereNom: (string) $matiere->libelle,
+                    classeNom: (string) $classe->libelle,
+                    numeroDevoir: max(1, $numeroDevoir),
+                    dateFormatee: $dateFormatee
+                );
+
+                $dispatcher->notifierParents(
+                    $inscription->eleve,
+                    $notification,
+                    'devoir_surveille',
+                    Evaluation::class,
+                    $evaluation->id
+                );
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Notification parents devoir surveillé échouée', [
+                'evaluation_id' => $evaluation->id,
+                'message' => $e->getMessage(),
+            ]);
+        }
     }
 
     /**
