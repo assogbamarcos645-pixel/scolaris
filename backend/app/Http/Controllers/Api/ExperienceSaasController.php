@@ -26,15 +26,15 @@ class ExperienceSaasController extends Controller
             return response()->json(['eleves' => [], 'parents' => [], 'paiements' => [], 'classes' => []]);
         }
 
-        $like = '%' . $q . '%';
+        $like = '%' . mb_strtolower($q) . '%';
 
         $eleves = DB::table('eleves')
             ->where('etablissement_id', $etabId)
             ->whereNull('deleted_at')
             ->where(function ($sub) use ($like): void {
-                $sub->where('nom', 'like', $like)
-                    ->orWhere('prenoms', 'like', $like)
-                    ->orWhere('matricule', 'like', $like);
+                $sub->whereRaw('LOWER(nom) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(prenoms) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(matricule) LIKE ?', [$like]);
             })
             ->select(['id', 'nom', 'prenoms', 'matricule'])
             ->limit(6)
@@ -44,9 +44,9 @@ class ExperienceSaasController extends Controller
             ->where('etablissement_id', $etabId)
             ->whereNull('deleted_at')
             ->where(function ($sub) use ($like): void {
-                $sub->where('nom', 'like', $like)
-                    ->orWhere('prenoms', 'like', $like)
-                    ->orWhere('telephone', 'like', $like);
+                $sub->whereRaw('LOWER(nom) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(prenoms) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(telephone) LIKE ?', [$like]);
             })
             ->select(['id', 'nom', 'prenoms', 'telephone'])
             ->limit(6)
@@ -57,9 +57,9 @@ class ExperienceSaasController extends Controller
             ->where('p.etablissement_id', $etabId)
             ->whereNull('p.deleted_at')
             ->where(function ($sub) use ($like): void {
-                $sub->where('p.numero_recu', 'like', $like)
-                    ->orWhere('e.nom', 'like', $like)
-                    ->orWhere('e.prenoms', 'like', $like);
+                $sub->whereRaw('LOWER(COALESCE(p.numero_recu, \'\')) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(e.nom) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(e.prenoms) LIKE ?', [$like]);
             })
             ->select(['p.id', 'p.numero_recu', 'p.montant', 'p.date_paiement', 'e.nom as eleve_nom', 'e.prenoms as eleve_prenoms'])
             ->orderByDesc('p.id')
@@ -69,7 +69,7 @@ class ExperienceSaasController extends Controller
         $classes = DB::table('classes')
             ->where('etablissement_id', $etabId)
             ->whereNull('deleted_at')
-            ->where('libelle', 'like', $like)
+            ->whereRaw('LOWER(libelle) LIKE ?', [$like])
             ->select(['id', 'libelle'])
             ->limit(6)
             ->get();
