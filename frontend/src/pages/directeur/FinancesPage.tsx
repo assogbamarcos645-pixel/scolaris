@@ -8,6 +8,7 @@ import { Modal } from '../../components/ui/Modal';
 import { Badge } from '../../components/ui/Badge';
 import { useToast } from '../../components/ui/Toast';
 import { Table, Column } from '../../components/ui/Table';
+import { PrevisionsTresorerieCard } from '../../components/directeur/PrevisionsTresorerieCard';
 import { formatFCFA, formatDate } from '../../utils/formatters';
 import {
   CreditCard,
@@ -231,6 +232,9 @@ export const FinancesPage: React.FC = () => {
           </div>
         );
       })()}
+
+      {/* Prévisions de trésorerie (30 / 60 / 90 jours) */}
+      <PrevisionsTresorerieCard />
 
       {/* Situation par Classe & Impayés */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

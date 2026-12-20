@@ -8,6 +8,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { useToast } from '../../components/ui/Toast';
+import { OnboardingWizard } from '../../components/directeur/OnboardingWizard';
 import {
   HeroBanner,
   FuturisticKpiTile,
@@ -332,6 +333,9 @@ export const DirecteurDashboardPage: React.FC = () => {
           </div>
         }
       />
+
+      {/* Assistant d'onboarding pas à pas (configuration initiale) */}
+      <OnboardingWizard />
 
       {/* Cockpit Opérationnel : À traiter aujourd'hui */}
       <PriorityActionBar items={priorityItems} />

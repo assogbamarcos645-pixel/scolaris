@@ -30,8 +30,10 @@ use App\Http\Controllers\Api\EtablissementNotificationController;
 use App\Http\Controllers\Api\EvaluationController;
 use App\Http\Controllers\Api\ExamenBlancResultatController;
 use App\Http\Controllers\Api\ExamenInspectionController;
+use App\Http\Controllers\Api\ExperienceSaasController;
 use App\Http\Controllers\Api\FaitEleveController;
 use App\Http\Controllers\Api\FinanceController;
+use App\Http\Controllers\Api\FinancesAvanceesController;
 use App\Http\Controllers\Api\FraisController;
 use App\Http\Controllers\Api\InscriptionController;
 use App\Http\Controllers\Api\MatiereController;
@@ -46,6 +48,7 @@ use App\Http\Controllers\Api\ParentController;
 use App\Http\Controllers\Api\PersonnelController;
 use App\Http\Controllers\Api\PreInscriptionController;
 use App\Http\Controllers\Api\PushSubscriptionController;
+use App\Http\Controllers\Api\QcmController;
 use App\Http\Controllers\Api\ReferentielBeninController;
 use App\Http\Controllers\Api\RelanceController;
 use App\Http\Controllers\Api\RemiseController;
@@ -55,20 +58,24 @@ use App\Http\Controllers\Api\SanteController;
 use App\Http\Controllers\Api\ScolaBotController;
 use App\Http\Controllers\Api\ServicesAnnexesController;
 use App\Http\Controllers\Api\SessionExamenBlancController;
+use App\Http\Controllers\Api\SuiviPedagogiqueController;
 use App\Http\Controllers\Api\TwoFactorController;
 use App\Http\Controllers\Api\VerificationController;
+use App\Http\Controllers\Api\VieTerrainController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', fn () => response()->json(['status' => 'ok']));
 Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:10,1');
 Route::get('/auth/config', [AuthController::class, 'config']);
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+Route::post('/auth/demo', [ExperienceSaasController::class, 'demoLogin'])->middleware('throttle:15,1');
 Route::post('/2fa/verify', [TwoFactorController::class, 'verify'])->middleware('throttle:5,1');
 $throttleVerification = app()->environment('testing') ? '30,1' : env('THROTTLE_VERIFICATION', '120,1');
 $throttleExports = app()->environment('testing') ? '120,1' : env('THROTTLE_EXPORTS', '20,1');
 Route::get('/verification/{token}', [VerificationController::class, 'verifier'])->middleware("throttle:{$throttleVerification}");
 Route::post('/webhooks/mobile-money', [MobileMoneyController::class, 'webhook'])->middleware('throttle:120,1');
 Route::get('/public/etablissements/{code}', [PreInscriptionController::class, 'infoEtablissement'])->middleware('throttle:60,1');
+Route::get('/public/etablissements/{code}/vitrine', [ExperienceSaasController::class, 'vitrinePublique'])->middleware('throttle:60,1');
 Route::post('/public/pre-inscriptions/{code}', [PreInscriptionController::class, 'soumettre'])->middleware('throttle:15,1');
 
 Route::middleware('auth:sanctum')->group(function () use ($throttleExports) {
@@ -485,5 +492,49 @@ Route::middleware('auth:sanctum')->group(function () use ($throttleExports) {
         Route::put('admin/etablissements/{etablissement}/abonnement', [AbonnementSaasController::class, 'updatePlan']);
         Route::post('admin/abonnements/{abonnementId}/factures', [AbonnementSaasController::class, 'creerFacture']);
         Route::post('admin/factures-saas/{factureId}/marquer-payee', [AbonnementSaasController::class, 'marquerFacturePayee']);
+    });
+
+    // 36. Lot A : Pédagogie avancée (Décrochage, Progression, Orientation, Livret PDF, QCM en ligne)
+    Route::middleware('permission:dashboard.directeur,pedagogie.gerer')->group(function () {
+        Route::get('pedagogie/alertes-decrochage', [SuiviPedagogiqueController::class, 'alertesDecrochage']);
+    });
+    Route::get('eleves/{eleve}/progression', [SuiviPedagogiqueController::class, 'progressionEleve']);
+    Route::get('eleves/{eleve}/orientation', [SuiviPedagogiqueController::class, 'orientationEleve']);
+    Route::get('eleves/{eleve}/livret-scolaire/pdf', [SuiviPedagogiqueController::class, 'livretScolairePdf'])
+        ->middleware("throttle:{$throttleExports}");
+
+    Route::get('qcms', [QcmController::class, 'index']);
+    Route::get('qcms/{id}', [QcmController::class, 'show']);
+    Route::post('qcms/{id}/soumettre', [QcmController::class, 'soumettre']);
+    Route::middleware('permission:notes.saisir,pedagogie.gerer')->group(function () {
+        Route::post('qcms', [QcmController::class, 'store']);
+        Route::post('qcms/{id}/importer-notes', [QcmController::class, 'importerDansNotes']);
+    });
+
+    // 37. Lot B : Vie de l'établissement (QR Code, Calendrier, RDV, Sorties, Inventaire matériel)
+    Route::get('calendrier', [VieTerrainController::class, 'calendrierIndex']);
+    Route::get('rendez-vous', [VieTerrainController::class, 'rendezVousIndex']);
+    Route::post('rendez-vous', [VieTerrainController::class, 'rendezVousStore']);
+    Route::patch('rendez-vous/{id}/statut', [VieTerrainController::class, 'rendezVousStatut']);
+
+    Route::middleware('permission:vie_scolaire.gerer,discipline.gerer,pedagogie.gerer,eleves.gerer')->group(function () {
+        Route::post('pointage/qr', [VieTerrainController::class, 'scannerQr']);
+        Route::get('pointage/journal', [VieTerrainController::class, 'journalPointage']);
+        Route::post('calendrier', [VieTerrainController::class, 'calendrierStore']);
+        Route::get('autorisations-sortie', [VieTerrainController::class, 'sortiesIndex']);
+        Route::post('autorisations-sortie', [VieTerrainController::class, 'sortiesStore']);
+        Route::get('materiels', [VieTerrainController::class, 'materielsIndex']);
+        Route::post('materiels', [VieTerrainController::class, 'materielsStore']);
+    });
+
+    // 38. Lot C : Finances avancées (Prévisions de trésorerie)
+    Route::middleware('permission:finances.gerer,dashboard.directeur')->group(function () {
+        Route::get('finances/previsions-tresorerie', [FinancesAvanceesController::class, 'previsionsTresorerie']);
+    });
+
+    // 39. Lot D : Recherche globale Ctrl+K & Onboarding guidé
+    Route::middleware('permission:eleves.gerer,dashboard.directeur,finances.gerer,pedagogie.gerer')->group(function () {
+        Route::get('recherche-globale', [ExperienceSaasController::class, 'rechercheGlobale']);
+        Route::get('onboarding/statut', [ExperienceSaasController::class, 'onboardingStatut']);
     });
 });

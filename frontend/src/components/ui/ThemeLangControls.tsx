@@ -8,6 +8,7 @@ const LANGS: Array<{ id: LangMode; label: string; title: string }> = [
   { id: 'fr', label: 'FR', title: 'Français' },
   { id: 'en', label: 'EN', title: 'English' },
   { id: 'fon', label: 'FON', title: 'Fongbé' },
+  { id: 'yo', label: 'YO', title: 'Yorùbá' },
 ];
 
 export const ThemeLangControls: React.FC = () => {

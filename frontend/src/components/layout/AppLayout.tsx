@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 import { ScolaBotDrawer } from '../scolabot/ScolaBotDrawer';
 import { cn } from '../../utils/cn';
+import { api } from '../../lib/api';
 
 interface MenuItem {
   label: string;
@@ -50,6 +51,27 @@ export const AppLayout: React.FC = () => {
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [commandOpen, setCommandOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState('');
+  const [globalResults, setGlobalResults] = useState<{
+    eleves: any[];
+    parents: any[];
+    paiements: any[];
+    classes: any[];
+  } | null>(null);
+
+  useEffect(() => {
+    const q = commandQuery.trim();
+    if (!commandOpen || q.length < 2 || !user || !ROLES_ENCADREMENT.includes(user.role)) {
+      setGlobalResults(null);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      api
+        .get('/recherche-globale', { params: { q } })
+        .then((res) => setGlobalResults(res.data))
+        .catch(() => setGlobalResults(null));
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [commandQuery, commandOpen, user]);
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
@@ -112,10 +134,13 @@ export const AppLayout: React.FC = () => {
       if (hasPermission('pedagogie.gerer')) {
         items.push({ label: 'Bulletins', path: '/directeur/bulletins', icon: <FileText className="w-4 h-4" />, keywords: 'notes moyennes pdf' });
         items.push({ label: 'Conseil de Classe', path: '/directeur/conseil-classe', icon: <Award className="w-4 h-4" />, keywords: 'deliberations mentions felicitations' });
+        items.push({ label: 'Suivi, Décrochage & Orientation', path: '/directeur/suivi-pedagogique', icon: <GraduationCap className="w-4 h-4" />, keywords: 'decrochage progression orientation livret transfert' });
+        items.push({ label: 'QCM en ligne', path: '/directeur/qcm', icon: <ClipboardList className="w-4 h-4" />, keywords: 'quiz devoirs auto correction' });
         items.push({ label: 'Examens & Inspection', path: '/directeur/examens', icon: <GraduationCap className="w-4 h-4" />, keywords: 'bepc bac stats rapport ddestfp' });
       }
       if (hasPermission('vie_scolaire.gerer', 'discipline.gerer')) {
         items.push({ label: 'Vie scolaire & Discipline', path: '/directeur/assiduite', icon: <CalendarCheck className="w-4 h-4" />, keywords: 'absences retards faits sanctions' });
+        items.push({ label: 'QR Code, Agenda, RDV & Matériel', path: '/directeur/vie-terrain', icon: <Calendar className="w-4 h-4" />, keywords: 'pointage qr calendrier rendez-vous sorties inventaire' });
       }
       if (hasPermission('eleves.gerer', 'vie_scolaire.gerer', 'discipline.gerer')) {
         items.push({ label: 'Santé & Infirmerie', path: '/directeur/sante', icon: <HeartPulse className="w-4 h-4" />, keywords: 'dossier medical allergies groupe sanguin' });
@@ -156,6 +181,8 @@ export const AppLayout: React.FC = () => {
         { label: 'Saisie des Notes', path: '/enseignant/notes', icon: <GraduationCap className="w-4 h-4" />, keywords: 'grille moyenne' },
         { label: 'Appel de Classe', path: '/enseignant/appel', icon: <CalendarCheck className="w-4 h-4" />, keywords: 'absences retards' },
         { label: 'Examens Blancs', path: '/enseignant/examens-blancs', icon: <FileText className="w-4 h-4" />, keywords: 'bepc bac' },
+        { label: 'QCM en ligne', path: '/enseignant/qcm', icon: <ClipboardList className="w-4 h-4" />, keywords: 'quiz devoirs' },
+        { label: 'Calendrier & RDV', path: '/enseignant/calendrier', icon: <Calendar className="w-4 h-4" />, keywords: 'agenda rendez-vous' },
         { label: 'Circulaires & Messagerie', path: '/enseignant/circulaires', icon: <Megaphone className="w-4 h-4" />, keywords: 'annonces direction messages' },
       ];
     }
@@ -169,6 +196,7 @@ export const AppLayout: React.FC = () => {
         { label: 'Absences & Retards', path: '/parent/assiduite', icon: <CalendarCheck className="w-4 h-4" />, keywords: 'assiduite' },
         { label: 'Finances & Frais', path: '/parent/finances', icon: <CreditCard className="w-4 h-4" />, keywords: 'scolarite fcfa recus' },
         { label: 'Notifications', path: '/parent/notifications', icon: <Bell className="w-4 h-4" />, keywords: 'alertes messages' },
+        { label: 'Calendrier & RDV', path: '/parent/calendrier', icon: <Calendar className="w-4 h-4" />, keywords: 'agenda rendez-vous' },
         { label: 'Circulaires & Messagerie', path: '/parent/circulaires', icon: <Megaphone className="w-4 h-4" />, keywords: 'annonces ecole messages' },
       ];
     }
@@ -180,6 +208,7 @@ export const AppLayout: React.FC = () => {
         { label: 'Mes Notes', path: '/eleve/notes', icon: <GraduationCap className="w-4 h-4" />, keywords: 'devoirs interrogations' },
         { label: 'Mes Bulletins', path: '/eleve/bulletins', icon: <FileText className="w-4 h-4" />, keywords: 'moyenne pdf rang' },
         { label: 'Emploi du temps & Devoirs', path: '/eleve/emploi-du-temps', icon: <Calendar className="w-4 h-4" />, keywords: 'cours planning cahier texte' },
+        { label: 'QCM en ligne', path: '/eleve/qcm', icon: <ClipboardList className="w-4 h-4" />, keywords: 'quiz devoirs' },
         { label: 'Mes Absences', path: '/eleve/assiduite', icon: <CalendarCheck className="w-4 h-4" />, keywords: 'retards assiduite' },
         { label: 'Mon Profil', path: '/eleve/profil', icon: <UserIcon className="w-4 h-4" />, keywords: 'matricule classe' },
         { label: 'Circulaires', path: '/eleve/circulaires', icon: <Megaphone className="w-4 h-4" />, keywords: 'annonces ecole' },
@@ -479,7 +508,47 @@ export const AppLayout: React.FC = () => {
                 Échap
               </button>
             </div>
-            <div className="max-h-72 overflow-y-auto p-2 space-y-1">
+            <div className="max-h-80 overflow-y-auto p-2 space-y-1">
+              {globalResults && (globalResults.eleves.length > 0 || globalResults.parents.length > 0 || globalResults.paiements.length > 0) && (
+                <div className="pb-2 mb-2 border-b border-[#ece3dd] dark:border-[#252d5c] space-y-1">
+                  <p className="px-3 pt-1 text-[10px] font-bold uppercase tracking-wider text-[#848aa3]">
+                    Résultats base de données
+                  </p>
+                  {globalResults.eleves.map((el) => (
+                    <button
+                      key={`el-${el.id}`}
+                      type="button"
+                      onClick={() => { navigate('/directeur/eleves'); setCommandOpen(false); }}
+                      className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-left text-xs hover:bg-[#eef2ff] dark:hover:bg-[#1a2147]"
+                    >
+                      <span className="font-semibold text-[#181b2e] dark:text-white">Élève : {el.prenoms} {el.nom}</span>
+                      <span className="text-[10px] text-[#848aa3]">{el.matricule}</span>
+                    </button>
+                  ))}
+                  {globalResults.parents.map((pa) => (
+                    <button
+                      key={`pa-${pa.id}`}
+                      type="button"
+                      onClick={() => { navigate('/directeur/eleves'); setCommandOpen(false); }}
+                      className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-left text-xs hover:bg-[#eef2ff] dark:hover:bg-[#1a2147]"
+                    >
+                      <span className="font-semibold text-[#181b2e] dark:text-white">Parent : {pa.prenoms} {pa.nom}</span>
+                      <span className="text-[10px] text-[#848aa3]">{pa.telephone}</span>
+                    </button>
+                  ))}
+                  {globalResults.paiements.map((pm) => (
+                    <button
+                      key={`pm-${pm.id}`}
+                      type="button"
+                      onClick={() => { navigate('/directeur/finances'); setCommandOpen(false); }}
+                      className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-left text-xs hover:bg-[#eef2ff] dark:hover:bg-[#1a2147]"
+                    >
+                      <span className="font-semibold text-[#181b2e] dark:text-white">Reçu {pm.numero_recu || `#${pm.id}`} — {pm.eleve_prenoms} {pm.eleve_nom}</span>
+                      <span className="text-[10px] font-bold text-[#2329A8] dark:text-[#8aa4ff]">{Number(pm.montant).toLocaleString('fr-FR')} FCFA</span>
+                    </button>
+                  ))}
+                </div>
+              )}
               {filteredCommands.length === 0 ? (
                 <p className="text-xs text-center text-[#5a607a] dark:text-[#9aa3c7] py-6">
                   Aucun module correspondant.

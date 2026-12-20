@@ -8,8 +8,42 @@ import {
   translateWithFonRules,
 } from '../i18n/dictionaries';
 
-export type LangMode = 'fr' | 'en' | 'fon';
-export type ResolvedLang = 'fr' | 'en' | 'fon';
+export type LangMode = 'fr' | 'en' | 'fon' | 'yo';
+export type ResolvedLang = 'fr' | 'en' | 'fon' | 'yo';
+
+const DICT_FR_YO: Record<string, string> = {
+  'Accueil': 'Ilé',
+  'Fonctionnalités': 'Àwọn ẹ̀yà ara',
+  'Tarifs': 'Àwọn iye owó',
+  'À propos': 'Nípa wa',
+  'Contact': 'Kàn sí wa',
+  'Se connecter': 'Wọlé',
+  'Connexion': 'Ìwọlé',
+  'Déconnexion': 'Jáde',
+  'Tableau de bord': 'Pátákó àkóso',
+  'Vue d\'ensemble': 'Àkópọ̀',
+  'Élèves': 'Àwọn akẹ́kọ̀ọ́',
+  'Parents': 'Àwọn òbí',
+  'Enseignants': 'Àwọn olùkọ́',
+  'Classes': 'Àwọn kíláàsì',
+  'Notes': 'Àwọn àmì',
+  'Bulletins': 'Ìwé ìròyìn àbájáde',
+  'Emploi du temps': 'Àtòjọ àkókò ẹ̀kọ́',
+  'Absences': 'Àìsí ní ilé-ìwé',
+  'Absences & Retards': 'Àìsí àti ìpẹ́',
+  'Finances & Frais': 'Ìṣúná àti owó ilé-ìwé',
+  'Paiements': 'Ìsanwó',
+  'Notifications': 'Àwọn ìfitónilétí',
+  'Circulaires & Messagerie': 'Ìkéde àti ìfọ̀rọ̀wánilẹ́nuwò',
+  'Enregistrer': 'Fipamọ́',
+  'Annuler': 'Fagilé',
+  'Supprimer': 'Parẹ́',
+  'Télécharger': 'Gba sílẹ̀',
+  'Bonjour': 'Ẹ káàárọ̀ / Ẹ kú ìrọ̀lẹ́',
+};
+const DICT_FR_YO_LOWER: Record<string, string> = Object.fromEntries(
+  Object.entries(DICT_FR_YO).map(([k, v]) => [k.toLowerCase(), v])
+);
 
 interface LanguageContextValue {
   mode: LangMode;
@@ -171,6 +205,12 @@ const translateImmediate = (raw: string, lang: ResolvedLang, node?: Node): strin
     return ruled !== key ? replacePreservingEdges(raw, ruled) : raw;
   }
 
+  if (lang === 'yo') {
+    const exactYo = DICT_FR_YO[key] ?? DICT_FR_YO_LOWER[key.toLowerCase()];
+    if (exactYo) return replacePreservingEdges(raw, exactYo);
+    return raw;
+  }
+
   // Mode EN : 1) dictionnaire exact normalisé (insensible à la casse), 2) cache local, 3) file MyMemory CORS-safe
   const exactEn = DICT_FR_EN[key] ?? DICT_FR_EN_LOWER[key.toLowerCase()];
   if (exactEn) return replacePreservingEdges(raw, exactEn);
@@ -244,7 +284,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [mode, setModeState] = useState<LangMode>(() => {
     if (typeof window === 'undefined') return 'fr';
     const saved = window.localStorage.getItem(STORAGE_KEY);
-    if (saved === 'fr' || saved === 'en' || saved === 'fon') return saved;
+    if (saved === 'fr' || saved === 'en' || saved === 'fon' || saved === 'yo') return saved;
     return detectBrowserLang();
   });
 

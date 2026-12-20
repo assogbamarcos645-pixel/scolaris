@@ -15,7 +15,7 @@ class BackupEtablissementsCommand extends Command
 
     public function handle(): int
     {
-        $etabs = DB::table('etablissements')->where('est_actif', true)->pluck('id');
+        $etabs = DB::table('etablissements')->where('actif', true)->pluck('id');
         $count = 0;
 
         foreach ($etabs as $etabId) {
