@@ -5,6 +5,7 @@ $defaultOrigins = [
     'http://localhost:3000',
     'http://127.0.0.1:5173',
     'https://scolaris-benin.vercel.app',
+    'https://scolaris.vercel.app',
     'https://frontend-theta-beryl-a19s09spwr.vercel.app',
 ];
 

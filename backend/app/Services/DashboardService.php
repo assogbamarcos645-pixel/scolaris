@@ -575,15 +575,16 @@ class DashboardService
                 ->whereNull('deleted_at')
                 ->get(['id', 'niveau_id', 'montant']);
 
-            // 3) Remises actives par élève (1 seule requête)
+            // 3) Remises actives par élève (1 seule requête agrégée)
             $remisesParEleve = ! empty($allEleveIds)
                 ? DB::table('remises')
                     ->where('etablissement_id', $etablissementId)
                     ->where('annee_scolaire_id', $annee->id)
                     ->whereIn('eleve_id', $allEleveIds)
                     ->whereNull('deleted_at')
-                    ->get(['eleve_id', 'type', 'valeur'])
+                    ->select('eleve_id', DB::raw('SUM(montant) as total_remise'))
                     ->groupBy('eleve_id')
+                    ->pluck('total_remise', 'eleve_id')
                 : collect();
 
             // 4) Paiements validés par élève (1 seule requête)
@@ -623,14 +624,7 @@ class DashboardService
 
                 foreach ($inscrClasse as $inscr) {
                     $eid = (int) $inscr->eleve_id;
-                    $remiseMontant = 0.0;
-                    foreach ($remisesParEleve->get($eid, collect()) as $rem) {
-                        if ($rem->type === 'pourcentage') {
-                            $remiseMontant += $brutParEleve * ((float) $rem->valeur / 100.0);
-                        } else {
-                            $remiseMontant += (float) $rem->valeur;
-                        }
-                    }
+                    $remiseMontant = (float) ($remisesParEleve[$eid] ?? 0);
                     $netEleve = (int) round(max(0.0, $brutParEleve - $remiseMontant));
                     $payeEleve = (int) round((float) ($paiementsParEleve[$eid] ?? 0));
                     $soldeEleve = max(0, $netEleve - $payeEleve);
