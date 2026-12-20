@@ -116,6 +116,9 @@ class EmploiDuTempsController extends Controller
             'heure_debut' => ['required', 'regex:/^\d{2}:\d{2}$/'],
             'heure_fin' => ['required', 'regex:/^\d{2}:\d{2}$/', 'after:heure_debut'],
             'salle' => ['nullable', 'string', 'max:60'],
+            'type_seance' => ['sometimes', 'in:regulier,rattrapage,occasionnel'],
+            'date_specifique' => ['nullable', 'date', 'required_if:type_seance,rattrapage', 'required_if:type_seance,occasionnel'],
+            'motif' => ['nullable', 'string', 'max:200'],
         ]);
 
         $classe = Classe::withoutGlobalScopes()->findOrFail($validated['classe_id']);
@@ -123,6 +126,21 @@ class EmploiDuTempsController extends Controller
 
         if (! $user->hasRole(Role::ADMIN) && (int) $user->etablissement_id !== $etabId) {
             return response()->json(['message' => 'Accès refusé pour cette classe.'], 403);
+        }
+
+        $typeSeance = $validated['type_seance'] ?? CreneauEmploiDuTemps::TYPE_REGULIER;
+        $dateSpecifique = $typeSeance === CreneauEmploiDuTemps::TYPE_REGULIER
+            ? null
+            : ($validated['date_specifique'] ?? null);
+
+        // Règle métier : une fois l'emploi du temps officiel verrouillé, seuls les rattrapages ou séances occasionnelles sont autorisés
+        if ($classe->edt_verrouille && $typeSeance === CreneauEmploiDuTemps::TYPE_REGULIER) {
+            return response()->json([
+                'message' => 'L\'emploi du temps officiel de cette classe est verrouillé pour l\'année scolaire. Seuls les cours de rattrapage ou séances occasionnelles peuvent être ajoutés.',
+                'errors' => [
+                    'type_seance' => ['Emploi du temps verrouillé : choisissez Rattrapage ou Séance occasionnelle.'],
+                ],
+            ], 422);
         }
 
         $conflit = $this->detecterConflit(
@@ -133,7 +151,9 @@ class EmploiDuTempsController extends Controller
             (int) $validated['jour_semaine'],
             $validated['heure_debut'],
             $validated['heure_fin'],
-            $validated['salle'] ?? null
+            $validated['salle'] ?? null,
+            null,
+            $dateSpecifique
         );
 
         if ($conflit) {
@@ -153,6 +173,9 @@ class EmploiDuTempsController extends Controller
             'heure_debut' => $validated['heure_debut'],
             'heure_fin' => $validated['heure_fin'],
             'salle' => isset($validated['salle']) ? trim($validated['salle']) : null,
+            'type_seance' => $typeSeance,
+            'date_specifique' => $dateSpecifique,
+            'motif' => isset($validated['motif']) ? trim($validated['motif']) : null,
         ]);
 
         $creneau->load([
@@ -161,10 +184,72 @@ class EmploiDuTempsController extends Controller
             'enseignant' => fn ($q) => $q->withoutGlobalScopes(),
         ]);
 
+        $labelType = match ($typeSeance) {
+            CreneauEmploiDuTemps::TYPE_RATTRAPAGE => 'Cours de rattrapage ajouté à l\'emploi du temps.',
+            CreneauEmploiDuTemps::TYPE_OCCASIONNEL => 'Séance occasionnelle ajoutée à l\'emploi du temps.',
+            default => 'Créneau ajouté à l\'emploi du temps.',
+        };
+
         return response()->json([
-            'message' => 'Créneau ajouté à l\'emploi du temps.',
+            'message' => $labelType,
             'data' => $this->formaterCreneau($creneau),
         ], 201);
+    }
+
+    /**
+     * POST /api/emploi-du-temps/verrouiller
+     * Valide et verrouille définitivement l'emploi du temps de base d'une classe pour l'année scolaire.
+     */
+    public function verrouiller(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'classe_id' => ['required', 'integer', 'exists:classes,id'],
+        ]);
+
+        $user = $request->user();
+        $classe = Classe::withoutGlobalScopes()->findOrFail($validated['classe_id']);
+        $etabId = (int) $classe->etablissement_id;
+
+        if (! $user->hasRole(Role::ADMIN) && (int) $user->etablissement_id !== $etabId) {
+            return response()->json(['message' => 'Accès refusé pour cette classe.'], 403);
+        }
+
+        if ($classe->edt_verrouille) {
+            return response()->json([
+                'message' => "L'emploi du temps de {$classe->libelle} est déjà verrouillé.",
+                'data' => [
+                    'classe_id' => $classe->id,
+                    'edt_verrouille' => true,
+                    'edt_verrouille_le' => $classe->edt_verrouille_le?->toIso8601String(),
+                ],
+            ]);
+        }
+
+        $nbCreneaux = CreneauEmploiDuTemps::withoutGlobalScopes()
+            ->where('classe_id', $classe->id)
+            ->where('annee_scolaire_id', $classe->annee_scolaire_id)
+            ->whereNull('deleted_at')
+            ->count();
+
+        if ($nbCreneaux === 0) {
+            return response()->json([
+                'message' => 'Ajoutez au moins un créneau avant de verrouiller l\'emploi du temps officiel.',
+            ], 422);
+        }
+
+        $classe->update([
+            'edt_verrouille' => true,
+            'edt_verrouille_le' => now(),
+        ]);
+
+        return response()->json([
+            'message' => "Emploi du temps de {$classe->libelle} validé et verrouillé pour l'année scolaire. Seuls les cours de rattrapage et séances occasionnelles pourront désormais être ajoutés.",
+            'data' => [
+                'classe_id' => $classe->id,
+                'edt_verrouille' => true,
+                'edt_verrouille_le' => $classe->edt_verrouille_le?->toIso8601String(),
+            ],
+        ]);
     }
 
     /**
@@ -175,6 +260,15 @@ class EmploiDuTempsController extends Controller
         $user = $request->user();
         if (! $user->hasRole(Role::ADMIN) && (int) $user->etablissement_id !== (int) $creneau->etablissement_id) {
             return response()->json(['message' => 'Créneau introuvable.'], 404);
+        }
+
+        $classe = Classe::withoutGlobalScopes()->find($creneau->classe_id);
+        $typeSeance = $creneau->type_seance ?: CreneauEmploiDuTemps::TYPE_REGULIER;
+
+        if ($classe?->edt_verrouille && $typeSeance === CreneauEmploiDuTemps::TYPE_REGULIER) {
+            return response()->json([
+                'message' => 'Impossible de supprimer un cours régulier : l\'emploi du temps officiel de cette classe est verrouillé pour l\'année scolaire.',
+            ], 422);
         }
 
         $creneau->delete();
@@ -199,6 +293,12 @@ class EmploiDuTempsController extends Controller
 
         if (! $user->hasRole(Role::ADMIN) && (int) $user->etablissement_id !== $etabId) {
             return response()->json(['message' => 'Accès refusé pour cette classe.'], 403);
+        }
+
+        if ($classe->edt_verrouille) {
+            return response()->json([
+                'message' => 'L\'emploi du temps officiel de cette classe est déjà verrouillé pour l\'année scolaire et ne peut plus être régénéré.',
+            ], 422);
         }
 
         if ($request->boolean('reinitialiser')) {
@@ -276,7 +376,8 @@ class EmploiDuTempsController extends Controller
         string $debut,
         string $fin,
         ?string $salle,
-        ?int $ignoreId = null
+        ?int $ignoreId = null,
+        ?string $dateSpecifique = null
     ): ?string {
         $base = CreneauEmploiDuTemps::withoutGlobalScopes()
             ->where('etablissement_id', $etabId)
@@ -285,7 +386,15 @@ class EmploiDuTempsController extends Controller
             ->whereNull('deleted_at')
             ->where('heure_debut', '<', $fin)
             ->where('heure_fin', '>', $debut)
-            ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId));
+            ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
+            ->when($dateSpecifique !== null, function ($q) use ($dateSpecifique): void {
+                // Une séance ponctuelle entre en conflit avec les cours réguliers OU une autre séance ponctuelle à la même date
+                $q->where(function ($sub) use ($dateSpecifique): void {
+                    $sub->where('type_seance', CreneauEmploiDuTemps::TYPE_REGULIER)
+                        ->orWhereNull('type_seance')
+                        ->orWhereDate('date_specifique', $dateSpecifique);
+                });
+            });
 
         if ((clone $base)->where('classe_id', $classeId)->exists()) {
             return 'Conflit d\'horaire : cette classe a déjà un cours programmé sur ce créneau.';
@@ -320,6 +429,10 @@ class EmploiDuTempsController extends Controller
             'heure_debut' => $c->heure_debut,
             'heure_fin' => $c->heure_fin,
             'salle' => $c->salle,
+            'type_seance' => $c->type_seance ?: CreneauEmploiDuTemps::TYPE_REGULIER,
+            'date_specifique' => $c->date_specifique?->format('Y-m-d'),
+            'motif' => $c->motif,
+            'classe_edt_verrouille' => (bool) ($c->classe?->edt_verrouille ?? false),
         ];
     }
 }

@@ -348,6 +348,7 @@ Route::middleware('auth:sanctum')->group(function () use ($throttleExports) {
     Route::middleware('permission:classes.gerer,pedagogie.gerer')->group(function () {
         Route::post('emploi-du-temps', [\App\Http\Controllers\Api\EmploiDuTempsController::class, 'store']);
         Route::post('emploi-du-temps/generer-auto', [\App\Http\Controllers\Api\EmploiDuTempsController::class, 'genererAuto']);
+        Route::post('emploi-du-temps/verrouiller', [\App\Http\Controllers\Api\EmploiDuTempsController::class, 'verrouiller']);
         Route::delete('emploi-du-temps/{creneau}', [\App\Http\Controllers\Api\EmploiDuTempsController::class, 'destroy']);
         Route::post('niveaux/initialiser-primaire', [CirculaireController::class, 'initialiserPrimaire']);
     });

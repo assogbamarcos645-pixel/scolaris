@@ -1,5 +1,7 @@
 import { api } from '../lib/api';
 
+export type TypeSeanceEdt = 'regulier' | 'rattrapage' | 'occasionnel';
+
 export interface CreneauEdt {
   id: number;
   classe_id: number;
@@ -13,6 +15,10 @@ export interface CreneauEdt {
   heure_debut: string;
   heure_fin: string;
   salle: string | null;
+  type_seance?: TypeSeanceEdt;
+  date_specifique?: string | null;
+  motif?: string | null;
+  classe_edt_verrouille?: boolean;
 }
 
 export interface CahierTexteEntry {
@@ -45,8 +51,16 @@ export const viePedagogiqueService = {
     heure_debut: string;
     heure_fin: string;
     salle?: string;
+    type_seance?: TypeSeanceEdt;
+    date_specifique?: string;
+    motif?: string;
   }) => {
     const res = await api.post('/emploi-du-temps', payload);
+    return res.data;
+  },
+
+  verrouillerEmploiDuTemps: async (classeId: number) => {
+    const res = await api.post('/emploi-du-temps/verrouiller', { classe_id: classeId });
     return res.data;
   },
 

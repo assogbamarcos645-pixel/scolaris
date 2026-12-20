@@ -30,6 +30,8 @@ class Classe extends Model
         'effectif_max',
         'professeur_principal_id',
         'est_classe_examen',
+        'edt_verrouille',
+        'edt_verrouille_le',
     ];
 
     /**
@@ -42,6 +44,8 @@ class Classe extends Model
         return [
             'effectif_max' => 'integer',
             'est_classe_examen' => 'boolean',
+            'edt_verrouille' => 'boolean',
+            'edt_verrouille_le' => 'datetime',
         ];
     }
 

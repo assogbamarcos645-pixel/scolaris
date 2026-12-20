@@ -123,34 +123,59 @@ export const EmploiDuTempsApercuWidget: React.FC<EmploiDuTempsApercuWidgetProps>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-          {creneauxDuJour.map((c) => (
-            <div
-              key={c.id}
-              className="rounded-xl border border-[#e6eaf4] dark:border-[#252d5c] bg-[#f8faff] dark:bg-[#13193b] p-3.5 space-y-2"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#FF6624] tabular-nums">
-                  <Clock className="w-3.5 h-3.5" />
-                  {c.heure_debut} – {c.heure_fin}
-                </span>
-                {c.salle && (
-                  <Badge variant="neutral" className="text-[10px]">
-                    <MapPin className="w-3 h-3 mr-0.5 inline" />
-                    {c.salle}
-                  </Badge>
+          {creneauxDuJour.map((c) => {
+            const isSpecial = c.type_seance && c.type_seance !== 'regulier';
+            return (
+              <div
+                key={c.id}
+                className={cn(
+                  'rounded-xl border p-3.5 space-y-2',
+                  isSpecial
+                    ? 'border-[#FF6624]/45 bg-[#fff7f3] dark:bg-[#2a1a16] dark:border-[#FF6624]/50'
+                    : 'border-[#e6eaf4] dark:border-[#252d5c] bg-[#f8faff] dark:bg-[#13193b]'
+                )}
+              >
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#FF6624] tabular-nums">
+                    <Clock className="w-3.5 h-3.5" />
+                    {c.heure_debut} – {c.heure_fin}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    {c.type_seance === 'rattrapage' && (
+                      <Badge variant="warning" className="text-[10px]">
+                        Rattrapage{c.date_specifique ? ` · ${c.date_specifique.split('-').reverse().slice(0, 2).join('/')}` : ''}
+                      </Badge>
+                    )}
+                    {c.type_seance === 'occasionnel' && (
+                      <Badge variant="info" className="text-[10px]">
+                        Occasionnel{c.date_specifique ? ` · ${c.date_specifique.split('-').reverse().slice(0, 2).join('/')}` : ''}
+                      </Badge>
+                    )}
+                    {c.salle && (
+                      <Badge variant="neutral" className="text-[10px]">
+                        <MapPin className="w-3 h-3 mr-0.5 inline" />
+                        {c.salle}
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+                <p className="font-display text-sm font-bold text-[#181b2e] dark:text-white">
+                  {c.matiere_libelle}
+                </p>
+                {c.motif && (
+                  <p className="text-[11px] text-[#9c4213] dark:text-[#fdba74] leading-snug">
+                    {c.motif}
+                  </p>
+                )}
+                {c.enseignant_nom && (
+                  <p className="inline-flex items-center gap-1.5 text-[11.5px] text-[#5a607a] dark:text-[#b4bddf]">
+                    <User className="w-3 h-3" />
+                    <span>{c.enseignant_nom}</span>
+                  </p>
                 )}
               </div>
-              <p className="font-display text-sm font-bold text-[#181b2e] dark:text-white">
-                {c.matiere_libelle}
-              </p>
-              {c.enseignant_nom && (
-                <p className="inline-flex items-center gap-1.5 text-[11.5px] text-[#5a607a] dark:text-[#b4bddf]">
-                  <User className="w-3 h-3" />
-                  <span>{c.enseignant_nom}</span>
-                </p>
-              )}
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </Card>

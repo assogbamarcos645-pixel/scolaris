@@ -21,7 +21,7 @@ import { Spinner } from '../../components/ui/Spinner';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { useToast } from '../../components/ui/Toast';
 import { formatDate } from '../../utils/formatters';
-import { Calendar, BookOpen, Plus, Trash2, Clock, MapPin, User, Wand2 } from 'lucide-react';
+import { Calendar, BookOpen, Plus, Trash2, Clock, MapPin, User, Wand2, Lock } from 'lucide-react';
 import { api } from '../../lib/api';
 
 const JOURS = [
@@ -63,6 +63,9 @@ export const EmploiDuTempsPage: React.FC = () => {
     heure_debut: '08:00',
     heure_fin: '10:00',
     salle: '',
+    type_seance: 'regulier' as 'regulier' | 'rattrapage' | 'occasionnel',
+    date_specifique: '',
+    motif: '',
   });
 
   // Form cahier de texte
@@ -145,15 +148,59 @@ export const EmploiDuTempsPage: React.FC = () => {
     return map;
   }, [creneaux]);
 
+  const selectedClasseObj = useMemo(
+    () => classesList.find((c: any) => String(c.id) === selectedClasseId) || null,
+    [classesList, selectedClasseId]
+  );
+  const isSelectedClasseVerrouillee = Boolean(selectedClasseObj?.edt_verrouille);
+
+  const formClasseObj = useMemo(
+    () => classesList.find((c: any) => String(c.id) === edtForm.classe_id) || null,
+    [classesList, edtForm.classe_id]
+  );
+  const isFormClasseVerrouillee = Boolean(formClasseObj?.edt_verrouille);
+
+  const handleVerrouillerEdt = async () => {
+    if (!selectedClasseId) return;
+    if (
+      !window.confirm(
+        `Verrouiller définitivement l'emploi du temps officiel de ${selectedClasseObj?.libelle || 'cette classe'} pour l'année scolaire ? Après verrouillage, seuls les cours de rattrapage ou séances occasionnelles pourront être ajoutés.`
+      )
+    ) {
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await viePedagogiqueService.verrouillerEmploiDuTemps(Number(selectedClasseId));
+      success(res?.message || 'Emploi du temps verrouillé pour l\'année scolaire.');
+      queryClient.invalidateQueries({ queryKey: ['edt-classes'] });
+      queryClient.invalidateQueries({ queryKey: ['emploi-du-temps'] });
+    } catch (err: any) {
+      toastError(err?.message || 'Impossible de verrouiller cet emploi du temps.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleSaveCreneau = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!edtForm.classe_id || !edtForm.matiere_id) {
       toastError('Veuillez sélectionner une classe et une matière.');
       return;
     }
+    const effectiveType =
+      isFormClasseVerrouillee && edtForm.type_seance === 'regulier'
+        ? 'rattrapage'
+        : edtForm.type_seance;
+
+    if (effectiveType !== 'regulier' && !edtForm.date_specifique) {
+      toastError('Veuillez préciser la date du cours de rattrapage ou de la séance occasionnelle.');
+      return;
+    }
+
     setSaving(true);
     try {
-      await viePedagogiqueService.createCreneau({
+      const res = await viePedagogiqueService.createCreneau({
         classe_id: Number(edtForm.classe_id),
         matiere_id: Number(edtForm.matiere_id),
         enseignant_id: edtForm.enseignant_id ? Number(edtForm.enseignant_id) : null,
@@ -161,9 +208,13 @@ export const EmploiDuTempsPage: React.FC = () => {
         heure_debut: edtForm.heure_debut,
         heure_fin: edtForm.heure_fin,
         salle: edtForm.salle || undefined,
+        type_seance: effectiveType,
+        date_specifique: effectiveType === 'regulier' ? undefined : edtForm.date_specifique,
+        motif: effectiveType === 'regulier' ? undefined : edtForm.motif.trim() || undefined,
       });
-      success('Créneau ajouté à l\'emploi du temps.');
+      success(res?.message || 'Créneau ajouté à l\'emploi du temps.');
       setIsEdtModalOpen(false);
+      setEdtForm((prev) => ({ ...prev, date_specifique: '', motif: '' }));
       queryClient.invalidateQueries({ queryKey: ['emploi-du-temps'] });
     } catch (err: any) {
       toastError(err?.message || 'Impossible d\'ajouter ce créneau.');
@@ -231,37 +282,61 @@ export const EmploiDuTempsPage: React.FC = () => {
           <>
             {canEditEdt && activeTab === 'edt' && (
               <>
-                {selectedClasseId && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    isLoading={saving}
-                    onClick={async () => {
-                      setSaving(true);
-                      try {
-                        const res = await api.post('/emploi-du-temps/generer-auto', {
-                          classe_id: Number(selectedClasseId),
-                        });
-                        success(res.data?.message || 'Emploi du temps généré automatiquement.');
-                        queryClient.invalidateQueries({ queryKey: ['emploi-du-temps'] });
-                      } catch (err: any) {
-                        toastError(err?.message || 'Génération automatique impossible.');
-                      } finally {
-                        setSaving(false);
-                      }
-                    }}
-                  >
-                    <Wand2 className="w-3.5 h-3.5 text-[#355CF5]" />
-                    Générer automatiquement
-                  </Button>
+                {selectedClasseId && isSelectedClasseVerrouillee && (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/30 text-emerald-100 text-xs font-semibold">
+                    <Lock className="w-3.5 h-3.5" />
+                    EDT annuel verrouillé
+                  </span>
+                )}
+                {selectedClasseId && !isSelectedClasseVerrouillee && (
+                  <>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      isLoading={saving}
+                      onClick={async () => {
+                        setSaving(true);
+                        try {
+                          const res = await api.post('/emploi-du-temps/generer-auto', {
+                            classe_id: Number(selectedClasseId),
+                          });
+                          success(res.data?.message || 'Emploi du temps généré automatiquement.');
+                          queryClient.invalidateQueries({ queryKey: ['emploi-du-temps'] });
+                        } catch (err: any) {
+                          toastError(err?.message || 'Génération automatique impossible.');
+                        } finally {
+                          setSaving(false);
+                        }
+                      }}
+                    >
+                      <Wand2 className="w-3.5 h-3.5 text-[#355CF5]" />
+                      Générer automatiquement
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      isLoading={saving}
+                      onClick={handleVerrouillerEdt}
+                    >
+                      <Lock className="w-3.5 h-3.5 text-[#EE9B29]" />
+                      Valider &amp; verrouiller
+                    </Button>
+                  </>
                 )}
                 <Button
                   size="sm"
-                  onClick={() => setIsEdtModalOpen(true)}
+                  onClick={() => {
+                    setEdtForm((prev) => ({
+                      ...prev,
+                      classe_id: selectedClasseId || prev.classe_id,
+                      type_seance: isSelectedClasseVerrouillee ? 'rattrapage' : 'regulier',
+                    }));
+                    setIsEdtModalOpen(true);
+                  }}
                   className="bg-[#FF6624] hover:bg-[#d94e12] text-white border-none"
                 >
                   <Plus className="w-4 h-4" />
-                  Ajouter un créneau
+                  {isSelectedClasseVerrouillee ? 'Rattrapage / Séance occasionnelle' : 'Ajouter un créneau'}
                 </Button>
               </>
             )}
@@ -373,51 +448,83 @@ export const EmploiDuTempsPage: React.FC = () => {
                     <p className="text-xs text-[#848aa3] py-4 text-center">Aucun cours programmé</p>
                   ) : (
                     <div className="space-y-2.5">
-                      {list.map((c) => (
-                        <div
-                          key={c.id}
-                          className="p-3 rounded-xl bg-[#faf6f3] dark:bg-[#1a2147] border border-[#e5d8d0] dark:border-[#252d5c] border-l-[3px] border-l-[#355CF5] space-y-1"
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <span className="text-xs font-bold text-[#181b2e] dark:text-white">
-                              {c.matiere_libelle}
-                            </span>
-                            <div className="flex items-center gap-1.5">
-                              <Badge variant="info" size="sm">
-                                {c.classe_libelle}
-                              </Badge>
-                              {canEditEdt && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteCreneau(c.id)}
-                                  className="text-[#848aa3] hover:text-[#FF6624]"
-                                  title="Supprimer ce créneau"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
+                      {list.map((c) => {
+                        const isSpecial = c.type_seance && c.type_seance !== 'regulier';
+                        const isLockedRegular = Boolean(c.classe_edt_verrouille) && !isSpecial;
+                        return (
+                          <div
+                            key={c.id}
+                            className={`p-3 rounded-xl border border-l-[3px] space-y-1 ${
+                              isSpecial
+                                ? 'bg-[#fff7f3] dark:bg-[#2a1a16] border-[#FF6624]/35 border-l-[#FF6624]'
+                                : 'bg-[#faf6f3] dark:bg-[#1a2147] border-[#e5d8d0] dark:border-[#252d5c] border-l-[#355CF5]'
+                            }`}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <span className="text-xs font-bold text-[#181b2e] dark:text-white">
+                                {c.matiere_libelle}
+                              </span>
+                              <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                                {c.type_seance === 'rattrapage' && (
+                                  <Badge variant="warning" size="sm">
+                                    Rattrapage{c.date_specifique ? ` · ${formatDate(c.date_specifique)}` : ''}
+                                  </Badge>
+                                )}
+                                {c.type_seance === 'occasionnel' && (
+                                  <Badge variant="info" size="sm">
+                                    Occasionnel{c.date_specifique ? ` · ${formatDate(c.date_specifique)}` : ''}
+                                  </Badge>
+                                )}
+                                <Badge variant="neutral" size="sm">
+                                  {c.classe_libelle}
+                                </Badge>
+                                {canEditEdt && (
+                                  isLockedRegular ? (
+                                    <span
+                                      className="text-[#848aa3]"
+                                      title="Emploi du temps officiel verrouillé pour l'année"
+                                    >
+                                      <Lock className="w-3.5 h-3.5" />
+                                    </span>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteCreneau(c.id)}
+                                      className="text-[#848aa3] hover:text-[#FF6624]"
+                                      title="Supprimer ce créneau"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  )
+                                )}
+                              </div>
+                            </div>
+                            {c.motif && (
+                              <p className="text-[11px] text-[#9c4213] dark:text-[#fdba74]">
+                                {c.motif}
+                              </p>
+                            )}
+                            <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#5a607a] dark:text-[#9aa3c7]">
+                              <span className="inline-flex items-center gap-1 font-semibold text-[#2329A8] dark:text-[#8aa4ff]">
+                                <Clock className="w-3 h-3" />
+                                {c.heure_debut} - {c.heure_fin}
+                              </span>
+                              {c.salle && (
+                                <span className="inline-flex items-center gap-1">
+                                  <MapPin className="w-3 h-3 text-[#FF6624]" />
+                                  {c.salle}
+                                </span>
+                              )}
+                              {c.enseignant_nom && (
+                                <span className="inline-flex items-center gap-1">
+                                  <User className="w-3 h-3 text-[#EE9B29]" />
+                                  {c.enseignant_nom}
+                                </span>
                               )}
                             </div>
                           </div>
-                          <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#5a607a] dark:text-[#9aa3c7]">
-                            <span className="inline-flex items-center gap-1 font-semibold text-[#2329A8] dark:text-[#8aa4ff]">
-                              <Clock className="w-3 h-3" />
-                              {c.heure_debut} - {c.heure_fin}
-                            </span>
-                            {c.salle && (
-                              <span className="inline-flex items-center gap-1">
-                                <MapPin className="w-3 h-3 text-[#FF6624]" />
-                                {c.salle}
-                              </span>
-                            )}
-                            {c.enseignant_nom && (
-                              <span className="inline-flex items-center gap-1">
-                                <User className="w-3 h-3 text-[#EE9B29]" />
-                                {c.enseignant_nom}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </Card>
@@ -582,6 +689,56 @@ export const EmploiDuTempsPage: React.FC = () => {
             />
           </div>
 
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold mb-1">Type de séance *</label>
+              <select
+                value={
+                  isFormClasseVerrouillee && edtForm.type_seance === 'regulier'
+                    ? 'rattrapage'
+                    : edtForm.type_seance
+                }
+                onChange={(e) =>
+                  setEdtForm({
+                    ...edtForm,
+                    type_seance: e.target.value as 'regulier' | 'rattrapage' | 'occasionnel',
+                  })
+                }
+                className="w-full h-10 px-3 rounded-lg text-sm border border-[#e5d8d0] dark:border-[#252d5c] bg-white dark:bg-[#0e132b]"
+              >
+                {!isFormClasseVerrouillee && (
+                  <option value="regulier">Cours régulier (grille annuelle)</option>
+                )}
+                <option value="rattrapage">Cours de rattrapage</option>
+                <option value="occasionnel">Séance occasionnelle / révision</option>
+              </select>
+            </div>
+            {(edtForm.type_seance !== 'regulier' || isFormClasseVerrouillee) && (
+              <Input
+                label="Date de la séance *"
+                type="date"
+                value={edtForm.date_specifique}
+                onChange={(e) => setEdtForm({ ...edtForm, date_specifique: e.target.value })}
+                required
+              />
+            )}
+          </div>
+
+          {(edtForm.type_seance !== 'regulier' || isFormClasseVerrouillee) && (
+            <Input
+              label="Motif (optionnel)"
+              placeholder="Ex. : Rattrapage suite à absence ou séance de révision BEPC"
+              value={edtForm.motif}
+              onChange={(e) => setEdtForm({ ...edtForm, motif: e.target.value })}
+            />
+          )}
+
+          {isFormClasseVerrouillee && (
+            <p className="text-[11px] text-[#9c4213] dark:text-[#fdba74] bg-[#fff7f3] dark:bg-[#2a1a16] px-3 py-2 rounded-lg">
+              L&apos;emploi du temps officiel de cette classe est verrouillé pour l&apos;année scolaire. Seuls les cours de rattrapage et séances occasionnelles sont autorisés.
+            </p>
+          )}
+
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="outline" onClick={() => setIsEdtModalOpen(false)}>
               Annuler
@@ -699,6 +856,56 @@ export const EmploiDuTempsPage: React.FC = () => {
               placeholder="Exercices, lectures ou DM à préparer..."
             />
           </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold mb-1">Type de séance *</label>
+              <select
+                value={
+                  isFormClasseVerrouillee && edtForm.type_seance === 'regulier'
+                    ? 'rattrapage'
+                    : edtForm.type_seance
+                }
+                onChange={(e) =>
+                  setEdtForm({
+                    ...edtForm,
+                    type_seance: e.target.value as 'regulier' | 'rattrapage' | 'occasionnel',
+                  })
+                }
+                className="w-full h-10 px-3 rounded-lg text-sm border border-[#e5d8d0] dark:border-[#252d5c] bg-white dark:bg-[#0e132b]"
+              >
+                {!isFormClasseVerrouillee && (
+                  <option value="regulier">Cours régulier (grille annuelle)</option>
+                )}
+                <option value="rattrapage">Cours de rattrapage</option>
+                <option value="occasionnel">Séance occasionnelle / révision</option>
+              </select>
+            </div>
+            {(edtForm.type_seance !== 'regulier' || isFormClasseVerrouillee) && (
+              <Input
+                label="Date de la séance *"
+                type="date"
+                value={edtForm.date_specifique}
+                onChange={(e) => setEdtForm({ ...edtForm, date_specifique: e.target.value })}
+                required
+              />
+            )}
+          </div>
+
+          {(edtForm.type_seance !== 'regulier' || isFormClasseVerrouillee) && (
+            <Input
+              label="Motif (optionnel)"
+              placeholder="Ex. : Rattrapage suite à absence ou séance de révision BEPC"
+              value={edtForm.motif}
+              onChange={(e) => setEdtForm({ ...edtForm, motif: e.target.value })}
+            />
+          )}
+
+          {isFormClasseVerrouillee && (
+            <p className="text-[11px] text-[#9c4213] dark:text-[#fdba74] bg-[#fff7f3] dark:bg-[#2a1a16] px-3 py-2 rounded-lg">
+              L&apos;emploi du temps officiel de cette classe est verrouillé pour l&apos;année scolaire. Seuls les cours de rattrapage et séances occasionnelles sont autorisés.
+            </p>
+          )}
 
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="outline" onClick={() => setIsCahierModalOpen(false)}>

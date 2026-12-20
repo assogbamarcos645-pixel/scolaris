@@ -22,6 +22,16 @@ class CreneauEmploiDuTemps extends Model
         6 => 'Samedi',
     ];
 
+    public const TYPE_REGULIER = 'regulier';
+    public const TYPE_RATTRAPAGE = 'rattrapage';
+    public const TYPE_OCCASIONNEL = 'occasionnel';
+
+    public const TYPES_SEANCE = [
+        self::TYPE_REGULIER,
+        self::TYPE_RATTRAPAGE,
+        self::TYPE_OCCASIONNEL,
+    ];
+
     protected $fillable = [
         'etablissement_id',
         'annee_scolaire_id',
@@ -32,12 +42,16 @@ class CreneauEmploiDuTemps extends Model
         'heure_debut',
         'heure_fin',
         'salle',
+        'type_seance',
+        'date_specifique',
+        'motif',
     ];
 
     protected function casts(): array
     {
         return [
             'jour_semaine' => 'integer',
+            'date_specifique' => 'date',
         ];
     }
 
