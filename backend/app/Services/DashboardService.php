@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\Role;
 use App\Enums\Sexe;
 use App\Enums\StatutBulletin;
+use App\Enums\StatutEvaluation;
 use App\Enums\StatutInscription;
 use App\Enums\StatutPaiement;
 use App\Enums\TypeAbsence;
@@ -249,6 +250,26 @@ class DashboardService
             ->where('annee_scolaire_id', $annee->id)
             ->get();
 
+        // Préchargement en 2 requêtes : effectifs par classe + classes ayant au moins 1 évaluation publiée
+        $effectifsParClasse = Inscription::withoutGlobalScopes()
+            ->where('etablissement_id', $etablissementId)
+            ->where('annee_scolaire_id', $annee->id)
+            ->where('statut', StatutInscription::ACTIVE->value)
+            ->whereNull('deleted_at')
+            ->select('classe_id', DB::raw('COUNT(*) as total'))
+            ->groupBy('classe_id')
+            ->pluck('total', 'classe_id');
+
+        $classesAvecEvals = DB::table('evaluations')
+            ->where('etablissement_id', $etablissementId)
+            ->where('periode_id', $periode->id)
+            ->where('statut', StatutEvaluation::PUBLIEE->value)
+            ->whereNull('deleted_at')
+            ->whereNull('session_examen_blanc_id')
+            ->distinct()
+            ->pluck('classe_id')
+            ->flip();
+
         $classesStats = [];
         $totalElevesAvecMoyenne = 0;
         $totalElevesReussite = 0;
@@ -256,6 +277,20 @@ class DashboardService
         $nbClassesAvecNotes = 0;
 
         foreach ($classes as $classe) {
+            if (! $classesAvecEvals->has($classe->id)) {
+                $classesStats[] = [
+                    'classe_id' => $classe->id,
+                    'libelle' => $classe->libelle,
+                    'effectif' => (int) ($effectifsParClasse[$classe->id] ?? 0),
+                    'effectif_evalue' => 0,
+                    'moyenne_generale' => null,
+                    'plus_forte_moyenne' => null,
+                    'plus_faible_moyenne' => null,
+                    'taux_reussite' => null,
+                ];
+                continue;
+            }
+
             $rapport = $this->moyenneService->calculerMoyennesClasse($classe, $periode);
 
             $statsRapport = $rapport['statistiques'] ?? [];
@@ -519,20 +554,98 @@ class DashboardService
             $classes = Classe::withoutGlobalScopes()
                 ->where('etablissement_id', $etablissementId)
                 ->where('annee_scolaire_id', $annee->id)
-                ->get();
+                ->orderBy('libelle')
+                ->get(['id', 'libelle', 'niveau_id']);
+
+            // 1) Inscriptions actives groupées par classe (1 seule requête)
+            $inscriptions = Inscription::withoutGlobalScopes()
+                ->where('etablissement_id', $etablissementId)
+                ->where('annee_scolaire_id', $annee->id)
+                ->where('statut', StatutInscription::ACTIVE->value)
+                ->whereNull('deleted_at')
+                ->get(['eleve_id', 'classe_id']);
+
+            $elevesParClasse = $inscriptions->groupBy('classe_id');
+            $allEleveIds = $inscriptions->pluck('eleve_id')->unique()->values()->all();
+
+            // 2) Frais de l'année (1 seule requête)
+            $fraisRows = DB::table('frais')
+                ->where('etablissement_id', $etablissementId)
+                ->where('annee_scolaire_id', $annee->id)
+                ->whereNull('deleted_at')
+                ->get(['id', 'niveau_id', 'montant']);
+
+            // 3) Remises actives par élève (1 seule requête)
+            $remisesParEleve = ! empty($allEleveIds)
+                ? DB::table('remises')
+                    ->where('etablissement_id', $etablissementId)
+                    ->where('annee_scolaire_id', $annee->id)
+                    ->whereIn('eleve_id', $allEleveIds)
+                    ->whereNull('deleted_at')
+                    ->get(['eleve_id', 'type', 'valeur'])
+                    ->groupBy('eleve_id')
+                : collect();
+
+            // 4) Paiements validés par élève (1 seule requête)
+            $paiementsParEleve = ! empty($allEleveIds)
+                ? DB::table('paiements')
+                    ->where('etablissement_id', $etablissementId)
+                    ->where('annee_scolaire_id', $annee->id)
+                    ->where('statut', StatutPaiement::VALIDE->value)
+                    ->whereIn('eleve_id', $allEleveIds)
+                    ->whereNull('deleted_at')
+                    ->select('eleve_id', DB::raw('SUM(montant) as total_paye'))
+                    ->groupBy('eleve_id')
+                    ->pluck('total_paye', 'eleve_id')
+                : collect();
 
             $totalAttendu = 0;
             $totalEncaisse = 0;
             $totalReste = 0;
+            $elevesEnImpayeCount = 0;
             $classesStats = [];
 
             foreach ($classes as $classe) {
-                $sitClasse = $this->financeService->situationClasse($classe, $annee);
+                $inscrClasse = $elevesParClasse->get($classe->id, collect());
+                $effectifClasse = $inscrClasse->count();
 
-                $attenduClasse = (int) $sitClasse['total_attendu'];
-                $encaisseClasse = (int) $sitClasse['total_encaisse'];
-                $resteClasse = (int) $sitClasse['total_solde'];
-                $tauxClasse = $sitClasse['taux_recouvrement'];
+                // Montant brut applicable au niveau de cette classe
+                $brutParEleve = 0.0;
+                foreach ($fraisRows as $f) {
+                    if ($f->niveau_id === null || (int) $f->niveau_id === (int) $classe->niveau_id) {
+                        $brutParEleve += (float) $f->montant;
+                    }
+                }
+
+                $attenduClasse = 0;
+                $encaisseClasse = 0;
+                $resteClasse = 0;
+
+                foreach ($inscrClasse as $inscr) {
+                    $eid = (int) $inscr->eleve_id;
+                    $remiseMontant = 0.0;
+                    foreach ($remisesParEleve->get($eid, collect()) as $rem) {
+                        if ($rem->type === 'pourcentage') {
+                            $remiseMontant += $brutParEleve * ((float) $rem->valeur / 100.0);
+                        } else {
+                            $remiseMontant += (float) $rem->valeur;
+                        }
+                    }
+                    $netEleve = (int) round(max(0.0, $brutParEleve - $remiseMontant));
+                    $payeEleve = (int) round((float) ($paiementsParEleve[$eid] ?? 0));
+                    $soldeEleve = max(0, $netEleve - $payeEleve);
+
+                    $attenduClasse += $netEleve;
+                    $encaisseClasse += $payeEleve;
+                    $resteClasse += $soldeEleve;
+                    if ($soldeEleve > 0) {
+                        $elevesEnImpayeCount++;
+                    }
+                }
+
+                $tauxClasse = $attenduClasse > 0
+                    ? round(($encaisseClasse / $attenduClasse) * 100, 2)
+                    : 100.00;
 
                 $totalAttendu += $attenduClasse;
                 $totalEncaisse += $encaisseClasse;
@@ -541,7 +654,7 @@ class DashboardService
                 $classesStats[] = [
                     'classe_id' => $classe->id,
                     'libelle' => $classe->libelle,
-                    'effectif' => $sitClasse['effectif'],
+                    'effectif' => $effectifClasse,
                     'total_attendu' => $attenduClasse,
                     'total_encaisse' => $encaisseClasse,
                     'reste_a_recouvrer' => $resteClasse,
@@ -552,10 +665,6 @@ class DashboardService
             $tauxRecouvrementGlobal = $totalAttendu > 0
                 ? round(($totalEncaisse / $totalAttendu) * 100, 2)
                 : 100.00;
-
-            // Nombre d'élèves en impayé
-            $impayes = $this->financeService->impayes($annee, [], $etablissementId);
-            $elevesEnImpayeCount = count($impayes['eleves'] ?? []);
 
             // Encaissements des 30 derniers jours (par jour)
             $dateDebut30j = now()->subDays(30)->format('Y-m-d');

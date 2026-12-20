@@ -92,6 +92,31 @@ class ExamenInspectionController extends Controller
                 ->latest('id')
                 ->first();
 
+        $classeIds = $classes->pluck('id')->all();
+
+        // Préchargement en lot (2 requêtes au lieu de 2*N requêtes par classe)
+        $inscriptionsParClasse = ! empty($classeIds)
+            ? Inscription::withoutGlobalScopes()
+                ->where('etablissement_id', $etabId)
+                ->whereIn('classe_id', $classeIds)
+                ->where('statut', StatutInscription::ACTIVE->value)
+                ->whereNull('deleted_at')
+                ->with(['eleve' => fn ($q) => $q->withoutGlobalScopes()->select('id', 'nom', 'prenoms', 'sexe')])
+                ->get()
+                ->groupBy('classe_id')
+            : collect();
+
+        $bulletinsParClasse = ! empty($classeIds)
+            ? Bulletin::withoutGlobalScopes()
+                ->where('etablissement_id', $etabId)
+                ->whereIn('classe_id', $classeIds)
+                ->whereNotNull('snapshot')
+                ->whereNull('deleted_at')
+                ->orderByDesc('periode_id')
+                ->get()
+                ->groupBy('classe_id')
+            : collect();
+
         $bepc = $this->initExamBucket('BEPC (Classes de 3ème)');
         $bac = $this->initExamBucket('BAC (Classes de Terminale)');
         $classesStats = [];
@@ -100,13 +125,7 @@ class ExamenInspectionController extends Controller
         $totalFilles = 0;
 
         foreach ($classes as $classe) {
-            $inscriptions = Inscription::withoutGlobalScopes()
-                ->where('etablissement_id', $etabId)
-                ->where('classe_id', $classe->id)
-                ->where('statut', StatutInscription::ACTIVE->value)
-                ->whereNull('deleted_at')
-                ->with(['eleve' => fn ($q) => $q->withoutGlobalScopes()->select('id', 'nom', 'prenoms', 'sexe')])
-                ->get();
+            $inscriptions = $inscriptionsParClasse->get($classe->id, collect());
 
             $sexeOf = static function ($eleve): string {
                 $s = $eleve?->sexe;
@@ -142,14 +161,7 @@ class ExamenInspectionController extends Controller
             }
 
             if (count($elevesMoyennes) === 0) {
-                $bulletins = Bulletin::withoutGlobalScopes()
-                    ->where('etablissement_id', $etabId)
-                    ->where('classe_id', $classe->id)
-                    ->whereNotNull('snapshot')
-                    ->whereNull('deleted_at')
-                    ->orderByDesc('periode_id')
-                    ->get()
-                    ->unique('eleve_id');
+                $bulletins = $bulletinsParClasse->get($classe->id, collect())->unique('eleve_id');
 
                 $sexeByEleve = $inscriptions->mapWithKeys(fn ($i) => [$i->eleve_id => $sexeOf($i->eleve)]);
                 foreach ($bulletins as $b) {

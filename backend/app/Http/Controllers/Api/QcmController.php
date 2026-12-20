@@ -312,6 +312,7 @@ class QcmController extends Controller
         if (! $evaluationId) {
             $eval = Evaluation::create([
                 'etablissement_id' => $etabId,
+                'annee_scolaire_id' => $annee?->id,
                 'classe_id' => $qcm->classe_id,
                 'matiere_id' => $qcm->matiere_id,
                 'periode_id' => $periodeId,
@@ -334,9 +335,9 @@ class QcmController extends Controller
                     'eleve_id' => $t->eleve_id,
                 ],
                 [
-                    'etablissement_id' => $etabId,
                     'valeur' => (float) $t->note_sur_bareme,
                     'absent' => false,
+                    'saisi_par' => $user->id,
                 ]
             );
             DB::table('qcm_tentatives')->where('id', $t->id)->update(['importe_dans_notes' => true]);
