@@ -14,6 +14,7 @@ import {
   PriorityActionItem,
   DashboardSkeleton,
 } from '../../components/dashboard/DashboardWidgets';
+import { EmploiDuTempsApercuWidget } from '../../components/dashboard/EmploiDuTempsApercuWidget';
 import { formatFCFA, formatDate } from '../../utils/formatters';
 import { downloadBlob } from '../../utils/download';
 import { useToast } from '../../components/ui/Toast';
@@ -440,6 +441,20 @@ export const ParentDashboardPage: React.FC = () => {
           )}
         </Card>
       </div>
+
+      {/* Emploi du temps de l'enfant sélectionné */}
+      {currentEnfant?.eleve_id && (
+        <EmploiDuTempsApercuWidget
+          eleveId={currentEnfant.eleve_id}
+          titre={`Emploi du temps de ${currentEnfant.prenoms}`}
+          sousTitre={
+            currentEnfant.classe?.libelle
+              ? `Classe ${currentEnfant.classe.libelle}`
+              : undefined
+          }
+          lienComplet="/parent/emploi-du-temps"
+        />
+      )}
 
       {/* Faits actuels partagés par l'établissement */}
       <Card

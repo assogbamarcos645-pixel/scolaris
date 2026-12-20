@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { ROLES_ENCADREMENT } from '../../types';
@@ -9,6 +9,8 @@ import {
 } from '../../services/viePedagogiqueService';
 import { directeurService } from '../../services/directeurService';
 import { enseignantService } from '../../services/enseignantService';
+import { parentService, EnfantSummary } from '../../services/parentService';
+import { EnfantSelector } from '../../components/parent/EnfantSelector';
 import { HeroBanner } from '../../components/dashboard/DashboardWidgets';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -38,11 +40,13 @@ export const EmploiDuTempsPage: React.FC = () => {
 
   const isEncadrement = Boolean(user && ROLES_ENCADREMENT.includes(user.role));
   const isEnseignant = user?.role === 'enseignant';
+  const isParent = user?.role === 'parent';
   const canEditEdt = isEncadrement && hasPermission('classes.gerer', 'pedagogie.gerer');
   const canEditCahier = isEnseignant || (isEncadrement && hasPermission('pedagogie.gerer'));
 
   const [activeTab, setActiveTab] = useState<'edt' | 'cahier'>('edt');
   const [selectedClasseId, setSelectedClasseId] = useState<string>('');
+  const [selectedEnfantId, setSelectedEnfantId] = useState<number | null>(null);
   const [devoirsSeulement, setDevoirsSeulement] = useState(false);
 
   // Modales
@@ -97,21 +101,39 @@ export const EmploiDuTempsPage: React.FC = () => {
     enabled: isEnseignant,
   });
 
+  const { data: parentDashboard } = useQuery({
+    queryKey: ['edt-parent-enfants'],
+    queryFn: () => parentService.getDashboard(),
+    enabled: isParent,
+  });
+
+  const enfantsParent: EnfantSummary[] = parentDashboard?.enfants || [];
+
+  useEffect(() => {
+    if (isParent && enfantsParent.length > 0 && selectedEnfantId === null) {
+      setSelectedEnfantId(enfantsParent[0].eleve_id);
+    }
+  }, [isParent, enfantsParent, selectedEnfantId]);
+
   const { data: creneaux = [], isLoading: loadingEdt } = useQuery<CreneauEdt[]>({
-    queryKey: ['emploi-du-temps', selectedClasseId],
+    queryKey: ['emploi-du-temps', selectedClasseId, selectedEnfantId],
     queryFn: () =>
-      viePedagogiqueService.getEmploiDuTemps(
-        selectedClasseId ? { classe_id: Number(selectedClasseId) } : undefined
-      ),
+      viePedagogiqueService.getEmploiDuTemps({
+        ...(selectedClasseId ? { classe_id: Number(selectedClasseId) } : {}),
+        ...(isParent && selectedEnfantId ? { eleve_id: selectedEnfantId } : {}),
+      }),
+    enabled: !isParent || selectedEnfantId !== null || enfantsParent.length === 0,
   });
 
   const { data: cahierEntries = [], isLoading: loadingCahier } = useQuery<CahierTexteEntry[]>({
-    queryKey: ['cahier-texte', selectedClasseId, devoirsSeulement],
+    queryKey: ['cahier-texte', selectedClasseId, selectedEnfantId, devoirsSeulement],
     queryFn: () =>
       viePedagogiqueService.getCahierTexte({
         ...(selectedClasseId ? { classe_id: Number(selectedClasseId) } : {}),
+        ...(isParent && selectedEnfantId ? { eleve_id: selectedEnfantId } : {}),
         devoirs_seulement: devoirsSeulement,
       }),
+    enabled: !isParent || selectedEnfantId !== null || enfantsParent.length === 0,
   });
 
   const creneauxParJour = useMemo(() => {
@@ -289,6 +311,13 @@ export const EmploiDuTempsPage: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2">
+              {isParent && enfantsParent.length > 0 && selectedEnfantId !== null && (
+                <EnfantSelector
+                  enfants={enfantsParent}
+                  selectedEnfantId={selectedEnfantId}
+                  onSelectEnfant={setSelectedEnfantId}
+                />
+              )}
               {isEncadrement && classesList.length > 0 && (
                 <select
                   aria-label="Filtrer par classe"

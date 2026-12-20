@@ -13,6 +13,7 @@ import {
 import {
   Award,
   BookOpen,
+  Calendar,
   CalendarCheck,
   FileText,
   Bot,
@@ -29,6 +30,7 @@ import {
   DashboardSkeleton,
   useChartTheme,
 } from '../../components/dashboard/DashboardWidgets';
+import { EmploiDuTempsApercuWidget } from '../../components/dashboard/EmploiDuTempsApercuWidget';
 import { Card } from '../../components/ui/Card';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { Badge } from '../../components/ui/Badge';
@@ -115,6 +117,12 @@ export const EleveDashboardPage: React.FC = () => {
               <Button size="sm" className="bg-[#FF6624] hover:bg-[#e55517] text-white border-none">
                 <Bot className="w-4 h-4" />
                 Demander à ScolaBot
+              </Button>
+            </Link>
+            <Link to="/eleve/emploi-du-temps">
+              <Button size="sm" variant="secondary">
+                <Calendar className="w-4 h-4" />
+                Emploi du temps
               </Button>
             </Link>
             <Link to="/eleve/notes">
@@ -320,6 +328,13 @@ export const EleveDashboardPage: React.FC = () => {
           )}
         </Card>
       </div>
+
+      {/* Emploi du temps de l'élève directement sur son tableau de bord */}
+      <EmploiDuTempsApercuWidget
+        titre="Mon emploi du temps"
+        sousTitre={eleve.classe ? `Classe ${eleve.classe.libelle}` : undefined}
+        lienComplet="/eleve/emploi-du-temps"
+      />
     </div>
   );
 };
