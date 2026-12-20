@@ -21,7 +21,20 @@ import { Spinner } from '../../components/ui/Spinner';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { useToast } from '../../components/ui/Toast';
 import { formatDate } from '../../utils/formatters';
-import { Calendar, BookOpen, Plus, Trash2, Clock, MapPin, User, Wand2, Lock } from 'lucide-react';
+import {
+  Calendar,
+  BookOpen,
+  Plus,
+  Trash2,
+  Clock,
+  MapPin,
+  User,
+  Wand2,
+  Lock,
+  Table2,
+  LayoutGrid,
+  Printer,
+} from 'lucide-react';
 import { api } from '../../lib/api';
 
 const JOURS = [
@@ -45,6 +58,9 @@ export const EmploiDuTempsPage: React.FC = () => {
   const canEditCahier = isEnseignant || (isEncadrement && hasPermission('pedagogie.gerer'));
 
   const [activeTab, setActiveTab] = useState<'edt' | 'cahier'>('edt');
+  const [edtViewMode, setEdtViewMode] = useState<'tableau' | 'grille'>(
+    isEncadrement ? 'tableau' : 'grille'
+  );
   const [selectedClasseId, setSelectedClasseId] = useState<string>('');
   const [selectedEnfantId, setSelectedEnfantId] = useState<number | null>(null);
   const [devoirsSeulement, setDevoirsSeulement] = useState(false);
@@ -148,6 +164,50 @@ export const EmploiDuTempsPage: React.FC = () => {
     return map;
   }, [creneaux]);
 
+  const classesTableau = useMemo(() => {
+    const base = selectedClasseId
+      ? classesList.filter((c: any) => String(c.id) === selectedClasseId)
+      : classesList;
+    const seen = new Set<number>(base.map((c: any) => Number(c.id)));
+    const extras: any[] = [];
+    for (const cr of creneaux) {
+      if (!seen.has(cr.classe_id)) {
+        seen.add(cr.classe_id);
+        extras.push({
+          id: cr.classe_id,
+          libelle: cr.classe_libelle || `Classe #${cr.classe_id}`,
+          edt_verrouille: Boolean(cr.classe_edt_verrouille),
+        });
+      }
+    }
+    return [...base, ...extras];
+  }, [classesList, selectedClasseId, creneaux]);
+
+  const creneauxParClasseEtJour = useMemo(() => {
+    const map: Record<number, Record<number, CreneauEdt[]>> = {};
+    for (const c of creneaux) {
+      if (!map[c.classe_id]) {
+        map[c.classe_id] = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
+      }
+      if (!map[c.classe_id][c.jour_semaine]) {
+        map[c.classe_id][c.jour_semaine] = [];
+      }
+      map[c.classe_id][c.jour_semaine].push(c);
+    }
+    for (const classeId of Object.keys(map)) {
+      const joursMap = map[Number(classeId)];
+      for (const j of JOURS) {
+        joursMap[j.id]?.sort((a, b) => a.heure_debut.localeCompare(b.heure_debut));
+      }
+    }
+    return map;
+  }, [creneaux]);
+
+  const nbClassesVerrouillees = useMemo(
+    () => classesTableau.filter((c: any) => Boolean(c.edt_verrouille)).length,
+    [classesTableau]
+  );
+
   const selectedClasseObj = useMemo(
     () => classesList.find((c: any) => String(c.id) === selectedClasseId) || null,
     [classesList, selectedClasseId]
@@ -160,18 +220,37 @@ export const EmploiDuTempsPage: React.FC = () => {
   );
   const isFormClasseVerrouillee = Boolean(formClasseObj?.edt_verrouille);
 
-  const handleVerrouillerEdt = async () => {
-    if (!selectedClasseId) return;
+  const handleGenererAuto = async (targetClasseId?: number) => {
+    const cid = targetClasseId ?? (selectedClasseId ? Number(selectedClasseId) : 0);
+    if (!cid) return;
+    setSaving(true);
+    try {
+      const res = await api.post('/emploi-du-temps/generer-auto', {
+        classe_id: cid,
+      });
+      success(res.data?.message || 'Emploi du temps généré automatiquement.');
+      queryClient.invalidateQueries({ queryKey: ['emploi-du-temps'] });
+    } catch (err: any) {
+      toastError(err?.message || 'Génération automatique impossible.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleVerrouillerEdt = async (targetClasseId?: number, targetLibelle?: string) => {
+    const cid = targetClasseId ?? (selectedClasseId ? Number(selectedClasseId) : 0);
+    if (!cid) return;
+    const libelle = targetLibelle || selectedClasseObj?.libelle || 'cette classe';
     if (
       !window.confirm(
-        `Verrouiller définitivement l'emploi du temps officiel de ${selectedClasseObj?.libelle || 'cette classe'} pour l'année scolaire ? Après verrouillage, seuls les cours de rattrapage ou séances occasionnelles pourront être ajoutés.`
+        `Verrouiller définitivement l'emploi du temps officiel de ${libelle} pour l'année scolaire ? Après verrouillage, seuls les cours de rattrapage ou séances occasionnelles pourront être ajoutés.`
       )
     ) {
       return;
     }
     setSaving(true);
     try {
-      const res = await viePedagogiqueService.verrouillerEmploiDuTemps(Number(selectedClasseId));
+      const res = await viePedagogiqueService.verrouillerEmploiDuTemps(cid);
       success(res?.message || 'Emploi du temps verrouillé pour l\'année scolaire.');
       queryClient.invalidateQueries({ queryKey: ['edt-classes'] });
       queryClient.invalidateQueries({ queryKey: ['emploi-du-temps'] });
@@ -180,6 +259,18 @@ export const EmploiDuTempsPage: React.FC = () => {
     } finally {
       setSaving(false);
     }
+  };
+
+  const openAddCreneauModal = (classeId?: number, jourSemaine?: number, verrouille?: boolean) => {
+    const cid = classeId ? String(classeId) : selectedClasseId;
+    const isLocked = verrouille ?? isSelectedClasseVerrouillee;
+    setEdtForm((prev) => ({
+      ...prev,
+      classe_id: cid || prev.classe_id,
+      jour_semaine: jourSemaine ? String(jourSemaine) : prev.jour_semaine,
+      type_seance: isLocked ? 'rattrapage' : 'regulier',
+    }));
+    setIsEdtModalOpen(true);
   };
 
   const handleSaveCreneau = async (e: React.FormEvent) => {
@@ -280,6 +371,17 @@ export const EmploiDuTempsPage: React.FC = () => {
         subtitle="Grille hebdomadaire avec détection automatique des conflits, séances de cours et devoirs à faire."
         actions={
           <>
+            {isEncadrement && activeTab === 'edt' && edtViewMode === 'tableau' && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => window.print()}
+                className="print:hidden"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                Imprimer le tableau
+              </Button>
+            )}
             {canEditEdt && activeTab === 'edt' && (
               <>
                 {selectedClasseId && isSelectedClasseVerrouillee && (
@@ -294,20 +396,7 @@ export const EmploiDuTempsPage: React.FC = () => {
                       variant="outline"
                       size="sm"
                       isLoading={saving}
-                      onClick={async () => {
-                        setSaving(true);
-                        try {
-                          const res = await api.post('/emploi-du-temps/generer-auto', {
-                            classe_id: Number(selectedClasseId),
-                          });
-                          success(res.data?.message || 'Emploi du temps généré automatiquement.');
-                          queryClient.invalidateQueries({ queryKey: ['emploi-du-temps'] });
-                        } catch (err: any) {
-                          toastError(err?.message || 'Génération automatique impossible.');
-                        } finally {
-                          setSaving(false);
-                        }
-                      }}
+                      onClick={() => handleGenererAuto()}
                     >
                       <Wand2 className="w-3.5 h-3.5 text-[#355CF5]" />
                       Générer automatiquement
@@ -316,7 +405,7 @@ export const EmploiDuTempsPage: React.FC = () => {
                       variant="outline"
                       size="sm"
                       isLoading={saving}
-                      onClick={handleVerrouillerEdt}
+                      onClick={() => handleVerrouillerEdt()}
                     >
                       <Lock className="w-3.5 h-3.5 text-[#EE9B29]" />
                       Valider &amp; verrouiller
@@ -325,14 +414,7 @@ export const EmploiDuTempsPage: React.FC = () => {
                 )}
                 <Button
                   size="sm"
-                  onClick={() => {
-                    setEdtForm((prev) => ({
-                      ...prev,
-                      classe_id: selectedClasseId || prev.classe_id,
-                      type_seance: isSelectedClasseVerrouillee ? 'rattrapage' : 'regulier',
-                    }));
-                    setIsEdtModalOpen(true);
-                  }}
+                  onClick={() => openAddCreneauModal()}
                   className="bg-[#FF6624] hover:bg-[#d94e12] text-white border-none"
                 >
                   <Plus className="w-4 h-4" />
@@ -393,6 +475,38 @@ export const EmploiDuTempsPage: React.FC = () => {
                   onSelectEnfant={setSelectedEnfantId}
                 />
               )}
+              {isEncadrement && activeTab === 'edt' && (
+                <div
+                  className="inline-flex items-center p-0.5 rounded-lg border border-[#e5d8d0] dark:border-[#252d5c] bg-[#faf6f3] dark:bg-[#0e132b]"
+                  role="group"
+                  aria-label="Mode d'affichage de l'emploi du temps"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setEdtViewMode('tableau')}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
+                      edtViewMode === 'tableau'
+                        ? 'bg-[#2329A8] text-white'
+                        : 'text-[#5a607a] dark:text-[#9aa3c7] hover:text-[#181b2e] dark:hover:text-white'
+                    }`}
+                  >
+                    <Table2 className="w-3.5 h-3.5" />
+                    Tableau général
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEdtViewMode('grille')}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
+                      edtViewMode === 'grille'
+                        ? 'bg-[#2329A8] text-white'
+                        : 'text-[#5a607a] dark:text-[#9aa3c7] hover:text-[#181b2e] dark:hover:text-white'
+                    }`}
+                  >
+                    <LayoutGrid className="w-3.5 h-3.5" />
+                    Par jour
+                  </button>
+                </div>
+              )}
               {isEncadrement && classesList.length > 0 && (
                 <select
                   aria-label="Filtrer par classe"
@@ -429,6 +543,209 @@ export const EmploiDuTempsPage: React.FC = () => {
           <div className="py-16 flex justify-center">
             <Spinner size="lg" label="Chargement de l'emploi du temps..." />
           </div>
+        ) : isEncadrement && edtViewMode === 'tableau' ? (
+          classesTableau.length === 0 ? (
+            <EmptyState
+              title="Aucune classe enregistrée"
+              description="Créez d'abord vos classes pour visualiser et organiser le tableau général des emplois du temps."
+            />
+          ) : (
+            <Card
+              title="Tableau général des emplois du temps — Toutes les classes"
+              subtitle={`${classesTableau.length} classe(s) · ${creneaux.length} séance(s) programmée(s) · ${nbClassesVerrouillees}/${classesTableau.length} emploi(s) du temps annuel(s) verrouillé(s)`}
+            >
+              <div className="overflow-x-auto -mx-4 sm:-mx-6 px-4 sm:px-6">
+                <table className="w-full border-collapse text-left min-w-[1100px]">
+                  <thead>
+                    <tr className="border-b border-[#e5d8d0] dark:border-[#252d5c] bg-[#faf6f3] dark:bg-[#141a38]">
+                      <th className="sticky left-0 z-10 bg-[#faf6f3] dark:bg-[#141a38] px-3 py-3 text-[11px] font-bold uppercase tracking-wider text-[#5a607a] dark:text-[#9aa3c7] min-w-[190px] border-r border-[#e5d8d0] dark:border-[#252d5c]">
+                        Classe
+                      </th>
+                      {JOURS.map((jour) => (
+                        <th
+                          key={jour.id}
+                          className="px-2.5 py-3 text-[11px] font-bold uppercase tracking-wider text-[#5a607a] dark:text-[#9aa3c7] min-w-[165px] border-r last:border-r-0 border-[#e5d8d0]/70 dark:border-[#252d5c]/70"
+                        >
+                          {jour.label}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#e5d8d0] dark:divide-[#252d5c]">
+                    {classesTableau.map((classe: any) => {
+                      const cid = Number(classe.id);
+                      const isLocked = Boolean(classe.edt_verrouille);
+                      const joursMap = creneauxParClasseEtJour[cid] || {};
+                      const totalClasse = JOURS.reduce(
+                        (acc, j) => acc + (joursMap[j.id]?.length || 0),
+                        0
+                      );
+
+                      return (
+                        <tr
+                          key={cid}
+                          className="align-top hover:bg-[#faf6f3]/50 dark:hover:bg-[#1a2147]/40 transition-colors"
+                        >
+                          <td className="sticky left-0 z-10 bg-white dark:bg-[#0e132b] px-3 py-3 border-r border-[#e5d8d0] dark:border-[#252d5c]">
+                            <div className="space-y-2">
+                              <div>
+                                <div className="font-display text-sm font-bold text-[#181b2e] dark:text-white">
+                                  {classe.libelle}
+                                </div>
+                                <div className="text-[11px] text-[#5a607a] dark:text-[#9aa3c7]">
+                                  {totalClasse} séance(s) / semaine
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                {isLocked ? (
+                                  <Badge variant="success" size="sm">
+                                    <Lock className="w-3 h-3 mr-1 inline" />
+                                    Verrouillé
+                                  </Badge>
+                                ) : (
+                                  <Badge variant="warning" size="sm">
+                                    En édition
+                                  </Badge>
+                                )}
+                              </div>
+
+                              {canEditEdt && (
+                                <div className="flex items-center gap-1 pt-1 print:hidden">
+                                  <button
+                                    type="button"
+                                    onClick={() => openAddCreneauModal(cid, 1, isLocked)}
+                                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold bg-[#FF6624]/10 text-[#d94e12] dark:text-[#ff8a57] hover:bg-[#FF6624]/20 transition-colors"
+                                    title={
+                                      isLocked
+                                        ? 'Ajouter un cours de rattrapage ou une séance occasionnelle'
+                                        : 'Ajouter un créneau pour cette classe'
+                                    }
+                                  >
+                                    <Plus className="w-3 h-3" />
+                                    {isLocked ? 'Rattrapage' : 'Créneau'}
+                                  </button>
+                                  {!isLocked && (
+                                    <>
+                                      <button
+                                        type="button"
+                                        disabled={saving}
+                                        onClick={() => handleGenererAuto(cid)}
+                                        className="p-1 rounded-md text-[#355CF5] hover:bg-[#355CF5]/10 transition-colors disabled:opacity-50"
+                                        title="Générer automatiquement l'emploi du temps de cette classe"
+                                      >
+                                        <Wand2 className="w-3.5 h-3.5" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={saving}
+                                        onClick={() => handleVerrouillerEdt(cid, classe.libelle)}
+                                        className="p-1 rounded-md text-[#EE9B29] hover:bg-[#EE9B29]/10 transition-colors disabled:opacity-50"
+                                        title="Valider et verrouiller l'emploi du temps annuel de cette classe"
+                                      >
+                                        <Lock className="w-3.5 h-3.5" />
+                                      </button>
+                                    </>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          </td>
+
+                          {JOURS.map((jour) => {
+                            const cellList = joursMap[jour.id] || [];
+                            return (
+                              <td
+                                key={jour.id}
+                                className="px-2 py-2.5 border-r last:border-r-0 border-[#e5d8d0]/70 dark:border-[#252d5c]/70 group"
+                              >
+                                {cellList.length === 0 ? (
+                                  <div className="min-h-[56px] flex items-center justify-center">
+                                    {canEditEdt ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => openAddCreneauModal(cid, jour.id, isLocked)}
+                                        className="opacity-35 group-hover:opacity-100 inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] text-[#5a607a] dark:text-[#9aa3c7] hover:bg-[#faf6f3] dark:hover:bg-[#1a2147] transition-all print:hidden"
+                                        title={`Ajouter une séance le ${jour.label} pour ${classe.libelle}`}
+                                      >
+                                        <Plus className="w-3 h-3" />
+                                        Ajouter
+                                      </button>
+                                    ) : (
+                                      <span className="text-xs text-[#b0b5cc] dark:text-[#3d4675]">—</span>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <div className="space-y-1.5">
+                                    {cellList.map((c) => {
+                                      const isSpecial = c.type_seance && c.type_seance !== 'regulier';
+                                      const isLockedRegular =
+                                        (Boolean(c.classe_edt_verrouille) || isLocked) && !isSpecial;
+                                      return (
+                                        <div
+                                          key={c.id}
+                                          className={`p-2 rounded-lg border border-l-[3px] space-y-0.5 ${
+                                            isSpecial
+                                              ? 'bg-[#fff7f3] dark:bg-[#2a1a16] border-[#FF6624]/35 border-l-[#FF6624]'
+                                              : 'bg-[#faf6f3] dark:bg-[#1a2147] border-[#e5d8d0] dark:border-[#252d5c] border-l-[#355CF5]'
+                                          }`}
+                                        >
+                                          <div className="flex items-center justify-between gap-1">
+                                            <span className="text-[10px] font-bold text-[#2329A8] dark:text-[#8aa4ff] inline-flex items-center gap-1">
+                                              <Clock className="w-2.5 h-2.5 shrink-0" />
+                                              {c.heure_debut}-{c.heure_fin}
+                                            </span>
+                                            {canEditEdt && (
+                                              isLockedRegular ? (
+                                                <span
+                                                  className="text-[#848aa3] print:hidden"
+                                                  title="Créneau officiel verrouillé pour l'année"
+                                                >
+                                                  <Lock className="w-3 h-3" />
+                                                </span>
+                                              ) : (
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleDeleteCreneau(c.id)}
+                                                  className="text-[#848aa3] hover:text-[#FF6624] print:hidden"
+                                                  title="Supprimer ce créneau"
+                                                >
+                                                  <Trash2 className="w-3 h-3" />
+                                                </button>
+                                              )
+                                            )}
+                                          </div>
+                                          <div className="text-[11px] font-bold text-[#181b2e] dark:text-white leading-tight">
+                                            {c.matiere_libelle}
+                                          </div>
+                                          {(c.enseignant_nom || c.salle) && (
+                                            <div className="text-[10px] text-[#5a607a] dark:text-[#9aa3c7] leading-tight truncate">
+                                              {[c.enseignant_nom, c.salle].filter(Boolean).join(' · ')}
+                                            </div>
+                                          )}
+                                          {isSpecial && (
+                                            <div className="pt-0.5 text-[10px] font-semibold text-[#c2410c] dark:text-[#fdba74] leading-tight">
+                                              {c.type_seance === 'rattrapage' ? 'Rattrapage' : 'Occasionnel'}
+                                              {c.date_specifique ? ` · ${formatDate(c.date_specifique)}` : ''}
+                                              {c.motif ? ` (${c.motif})` : ''}
+                                            </div>
+                                          )}
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          )
         ) : creneaux.length === 0 ? (
           <EmptyState
             title="Aucun créneau programmé"
