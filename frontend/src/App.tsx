@@ -47,6 +47,15 @@ const JournalAuditPage = lazy(() =>
 const ExamensInspectionPage = lazy(() =>
   import('./pages/directeur/ExamensInspectionPage').then((m) => ({ default: m.ExamensInspectionPage }))
 );
+const SantePage = lazy(() =>
+  import('./pages/directeur/SantePage').then((m) => ({ default: m.SantePage }))
+);
+const ServicesAnnexesPage = lazy(() =>
+  import('./pages/directeur/ServicesAnnexesPage').then((m) => ({ default: m.ServicesAnnexesPage }))
+);
+const AbonnementsSaasPage = lazy(() =>
+  import('./pages/admin/AbonnementsSaasPage').then((m) => ({ default: m.AbonnementsSaasPage }))
+);
 const EmploiDuTempsPage = lazy(() =>
   import('./pages/pedagogie/EmploiDuTempsPage').then((m) => ({ default: m.EmploiDuTempsPage }))
 );
@@ -211,6 +220,7 @@ export const App: React.FC = () => {
                   <Route index element={<AdminDashboardPage />} />
                   <Route path="etablissements" element={<EtablissementsPage />} />
                   <Route path="utilisateurs" element={<PersonnelPage />} />
+                  <Route path="abonnements" element={<AbonnementsSaasPage />} />
                   <Route path="audit" element={<JournalAuditPage />} />
                   <Route path="scolabot" element={<ScolaBotPage />} />
                   <Route path="securite" element={<SecuritePage />} />
@@ -280,6 +290,30 @@ export const App: React.FC = () => {
                     element={
                       <RequirePermission permissions={['dashboard.directeur', 'parametres.gerer']}>
                         <JournalAuditPage />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="sante"
+                    element={
+                      <RequirePermission permissions={['eleves.gerer', 'vie_scolaire.gerer', 'discipline.gerer']}>
+                        <SantePage />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="services-annexes"
+                    element={
+                      <RequirePermission permissions={['eleves.gerer', 'vie_scolaire.gerer', 'finances.gerer']}>
+                        <ServicesAnnexesPage />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="abonnement"
+                    element={
+                      <RequirePermission permissions={['dashboard.directeur', 'parametres.gerer']}>
+                        <AbonnementsSaasPage />
                       </RequirePermission>
                     }
                   />

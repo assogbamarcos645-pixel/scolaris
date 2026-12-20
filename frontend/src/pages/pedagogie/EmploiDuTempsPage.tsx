@@ -34,8 +34,10 @@ import {
   Table2,
   LayoutGrid,
   Printer,
+  FileText,
 } from 'lucide-react';
 import { api } from '../../lib/api';
+import { RessourcesPdfPanel } from '../../components/pedagogie/RessourcesPdfPanel';
 
 const JOURS = [
   { id: 1, label: 'Lundi' },
@@ -57,7 +59,7 @@ export const EmploiDuTempsPage: React.FC = () => {
   const canEditEdt = isEncadrement && hasPermission('classes.gerer', 'pedagogie.gerer');
   const canEditCahier = isEnseignant || (isEncadrement && hasPermission('pedagogie.gerer'));
 
-  const [activeTab, setActiveTab] = useState<'edt' | 'cahier'>('edt');
+  const [activeTab, setActiveTab] = useState<'edt' | 'cahier' | 'ressources'>('edt');
   const [edtViewMode, setEdtViewMode] = useState<'tableau' | 'grille'>(
     isEncadrement ? 'tableau' : 'grille'
   );
@@ -465,6 +467,20 @@ export const EmploiDuTempsPage: React.FC = () => {
                 <BookOpen className="w-3.5 h-3.5" />
                 Cahier de texte &amp; Devoirs ({cahierEntries.length})
               </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'ressources'}
+                onClick={() => setActiveTab('ressources')}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                  activeTab === 'ressources'
+                    ? 'bg-[#2329A8] text-white'
+                    : 'bg-[#faf6f3] dark:bg-[#1a2147] text-[#4e546d] dark:text-[#c7d0f0]'
+                }`}
+              >
+                <FileText className="w-3.5 h-3.5" />
+                Cours &amp; Devoirs PDF
+              </button>
             </div>
 
             <div className="flex items-center gap-2">
@@ -538,7 +554,34 @@ export const EmploiDuTempsPage: React.FC = () => {
         }
       />
 
-      {activeTab === 'edt' ? (
+      {activeTab === 'ressources' ? (
+        <RessourcesPdfPanel
+          canUpload={canEditCahier}
+          classesOptions={
+            isEncadrement
+              ? classesList.map((c: any) => ({ id: Number(c.id), libelle: c.libelle }))
+              : Array.from(
+                  new Map(
+                    mesAffectations
+                      .filter((a: any) => a.classe)
+                      .map((a: any) => [a.classe.id, { id: Number(a.classe.id), libelle: a.classe.libelle }])
+                  ).values()
+                )
+          }
+          matieresOptions={
+            isEncadrement
+              ? matieresList.map((m: any) => ({ id: Number(m.id), libelle: m.libelle }))
+              : Array.from(
+                  new Map(
+                    mesAffectations
+                      .filter((a: any) => a.matiere)
+                      .map((a: any) => [a.matiere.id, { id: Number(a.matiere.id), libelle: a.matiere.libelle }])
+                  ).values()
+                )
+          }
+          selectedClasseId={selectedClasseId}
+        />
+      ) : activeTab === 'edt' ? (
         loadingEdt ? (
           <div className="py-16 flex justify-center">
             <Spinner size="lg" label="Chargement de l'emploi du temps..." />

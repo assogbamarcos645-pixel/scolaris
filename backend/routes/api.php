@@ -1,10 +1,12 @@
 <?php
 
+use App\Http\Controllers\Api\AbonnementSaasController;
 use App\Http\Controllers\Api\AbsenceController;
 use App\Http\Controllers\Api\AffectationController;
 use App\Http\Controllers\Api\AnneeScolaireController;
 use App\Http\Controllers\Api\AuditController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BackupExportController;
 use App\Http\Controllers\Api\BulletinController;
 use App\Http\Controllers\Api\CahierTexteController;
 use App\Http\Controllers\Api\CirculaireController;
@@ -47,8 +49,11 @@ use App\Http\Controllers\Api\PushSubscriptionController;
 use App\Http\Controllers\Api\ReferentielBeninController;
 use App\Http\Controllers\Api\RelanceController;
 use App\Http\Controllers\Api\RemiseController;
+use App\Http\Controllers\Api\RessourcePedagogiqueController;
 use App\Http\Controllers\Api\RhEnseignantController;
+use App\Http\Controllers\Api\SanteController;
 use App\Http\Controllers\Api\ScolaBotController;
+use App\Http\Controllers\Api\ServicesAnnexesController;
 use App\Http\Controllers\Api\SessionExamenBlancController;
 use App\Http\Controllers\Api\TwoFactorController;
 use App\Http\Controllers\Api\VerificationController;
@@ -435,5 +440,50 @@ Route::middleware('auth:sanctum')->group(function () use ($throttleExports) {
         Route::get('config', [PushSubscriptionController::class, 'config']);
         Route::post('subscribe', [PushSubscriptionController::class, 'subscribe']);
         Route::post('unsubscribe', [PushSubscriptionController::class, 'unsubscribe']);
+    });
+
+    // 31. Devoirs & Ressources pédagogiques PDF
+    Route::get('ressources', [RessourcePedagogiqueController::class, 'index']);
+    Route::get('ressources/{id}/telecharger', [RessourcePedagogiqueController::class, 'telecharger']);
+    Route::middleware('permission:notes.saisir,pedagogie.gerer')->group(function () {
+        Route::post('ressources', [RessourcePedagogiqueController::class, 'store']);
+        Route::delete('ressources/{id}', [RessourcePedagogiqueController::class, 'destroy']);
+    });
+
+    // 32. Dossier de santé & Infirmerie
+    Route::get('eleves/{eleve}/dossier-sante', [SanteController::class, 'show']);
+    Route::middleware('permission:eleves.gerer,vie_scolaire.gerer,discipline.gerer')->group(function () {
+        Route::get('sante/dossiers', [SanteController::class, 'index']);
+        Route::put('eleves/{eleve}/dossier-sante', [SanteController::class, 'upsert']);
+        Route::post('eleves/{eleve}/visites-infirmerie', [SanteController::class, 'storeVisite']);
+    });
+
+    // 33. Services annexes : Bibliothèque, Cantine & Transport scolaire
+    Route::middleware('permission:eleves.gerer,vie_scolaire.gerer,finances.gerer')->group(function () {
+        Route::get('services-annexes/synthese', [ServicesAnnexesController::class, 'synthese']);
+        Route::post('services-annexes/livres', [ServicesAnnexesController::class, 'storeLivre']);
+        Route::post('services-annexes/prets', [ServicesAnnexesController::class, 'storePret']);
+        Route::post('services-annexes/prets/{pretId}/retour', [ServicesAnnexesController::class, 'retournerPret']);
+        Route::post('services-annexes/cantine', [ServicesAnnexesController::class, 'storeCantine']);
+        Route::post('services-annexes/transport/lignes', [ServicesAnnexesController::class, 'storeLigneTransport']);
+        Route::post('services-annexes/transport/abonnements', [ServicesAnnexesController::class, 'storeAbonnementTransport']);
+    });
+
+    // 34. Sauvegardes automatiques & Export complet des données
+    Route::middleware('permission:parametres.gerer,dashboard.directeur')->group(function () use ($throttleExports) {
+        Route::get('exports/complet', [BackupExportController::class, 'exportComplet'])->middleware("throttle:{$throttleExports}");
+        Route::get('exports/historique', [BackupExportController::class, 'historique']);
+        Route::post('exports/sauvegarde-maintenant', [BackupExportController::class, 'sauvegarderMaintenant']);
+    });
+
+    // 35. Abonnements SaaS & Facturation
+    Route::middleware('permission:dashboard.directeur,parametres.gerer')->group(function () {
+        Route::get('saas/mon-abonnement', [AbonnementSaasController::class, 'monAbonnement']);
+    });
+    Route::middleware('permission:etablissements.gerer')->group(function () {
+        Route::get('admin/abonnements', [AbonnementSaasController::class, 'indexAdmin']);
+        Route::put('admin/etablissements/{etablissement}/abonnement', [AbonnementSaasController::class, 'updatePlan']);
+        Route::post('admin/abonnements/{abonnementId}/factures', [AbonnementSaasController::class, 'creerFacture']);
+        Route::post('admin/factures-saas/{factureId}/marquer-payee', [AbonnementSaasController::class, 'marquerFacturePayee']);
     });
 });

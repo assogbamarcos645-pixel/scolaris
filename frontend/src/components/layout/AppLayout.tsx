@@ -29,6 +29,8 @@ import {
   Wallet,
   Megaphone,
   UserPlus,
+  HeartPulse,
+  Bus,
 } from 'lucide-react';
 import { ScolaBotDrawer } from '../scolabot/ScolaBotDrawer';
 import { cn } from '../../utils/cn';
@@ -85,6 +87,8 @@ export const AppLayout: React.FC = () => {
         { label: 'Tableau de bord', path: '/admin', icon: <LayoutDashboard className="w-4 h-4" />, keywords: 'kpi accueil synthese' },
         { label: 'ScolaBot', path: '/admin/scolabot', icon: <Bot className="w-4 h-4" />, keywords: 'ia assistant chatbot' },
         { label: 'Établissements', path: '/admin/etablissements', icon: <School className="w-4 h-4" />, keywords: 'ecoles colleges lycees' },
+        { label: 'Abonnements SaaS', path: '/admin/abonnements', icon: <CreditCard className="w-4 h-4" />, keywords: 'plans facturation mrr essai' },
+        { label: 'Journal d\'audit', path: '/admin/audit', icon: <Shield className="w-4 h-4" />, keywords: 'tracabilite historique' },
         { label: 'Directeurs & Équipes', path: '/admin/utilisateurs', icon: <Shield className="w-4 h-4" />, keywords: 'comptes roles acces' },
       ];
     }
@@ -111,7 +115,13 @@ export const AppLayout: React.FC = () => {
         items.push({ label: 'Examens & Inspection', path: '/directeur/examens', icon: <GraduationCap className="w-4 h-4" />, keywords: 'bepc bac stats rapport ddestfp' });
       }
       if (hasPermission('vie_scolaire.gerer', 'discipline.gerer')) {
-        items.push({ label: 'Vie scolaire & Discipline', path: '/directeur/assiduite', icon: <CalendarCheck className="w-4 h-4" />, keywords: 'absences retards faits' });
+        items.push({ label: 'Vie scolaire & Discipline', path: '/directeur/assiduite', icon: <CalendarCheck className="w-4 h-4" />, keywords: 'absences retards faits sanctions' });
+      }
+      if (hasPermission('eleves.gerer', 'vie_scolaire.gerer', 'discipline.gerer')) {
+        items.push({ label: 'Santé & Infirmerie', path: '/directeur/sante', icon: <HeartPulse className="w-4 h-4" />, keywords: 'dossier medical allergies groupe sanguin' });
+      }
+      if (hasPermission('eleves.gerer', 'vie_scolaire.gerer', 'finances.gerer')) {
+        items.push({ label: 'Bibliothèque, Cantine & Bus', path: '/directeur/services-annexes', icon: <Bus className="w-4 h-4" />, keywords: 'livres prets transport scolaire' });
       }
       if (hasPermission('finances.gerer')) {
         items.push({ label: 'Finances & Frais', path: '/directeur/finances', icon: <CreditCard className="w-4 h-4" />, keywords: 'scolarite fcfa paiements impayes' });
@@ -128,7 +138,10 @@ export const AppLayout: React.FC = () => {
         items.push({ label: 'Équipe & Rôles', path: '/directeur/personnel', icon: <Shield className="w-4 h-4" />, keywords: 'censeur surveillant prefet' });
       }
       if (hasPermission('parametres.gerer')) {
-        items.push({ label: 'Paramètres & Alertes', path: '/directeur/notifications', icon: <Bell className="w-4 h-4" />, keywords: 'logo seuil relances config' });
+        items.push({ label: 'Paramètres & Sauvegardes', path: '/directeur/notifications', icon: <Bell className="w-4 h-4" />, keywords: 'logo seuil relances config export backup' });
+      }
+      if (hasPermission('dashboard.directeur', 'parametres.gerer')) {
+        items.push({ label: 'Mon abonnement SaaS', path: '/directeur/abonnement', icon: <CreditCard className="w-4 h-4" />, keywords: 'plan factures saas quota' });
       }
       return items;
     }

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { directeurService } from '../../services/directeurService';
+import { SauvegardesExportCard } from '../../components/directeur/SauvegardesExportCard';
 import { api } from '../../lib/api';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -428,6 +429,8 @@ export const ParametresEtablissementPage: React.FC = () => {
             Enregistrer les modifications
           </Button>
         </div>
+
+        <SauvegardesExportCard />
       </div>
     </div>
   );
