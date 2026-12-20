@@ -220,8 +220,39 @@ class VieTerrainController extends Controller
         ]);
 
         $user = $request->user();
+        $etabId = (int) $user->etablissement_id;
+
+        // Vérifier que le destinataire appartient au même établissement
+        $enseignantOk = User::where('id', $validated['enseignant_user_id'])
+            ->where('etablissement_id', $etabId)
+            ->where('actif', true)
+            ->exists();
+        if (! $enseignantOk) {
+            return response()->json(['message' => 'Interlocuteur introuvable dans votre établissement.'], 403);
+        }
+
+        if (! empty($validated['eleve_id'])) {
+            $eleveOk = Eleve::withoutGlobalScopes()
+                ->where('id', $validated['eleve_id'])
+                ->where('etablissement_id', $etabId)
+                ->exists();
+            if (! $eleveOk) {
+                return response()->json(['message' => 'Élève introuvable dans votre établissement.'], 403);
+            }
+            if ($user->hasRole(Role::PARENT)) {
+                $parent = ParentEleve::withoutGlobalScopes()->where('user_id', $user->id)->first();
+                $estSonEnfant = $parent && DB::table('eleve_parent')
+                    ->where('parent_id', $parent->id)
+                    ->where('eleve_id', $validated['eleve_id'])
+                    ->exists();
+                if (! $estSonEnfant) {
+                    return response()->json(['message' => 'Vous ne pouvez prendre rendez-vous que pour vos propres enfants.'], 403);
+                }
+            }
+        }
+
         $id = DB::table('rendez_vous')->insertGetId([
-            'etablissement_id' => (int) $user->etablissement_id,
+            'etablissement_id' => $etabId,
             'parent_user_id' => $user->id,
             'enseignant_user_id' => $validated['enseignant_user_id'],
             'eleve_id' => $validated['eleve_id'] ?? null,
@@ -247,7 +278,24 @@ class VieTerrainController extends Controller
             'reponse_enseignant' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $etabId = (int) $request->user()->etablissement_id;
+        $user = $request->user();
+        $etabId = (int) $user->etablissement_id;
+
+        $rdv = DB::table('rendez_vous')
+            ->where('id', $id)
+            ->where('etablissement_id', $etabId)
+            ->first();
+
+        if (! $rdv) {
+            return response()->json(['message' => 'Rendez-vous introuvable.'], 404);
+        }
+
+        // Seul l'enseignant concerné ou l'encadrement/admin peut confirmer/refuser un RDV
+        $isEncadrement = $user->hasRole(Role::ADMIN) || in_array($user->role, Role::rolesEncadrement(), true);
+        if (! $isEncadrement && (int) $rdv->enseignant_user_id !== (int) $user->id) {
+            return response()->json(['message' => 'Seul l\'enseignant concerné ou la direction peut modifier ce rendez-vous.'], 403);
+        }
+
         DB::table('rendez_vous')
             ->where('id', $id)
             ->where('etablissement_id', $etabId)

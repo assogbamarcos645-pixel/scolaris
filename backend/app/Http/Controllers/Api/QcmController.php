@@ -153,6 +153,13 @@ class QcmController extends Controller
         $user = $request->user();
         $etabId = (int) $user->etablissement_id;
 
+        // Sécurité multi-tenant : la classe et la matière doivent appartenir à l'établissement
+        $classeOk = DB::table('classes')->where('id', $validated['classe_id'])->where('etablissement_id', $etabId)->exists();
+        $matiereOk = DB::table('matieres')->where('id', $validated['matiere_id'])->where('etablissement_id', $etabId)->exists();
+        if (! $classeOk || ! $matiereOk) {
+            return response()->json(['message' => 'Classe ou matière non autorisée pour votre établissement.'], 403);
+        }
+
         $qcmId = DB::transaction(function () use ($validated, $user, $etabId) {
             $id = DB::table('qcms')->insertGetId([
                 'etablissement_id' => $etabId,
@@ -212,6 +219,17 @@ class QcmController extends Controller
 
         if (! $qcm) {
             return response()->json(['message' => 'QCM introuvable.'], 404);
+        }
+
+        // Vérifier que l'élève appartient bien à la classe du QCM
+        $inscritClasse = DB::table('inscriptions')
+            ->where('eleve_id', $eleve->id)
+            ->where('classe_id', $qcm->classe_id)
+            ->where('statut', StatutInscription::ACTIVE->value)
+            ->whereNull('deleted_at')
+            ->exists();
+        if (! $inscritClasse) {
+            return response()->json(['message' => 'Ce QCM n\'est pas destiné à votre classe.'], 403);
         }
 
         $existing = DB::table('qcm_tentatives')

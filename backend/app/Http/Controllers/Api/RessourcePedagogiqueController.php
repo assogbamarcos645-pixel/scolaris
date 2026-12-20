@@ -173,6 +173,20 @@ class RessourcePedagogiqueController extends Controller
             if ((int) $classeId !== (int) $ressource->classe_id) {
                 return response()->json(['message' => 'Accès refusé à cette ressource.'], 403);
             }
+        } elseif ($user->hasRole(Role::PARENT)) {
+            $parent = ParentEleve::withoutGlobalScopes()->where('user_id', $user->id)->first();
+            $classeIds = $parent
+                ? DB::table('inscriptions')
+                    ->whereIn('eleve_id', DB::table('eleve_parent')->where('parent_id', $parent->id)->pluck('eleve_id'))
+                    ->where('statut', StatutInscription::ACTIVE->value)
+                    ->whereNull('deleted_at')
+                    ->pluck('classe_id')
+                    ->map(fn ($cid) => (int) $cid)
+                    ->all()
+                : [];
+            if (! in_array((int) $ressource->classe_id, $classeIds, true)) {
+                return response()->json(['message' => 'Accès refusé à cette ressource.'], 403);
+            }
         }
 
         if (! Storage::disk('local')->exists($ressource->fichier_path)) {
@@ -201,6 +215,12 @@ class RessourcePedagogiqueController extends Controller
 
         if (! $ressource) {
             return response()->json(['message' => 'Ressource introuvable.'], 404);
+        }
+
+        // Seul l'auteur ou l'encadrement/admin peut supprimer une ressource
+        $isEncadrement = $user->hasRole(Role::ADMIN) || in_array($user->role, Role::rolesEncadrement(), true);
+        if (! $isEncadrement && (int) $ressource->auteur_user_id !== (int) $user->id) {
+            return response()->json(['message' => 'Vous ne pouvez supprimer que vos propres ressources.'], 403);
         }
 
         DB::table('ressources_pedagogiques')

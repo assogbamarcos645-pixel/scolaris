@@ -46,7 +46,9 @@ class BackupExportController extends Controller
     public function exportComplet(Request $request): Response
     {
         $user = $request->user();
-        $etabId = (int) ($user->etablissement_id ?: $request->query('etablissement_id'));
+        $etabId = $user->hasRole(\App\Enums\Role::ADMIN)
+            ? (int) ($request->query('etablissement_id') ?: $user->etablissement_id)
+            : (int) $user->etablissement_id;
 
         $snapshot = self::construireSnapshotEtablissement($etabId);
         $json = json_encode($snapshot, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);

@@ -138,6 +138,13 @@ class ExperienceSaasController extends Controller
      */
     public function demoLogin(Request $request): JsonResponse
     {
+        $demoEnabled = filter_var(env('APP_DEMO_MODE', ! app()->isProduction()), FILTER_VALIDATE_BOOLEAN);
+        if (! $demoEnabled) {
+            return response()->json([
+                'message' => 'Le mode démonstration public est désactivé sur cet environnement.',
+            ], 403);
+        }
+
         $roleDemande = (string) $request->input('role', 'directeur');
         $allowedRoles = [
             'directeur' => Role::DIRECTEUR->value,
@@ -147,18 +154,27 @@ class ExperienceSaasController extends Controller
         ];
 
         $role = $allowedRoles[$roleDemande] ?? Role::DIRECTEUR->value;
+        $demoEtabCode = env('DEMO_ETABLISSEMENT_CODE');
 
-        $user = User::where('role', $role)
+        $query = User::where('role', $role)
             ->where('actif', true)
-            ->whereNotNull('etablissement_id')
-            ->orderBy('id')
-            ->first();
+            ->whereNotNull('etablissement_id');
+
+        if (is_string($demoEtabCode) && $demoEtabCode !== '') {
+            $demoEtabId = Etablissement::withoutGlobalScopes()->where('code', $demoEtabCode)->value('id');
+            if ($demoEtabId) {
+                $query->where('etablissement_id', $demoEtabId);
+            }
+        }
+
+        $user = $query->orderBy('id')->first();
 
         if (! $user) {
             return response()->json(['message' => 'Aucun compte de démonstration disponible pour ce profil.'], 404);
         }
 
-        $token = $user->createToken('demo-session')->plainTextToken;
+        // Jeton démo à durée de vie limitée (2 heures)
+        $token = $user->createToken('demo-session', ['*'], now()->addHours(2))->plainTextToken;
         $etab = $user->etablissement_id ? Etablissement::withoutGlobalScopes()->find($user->etablissement_id) : null;
 
         return response()->json([
